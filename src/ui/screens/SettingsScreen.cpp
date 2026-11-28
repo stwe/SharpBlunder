@@ -35,6 +35,10 @@ namespace
 
     constexpr float LABEL_WIDTH{ 210.0f };
     constexpr float FIELD_WIDTH{ 280.0f };
+
+    // The number fields for the search depth: how wide they are, and how wide the hints may be.
+    constexpr float DEPTH_FIELD_WIDTH{ 140.0f };
+    constexpr float HINT_WIDTH{ 520.0f };
     constexpr float MARGIN{ 24.0f };
 
     constexpr ImVec4 ERROR_COLOR{ 1.0f, 0.4f, 0.4f, 1.0f };
@@ -71,6 +75,9 @@ std::string_view sg::chess::ui::SettingsScreen::Title() const noexcept
 
 void sg::chess::ui::SettingsScreen::OnEnter()
 {
+    m_liveDepthText = m_settings.analysis.maxDepth;
+    m_assessmentDepthText = m_settings.analysis.assessmentDepth;
+
     std::ranges::fill(m_chesscomUsername, '\0');
     std::strncpy(m_chesscomUsername.data(), m_settings.accounts.chesscom.username.c_str(),
                  m_chesscomUsername.size() - 1);
@@ -114,6 +121,16 @@ void sg::chess::ui::SettingsScreen::DrawGui()
         ImGui::SetCursorPosX(LABEL_WIDTH + MARGIN);
         ImGui::TextDisabled("%s", core::tr("This takes effect the next time the program starts."));
 
+        DrawDepth(core::tr("Search depth"), "##liveDepth",
+                  core::tr("How deep the engine searches on the analysis board. It stops there. 0 means no limit: "
+                           "it calculates until you leave the position."),
+                  m_settings.analysis.maxDepth, &core::Settings::Analysis::ClampLiveDepth, m_liveDepthText);
+        DrawDepth(core::tr("Game analysis depth"), "##assessmentDepth",
+                  core::tr("How deep the engine looks at each position when a game is analyzed. Higher is slower "
+                           "and a little more exact."),
+                  m_settings.analysis.assessmentDepth, &core::Settings::Analysis::ClampAssessmentDepth,
+                  m_assessmentDepthText);
+
         if (!m_error.empty())
         {
             ImGui::Spacing();
@@ -127,6 +144,55 @@ void sg::chess::ui::SettingsScreen::DrawGui()
 //-------------------------------------------------
 // Helper
 //-------------------------------------------------
+
+void sg::chess::ui::SettingsScreen::DrawDepth(const char* t_label, const char* t_id, const char* t_hint,
+                                              int& t_field, int (*t_clamp)(const int), int& t_buffer)
+{
+    Label(t_label);
+    ImGui::PushID(t_id);
+
+    // The number is only put into the settings when the user has finished: while typing "30", the "3" would be
+    // moved into the range at once. So the field has no buttons of its own (their state would hide the end of the
+    // typing), and the buttons next to it are made here.
+    bool commit{ false };
+    ImGui::SetNextItemWidth(DEPTH_FIELD_WIDTH);
+    ImGui::InputInt("##number", &t_buffer, 0, 0);
+    commit = ImGui::IsItemDeactivatedAfterEdit();
+
+    ImGui::SameLine();
+
+    if (ImGui::Button("-"))
+    {
+        t_buffer = t_clamp(t_buffer - 1);
+        commit = true;
+    }
+
+    ImGui::SameLine();
+
+    if (ImGui::Button("+"))
+    {
+        t_buffer = t_clamp(t_buffer + 1);
+        commit = true;
+    }
+
+    if (commit)
+    {
+        t_buffer = t_clamp(t_buffer);
+
+        if (t_buffer != t_field)
+        {
+            t_field = t_buffer;
+            Changed();
+        }
+    }
+
+    ImGui::PopID();
+
+    ImGui::SetCursorPosX(LABEL_WIDTH + MARGIN);
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + HINT_WIDTH);
+    ImGui::TextDisabled("%s", t_hint);
+    ImGui::PopTextWrapPos();
+}
 
 void sg::chess::ui::SettingsScreen::DrawAccounts()
 {

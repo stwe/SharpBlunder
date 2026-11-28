@@ -67,6 +67,23 @@ void sg::chess::engine::Analyzer::SetPosition(const core::Position& t_position)
     Restart();
 }
 
+void sg::chess::engine::Analyzer::SetMaxDepth(const int t_depth)
+{
+    {
+        const std::lock_guard lock{ m_mutex };
+        const int depth{ std::max(0, t_depth) };
+
+        if (depth == m_maxDepth)
+        {
+            return;
+        }
+
+        m_maxDepth = depth;
+    }
+
+    Restart();
+}
+
 void sg::chess::engine::Analyzer::SetRunning(const bool t_running)
 {
     {
@@ -108,6 +125,7 @@ std::vector<sg::chess::engine::AnalysisLine> sg::chess::engine::Analyzer::Lines(
 void sg::chess::engine::Analyzer::Restart()
 {
     std::string fen;
+    int depth{ 0 };
     bool search{ false };
 
     {
@@ -123,6 +141,7 @@ void sg::chess::engine::Analyzer::Restart()
             // From now on, only the lines of this new search count.
             ++m_started;
             fen = m_fen;
+            depth = m_maxDepth;
         }
     }
 
@@ -133,7 +152,9 @@ void sg::chess::engine::Analyzer::Restart()
     if (search)
     {
         Send("position fen " + fen);
-        Send("go infinite");
+
+        // With a depth the engine stops by itself, and the lines stay. Without, it calculates until the next stop.
+        Send(depth > 0 ? "go depth " + std::to_string(depth) : std::string{ "go infinite" });
     }
 }
 

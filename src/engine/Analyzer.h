@@ -87,6 +87,16 @@ namespace sg::chess::engine
         void SetPosition(const core::Position& t_position);
 
         /**
+         * @brief Sets the depth at which a search stops by itself.
+         *
+         * Without a limit the engine calculates for ever and uses the processor all the time. With a limit it stops
+         * when it has reached the depth, and the lines stay on the screen. A change starts the search again.
+         *
+         * @param t_depth The depth in plies. 0 or less: no limit.
+         */
+        void SetMaxDepth(int t_depth);
+
+        /**
          * @brief Switches the analysis on or off. The engine is idle while it is off.
          *
          * @param t_running True to analyze.
@@ -166,6 +176,7 @@ namespace sg::chess::engine
         std::atomic<bool> m_failed{ false }; ///< The engine has ended or cannot be written to
 
         mutable std::mutex m_mutex; ///< Protects everything below
+        int m_maxDepth{ 0 }; ///< A search stops at this depth. 0: it never stops
         std::string m_fen; ///< The position to analyze, empty if there is none yet
         bool m_whiteToMove{ true }; ///< Side to move in m_fen; scores are turned to White with it
         bool m_running{ false }; ///< The analysis is switched on

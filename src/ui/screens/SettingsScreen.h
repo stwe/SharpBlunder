@@ -96,6 +96,21 @@ namespace sg::chess::ui
         //-------------------------------------------------
 
         /**
+         * @brief Draws a row with a number field for a search depth, and the text below it.
+         *
+         * The value is kept in range and saved when the user has finished typing, or has used the buttons.
+         *
+         * @param t_label The text at the left.
+         * @param t_id The ID of the field. It must be different for every field.
+         * @param t_hint The explanation below the field.
+         * @param t_field The number in the settings.
+         * @param t_clamp Brings a number into the allowed range.
+         * @param t_buffer What the field shows while the user types.
+         */
+        void DrawDepth(const char* t_label, const char* t_id, const char* t_hint, int& t_field,
+                       int (*t_clamp)(int), int& t_buffer);
+
+        /**
          * @brief Draws the section "Accounts": the user name on chess.com.
          */
         void DrawAccounts();
@@ -118,6 +133,8 @@ namespace sg::chess::ui
         std::vector<core::Language> m_languages; ///< The languages that there are, English first
         ApplyFunction m_apply; ///< Applies and saves the settings
         std::array<char, core::Settings::MAX_USERNAME_LENGTH + 1> m_chesscomUsername{}; ///< The text field
+        int m_liveDepthText{ 0 }; ///< The number field for the depth of the live analysis
+        int m_assessmentDepthText{ 0 }; ///< The number field for the depth of the analysis of a game
         std::string m_error; ///< What went wrong when the settings were saved, or empty
     };
 }

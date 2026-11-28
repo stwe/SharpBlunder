@@ -90,6 +90,7 @@ sg::chess::ui::App::App(const std::string& t_stockfish)
 {
     // The language is set before a screen is made: the texts are translated when they are shown.
     ApplyLanguage();
+    m_analyzer.SetMaxDepth(m_settings.analysis.maxDepth);
 
     auto analysis{ std::make_unique<AnalysisScreen>(m_pieces, m_rules, m_analyzer, m_openings, m_settings.analysis) };
     AnalysisScreen* analysisScreen{ analysis.get() };
@@ -134,6 +135,7 @@ void sg::chess::ui::App::ApplyLanguage()
 std::optional<std::string> sg::chess::ui::App::ApplySettings()
 {
     ApplyLanguage();
+    m_analyzer.SetMaxDepth(m_settings.analysis.maxDepth);
 
     return core::save_settings(core::settings_path(), m_settings);
 }
