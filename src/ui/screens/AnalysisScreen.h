@@ -39,7 +39,6 @@
 #include "ui/PlayerStrip.h"
 #include "ui/PieceSet.h"
 #include "ui/Screen.h"
-#include "ui/TutorPanel.h"
 
 namespace sg::chess::ui
 {
@@ -250,7 +249,6 @@ namespace sg::chess::ui
         EnginePanel m_enginePanel; ///< The recommended moves in the side panel
         NotationPanel m_notationPanel; ///< The list of moves and the navigation buttons
         PlayerStrip m_playerStrip; ///< The players above and below the board
-        TutorPanel m_tutor; ///< The box for the comments of the tutor
         PgnMenu m_pgnMenu; ///< Copy, paste, save and open a game as PGN
         GameDetails m_details; ///< The window for the details of the game: players, result, event, ...
         core::PgnHeaders m_headers; ///< The tags of the game, for PGN
