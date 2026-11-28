@@ -77,7 +77,8 @@ namespace
 
         // The file is for people, too: indented, with the version first.
         CHECK(text == "{\n  \"version\": 1,\n  \"language\": \"de\",\n  \"analysis\": {\n"
-                      "    \"engineOnAtStart\": false\n  },\n  \"accounts\": {\n    \"chesscom\": {\n"
+                      "    \"engineOnAtStart\": false,\n    \"maxDepth\": 22,\n    \"assessmentDepth\": 16\n  },\n"
+                      "  \"accounts\": {\n    \"chesscom\": {\n"
                       "      \"username\": \"SteffenGo\"\n    }\n  }\n}\n");
         CHECK(sg::chess::core::settings_from_json(text) == settings);
     }
@@ -152,6 +153,60 @@ namespace
 
         // The version of this program is written.
         CHECK(changedText.find("\"version\": 1") != std::string::npos);
+    }
+
+    void TestDepths()
+    {
+        using sg::chess::core::settings_from_json;
+        using sg::chess::core::settings_to_json;
+
+        // The defaults: the live analysis stops at depth 22, a game is analyzed at depth 16.
+        CHECK(Settings{}.analysis.maxDepth == 22);
+        CHECK(Settings{}.analysis.assessmentDepth == 16);
+        CHECK(settings_from_json("{}")->analysis.maxDepth == 22);
+        CHECK(settings_from_json("{}")->analysis.assessmentDepth == 16);
+
+        // Values are read and written again.
+        auto settings{ settings_from_json(R"({"analysis": {"maxDepth": 30, "assessmentDepth": 20}})") };
+        CHECK(settings->analysis.maxDepth == 30);
+        CHECK(settings->analysis.assessmentDepth == 20);
+        CHECK(settings_from_json(settings_to_json(*settings)) == settings);
+
+        // 0 means "no limit" for the live analysis, and it is kept.
+        settings = settings_from_json(R"({"analysis": {"maxDepth": 0}})");
+        CHECK(settings->analysis.maxDepth == 0);
+        CHECK(settings_from_json(settings_to_json(*settings))->analysis.maxDepth == 0);
+
+        // Too small and too large values are moved into the range. Nonsense gets the default.
+        CHECK(settings_from_json(R"({"analysis": {"maxDepth": 3}})")->analysis.maxDepth == 6);
+        CHECK(settings_from_json(R"({"analysis": {"maxDepth": 500}})")->analysis.maxDepth == 60);
+        CHECK(settings_from_json(R"({"analysis": {"maxDepth": -4}})")->analysis.maxDepth == 22);
+        CHECK(settings_from_json(R"({"analysis": {"maxDepth": 99999999999999}})")->analysis.maxDepth == 60);
+        CHECK(settings_from_json(R"({"analysis": {"assessmentDepth": 0}})")->analysis.assessmentDepth == 16);
+        CHECK(settings_from_json(R"({"analysis": {"assessmentDepth": -1}})")->analysis.assessmentDepth == 16);
+        CHECK(settings_from_json(R"({"analysis": {"assessmentDepth": 2}})")->analysis.assessmentDepth == 6);
+        CHECK(settings_from_json(R"({"analysis": {"assessmentDepth": 100}})")->analysis.assessmentDepth == 40);
+
+        // Another type is nonsense, too, and so is a number with a fraction.
+        CHECK(settings_from_json(R"({"analysis": {"maxDepth": "deep"}})")->analysis.maxDepth == 22);
+        CHECK(settings_from_json(R"({"analysis": {"maxDepth": 20.5}})")->analysis.maxDepth == 22);
+        CHECK(settings_from_json(R"({"analysis": {"assessmentDepth": null}})")->analysis.assessmentDepth == 16);
+
+        // Settings that are wrong in memory are not written.
+        Settings broken;
+        broken.analysis.maxDepth = 1000;
+        broken.analysis.assessmentDepth = -3;
+        const auto written{ settings_from_json(settings_to_json(broken)) };
+        CHECK(written->analysis.maxDepth == 60);
+        CHECK(written->analysis.assessmentDepth == 16);
+
+        // The clamp functions can be used for the input field.
+        CHECK(Settings::Analysis::ClampLiveDepth(0) == 0);
+        CHECK(Settings::Analysis::ClampLiveDepth(1) == 6);
+        CHECK(Settings::Analysis::ClampLiveDepth(60) == 60);
+        CHECK(Settings::Analysis::ClampLiveDepth(61) == 60);
+        CHECK(Settings::Analysis::ClampAssessmentDepth(40) == 40);
+        CHECK(Settings::Analysis::ClampAssessmentDepth(41) == 40);
     }
 
     void TestAccounts()
@@ -286,6 +341,7 @@ int main()
     TestWrongValues();
     TestNotJson();
     TestUnknownEntries();
+    TestDepths();
     TestAccounts();
     TestFiles();
     TestBrokenFile();

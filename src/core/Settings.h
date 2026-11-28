@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 #include <filesystem>
 #include <optional>
@@ -42,7 +43,66 @@ namespace sg::chess::core
          */
         struct Analysis
         {
-            bool engineOnAtStart{ true };  ///< Whether the engine is running when the analysis page is first shown
+            /**
+             * @brief The smallest search depth that is allowed (except 0, "no limit", for the live analysis).
+             */
+            static constexpr int MIN_DEPTH{ 6 };
+
+            /**
+             * @brief The largest search depth of the live analysis.
+             */
+            static constexpr int MAX_LIVE_DEPTH{ 60 };
+
+            /**
+             * @brief The largest search depth when a whole game is analyzed.
+             */
+            static constexpr int MAX_ASSESSMENT_DEPTH{ 40 };
+
+            /**
+             * @brief The depth of the live analysis if nothing is set: the engine stops after a few seconds.
+             */
+            static constexpr int DEFAULT_LIVE_DEPTH{ 22 };
+
+            /**
+             * @brief The depth for the analysis of a whole game if nothing is set. It is far above the strength of
+             *        people, and fast enough for a game of 50 moves to take less than a minute.
+             */
+            static constexpr int DEFAULT_ASSESSMENT_DEPTH{ 16 };
+
+            bool engineOnAtStart{ true }; ///< Whether the engine is running when the analysis page is first shown
+            int maxDepth{ DEFAULT_LIVE_DEPTH }; ///< The depth at which the live analysis stops. 0: it never stops
+            int assessmentDepth{ DEFAULT_ASSESSMENT_DEPTH }; ///< The depth for the analysis of a whole game
+
+            /**
+             * @brief Brings a depth for the live analysis into the allowed range.
+             *
+             * @param t_depth Any number. 0 means "no limit" and stays 0. A negative number is nonsense and gives the
+             *        default. The others are kept between MIN_DEPTH and MAX_LIVE_DEPTH.
+             *
+             * @return The depth to use.
+             */
+            [[nodiscard]] static constexpr int ClampLiveDepth(const int t_depth) noexcept
+            {
+                if (t_depth < 0)
+                {
+                    return DEFAULT_LIVE_DEPTH;
+                }
+
+                return t_depth == 0 ? 0 : std::clamp(t_depth, MIN_DEPTH, MAX_LIVE_DEPTH);
+            }
+
+            /**
+             * @brief Brings a depth for the analysis of a game into the allowed range.
+             *
+             * @param t_depth Any number. 0 or less is nonsense and gives the default. The others are kept between
+             *        MIN_DEPTH and MAX_ASSESSMENT_DEPTH.
+             *
+             * @return The depth to use.
+             */
+            [[nodiscard]] static constexpr int ClampAssessmentDepth(const int t_depth) noexcept
+            {
+                return t_depth <= 0 ? DEFAULT_ASSESSMENT_DEPTH : std::clamp(t_depth, MIN_DEPTH, MAX_ASSESSMENT_DEPTH);
+            }
 
             /**
              * @brief Compares the settings of the analysis page.

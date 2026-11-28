@@ -20,6 +20,7 @@
 #include <cctype>
 #include <fstream>
 #include <iterator>
+#include <limits>
 #include <nlohmann/json.hpp>
 #include <string_view>
 #include <system_error>
@@ -61,6 +62,15 @@ namespace
                     t_value = it->get<bool>();
                 }
             }
+            else if constexpr (std::is_same_v<T, int>)
+            {
+                // Numbers outside of the range of int are nonsense, too: they are cut to the range.
+                if (it->is_number_integer())
+                {
+                    t_value = static_cast<int>(std::clamp<long long>(
+                        it->get<long long>(), std::numeric_limits<int>::min(), std::numeric_limits<int>::max()));
+                }
+            }
             else if constexpr (std::is_same_v<T, std::string>)
             {
                 if (it->is_string())
@@ -94,6 +104,8 @@ namespace
         known["version"] = nullptr;
         known["language"] = nullptr;
         known["analysis"]["engineOnAtStart"] = nullptr;
+        known["analysis"]["maxDepth"] = nullptr;
+        known["analysis"]["assessmentDepth"] = nullptr;
         known["accounts"]["chesscom"]["username"] = nullptr;
 
         return known;
@@ -260,6 +272,11 @@ std::optional<sg::chess::core::Settings> sg::chess::core::settings_from_json(con
     if (const auto it{ document.find("analysis") }; it != document.end() && it->is_object())
     {
         Read(*it, "engineOnAtStart", settings.analysis.engineOnAtStart);
+        Read(*it, "maxDepth", settings.analysis.maxDepth);
+        Read(*it, "assessmentDepth", settings.analysis.assessmentDepth);
+
+        settings.analysis.maxDepth = Settings::Analysis::ClampLiveDepth(settings.analysis.maxDepth);
+        settings.analysis.assessmentDepth = Settings::Analysis::ClampAssessmentDepth(settings.analysis.assessmentDepth);
     }
 
     if (const auto accounts{ document.find("accounts") }; accounts != document.end() && accounts->is_object())
@@ -288,6 +305,9 @@ std::string sg::chess::core::settings_to_json(const Settings& t_settings)
     document["version"] = FORMAT_VERSION;
     document["language"] = IsLanguageCode(t_settings.language) ? t_settings.language : Settings::AUTO_LANGUAGE;
     document["analysis"]["engineOnAtStart"] = t_settings.analysis.engineOnAtStart;
+    document["analysis"]["maxDepth"] = Settings::Analysis::ClampLiveDepth(t_settings.analysis.maxDepth);
+    document["analysis"]["assessmentDepth"] =
+        Settings::Analysis::ClampAssessmentDepth(t_settings.analysis.assessmentDepth);
     document["accounts"]["chesscom"]["username"] = CleanUsername(t_settings.accounts.chesscom.username);
 
     if (!t_settings.extra.empty())
