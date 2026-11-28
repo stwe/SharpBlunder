@@ -48,6 +48,7 @@ find_package(Threads REQUIRED)
 add_executable(SharpBlunder
         src/main.cpp
 
+        src/core/Assessment.cpp
         src/core/ChessComParser.cpp
         src/core/DrawRules.cpp
         src/core/GameList.cpp
@@ -408,3 +409,16 @@ target_compile_options(GamesSyncerTests PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(GamesSyncerTests PRIVATE nlohmann_json::nlohmann_json Threads::Threads)
 
 add_test(NAME GamesSyncerTests COMMAND GamesSyncerTests)
+
+add_executable(AssessmentTests
+        tests/AssessmentTests.cpp
+
+        src/core/Assessment.cpp
+        src/core/I18n.cpp
+        src/core/Score.cpp
+)
+
+target_include_directories(AssessmentTests PRIVATE src tests)
+target_compile_options(AssessmentTests PRIVATE -Wall -Wextra -Wpedantic)
+
+add_test(NAME AssessmentTests COMMAND AssessmentTests)
