@@ -48,6 +48,7 @@ find_package(Threads REQUIRED)
 add_executable(SharpBlunder
         src/main.cpp
 
+        src/core/AnalysisJob.cpp
         src/core/Assessment.cpp
         src/core/ChessComParser.cpp
         src/core/DrawRules.cpp
@@ -439,3 +440,27 @@ target_compile_options(GameAnalysisTests PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(GameAnalysisTests PRIVATE nlohmann_json::nlohmann_json)
 
 add_test(NAME GameAnalysisTests COMMAND GameAnalysisTests)
+
+add_executable(AnalysisJobTests
+        tests/AnalysisJobTests.cpp
+
+        src/core/AnalysisJob.cpp
+        src/core/Assessment.cpp
+        src/core/DrawRules.cpp
+        src/core/GameAnalysis.cpp
+        src/core/GameState.cpp
+        src/core/I18n.cpp
+        src/core/Material.cpp
+        src/core/Move.cpp
+        src/core/Position.cpp
+        src/core/San.cpp
+        src/core/Score.cpp
+        src/core/Square.cpp
+        src/core/Util.cpp
+)
+
+target_include_directories(AnalysisJobTests PRIVATE src tests)
+target_compile_options(AnalysisJobTests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(AnalysisJobTests PRIVATE nlohmann_json::nlohmann_json)
+
+add_test(NAME AnalysisJobTests COMMAND AnalysisJobTests)
