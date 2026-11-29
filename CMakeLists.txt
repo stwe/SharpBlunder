@@ -51,6 +51,7 @@ add_executable(SharpBlunder
         src/core/Assessment.cpp
         src/core/ChessComParser.cpp
         src/core/DrawRules.cpp
+        src/core/GameAnalysis.cpp
         src/core/GameList.cpp
         src/core/GameState.cpp
         src/core/GameSummary.cpp
@@ -422,3 +423,19 @@ target_include_directories(AssessmentTests PRIVATE src tests)
 target_compile_options(AssessmentTests PRIVATE -Wall -Wextra -Wpedantic)
 
 add_test(NAME AssessmentTests COMMAND AssessmentTests)
+
+add_executable(GameAnalysisTests
+        tests/GameAnalysisTests.cpp
+
+        src/core/GameAnalysis.cpp
+        src/core/Move.cpp
+        src/core/Position.cpp
+        src/core/Square.cpp
+        src/core/Util.cpp
+)
+
+target_include_directories(GameAnalysisTests PRIVATE src tests)
+target_compile_options(GameAnalysisTests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(GameAnalysisTests PRIVATE nlohmann_json::nlohmann_json)
+
+add_test(NAME GameAnalysisTests COMMAND GameAnalysisTests)
