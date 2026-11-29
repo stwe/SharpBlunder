@@ -18,6 +18,7 @@
 #pragma once
 
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -110,4 +111,26 @@ namespace sg::chess::core
      * @return std::string The serialized move sequence.
      */
     std::string join_moves(const std::vector<std::string>& t_moves);
+
+    /**
+     * @brief Writes a text file so that a crash cannot leave half of it: first to "<name>.tmp", then a rename.
+     *
+     * The folder of the file is made if it is not there.
+     *
+     * @param t_path The file.
+     * @param t_text What to write. It is written as it is (binary).
+     *
+     * @return The text of the error, or std::nullopt if the file was written.
+     */
+    [[nodiscard]] std::optional<std::string> write_text_file_atomic(const std::filesystem::path& t_path,
+                                                                    const std::string& t_text);
+
+    /**
+     * @brief Reads a whole file.
+     *
+     * @param t_path The file.
+     *
+     * @return The content, or std::nullopt if it is not a file that can be read.
+     */
+    [[nodiscard]] std::optional<std::string> read_text_file(const std::filesystem::path& t_path);
 }

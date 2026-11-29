@@ -87,12 +87,44 @@ namespace
 
         fs::remove_all(home);
     }
+
+    void TestTextFiles()
+    {
+        const fs::path home{ MakeHome("files") };
+        const fs::path file{ home / "a" / "b" / "text.txt" };
+
+        // The folders are made. The file has what was written, also line breaks and zero bytes.
+        const std::string text{ std::string{ "line 1\r\nline 2\n" } + '\0' + "end" };
+        CHECK(!sg::chess::core::write_text_file_atomic(file, text).has_value());
+        CHECK(sg::chess::core::read_text_file(file) == text);
+        CHECK(!fs::exists(fs::path{ file }.concat(".tmp")));
+
+        // Writing again replaces the file.
+        CHECK(!sg::chess::core::write_text_file_atomic(file, "new").has_value());
+        CHECK(sg::chess::core::read_text_file(file) == "new");
+
+        // An empty text is a file, too.
+        CHECK(!sg::chess::core::write_text_file_atomic(file, "").has_value());
+        CHECK(sg::chess::core::read_text_file(file) == "");
+
+        // Nothing there, or a folder: nothing to read.
+        CHECK(!sg::chess::core::read_text_file(home / "missing.txt").has_value());
+        CHECK(!sg::chess::core::read_text_file(home).has_value());
+
+        // A file cannot be made where a folder is needed. The error is a text, not an exception.
+        CHECK(sg::chess::core::write_text_file_atomic(file / "inside.txt", "x").has_value());
+        CHECK(sg::chess::core::write_text_file_atomic(home, "x").has_value());
+        CHECK(fs::is_directory(home));
+
+        fs::remove_all(home);
+    }
 } // namespace
 
 int main()
 {
     TestNewHome();
     TestOtherFoldersAreLeftAlone();
+    TestTextFiles();
 
     if (sg::chess::tests::failures() != 0)
     {

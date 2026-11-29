@@ -17,7 +17,10 @@
 
 #include <cstdlib>
 #include <ctime>
+#include <fstream>
+#include <iterator>
 #include <ranges>
+#include <system_error>
 #include "core/Util.h"
 
 namespace
@@ -91,4 +94,61 @@ std::string sg::chess::core::join_moves(const std::vector<std::string>& t_moves)
     return t_moves
         | std::views::join_with(MOVE_SEPARATOR)
         | std::ranges::to<std::string>();
+}
+
+std::optional<std::string> sg::chess::core::write_text_file_atomic(const std::filesystem::path& t_path,
+                                                                   const std::string& t_text)
+{
+    std::error_code ec;
+
+    if (t_path.has_parent_path())
+    {
+        std::filesystem::create_directories(t_path.parent_path(), ec);
+    }
+
+    std::filesystem::path temporary{ t_path };
+    temporary += ".tmp";
+
+    {
+        std::ofstream file{ temporary, std::ios::binary | std::ios::trunc };
+        file << t_text;
+        file.flush();
+
+        if (!file)
+        {
+            std::filesystem::remove(temporary, ec);
+
+            return "The file cannot be written: " + temporary.string();
+        }
+    }
+
+    std::filesystem::rename(temporary, t_path, ec);
+
+    if (ec)
+    {
+        std::filesystem::remove(temporary, ec);
+
+        return "The file cannot be replaced: " + t_path.string();
+    }
+
+    return std::nullopt;
+}
+
+std::optional<std::string> sg::chess::core::read_text_file(const std::filesystem::path& t_path)
+{
+    std::error_code ec;
+
+    if (!std::filesystem::is_regular_file(t_path, ec))
+    {
+        return std::nullopt;
+    }
+
+    std::ifstream file{ t_path, std::ios::binary };
+
+    if (!file)
+    {
+        return std::nullopt;
+    }
+
+    return std::string{ std::istreambuf_iterator<char>{ file }, std::istreambuf_iterator<char>{} };
 }
