@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-11-27 11:09+0000\n"
+"POT-Creation-Date: 2026-11-29 17:43+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -178,6 +178,10 @@ msgstr ""
 msgid "Blitz"
 msgstr ""
 
+#: src/core/Assessment.cpp
+msgid "Blunder"
+msgstr ""
+
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Bullet"
 msgstr ""
@@ -295,6 +299,10 @@ msgstr ""
 msgid "Flip"
 msgstr ""
 
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Game analysis depth"
+msgstr ""
+
 #: src/ui/GameDetails.cpp
 msgid "Game details"
 msgstr ""
@@ -309,6 +317,22 @@ msgstr ""
 
 #: src/ui/EnginePanel.cpp
 msgid "Hide the line"
+msgstr ""
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid ""
+"How deep the engine looks at each position when a game is analyzed. Higher "
+"is slower and a little more exact."
+msgstr ""
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid ""
+"How deep the engine searches on the analysis board. It stops there. 0 means "
+"no limit: it calculates until you leave the position."
+msgstr ""
+
+#: src/core/Assessment.cpp
+msgid "Inaccuracy"
 msgstr ""
 
 #: src/core/GameSummary.cpp
@@ -337,6 +361,10 @@ msgstr ""
 
 #: src/ui/NotationPanel.cpp
 msgid "Make main line"
+msgstr ""
+
+#: src/core/Assessment.cpp
+msgid "Mistake"
 msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp
@@ -505,6 +533,10 @@ msgstr ""
 
 #: src/ui/PgnMenu.cpp
 msgid "Saved games"
+msgstr ""
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Search depth"
 msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp

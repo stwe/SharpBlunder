@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-11-27 11:09+0000\n"
+"POT-Creation-Date: 2026-11-29 17:43+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -173,6 +173,10 @@ msgstr "Schwarz am Zug"
 msgid "Blitz"
 msgstr "Blitz"
 
+#: src/core/Assessment.cpp
+msgid "Blunder"
+msgstr "Grober Patzer"
+
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Bullet"
 msgstr "Bullet"
@@ -290,6 +294,10 @@ msgstr "Turnier"
 msgid "Flip"
 msgstr "Drehen"
 
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Game analysis depth"
+msgstr "Tiefe Partieanalyse"
+
 #: src/ui/GameDetails.cpp
 msgid "Game details"
 msgstr "Partiedetails"
@@ -305,6 +313,26 @@ msgstr "Guter Zug: der beste oder fast so gut."
 #: src/ui/EnginePanel.cpp
 msgid "Hide the line"
 msgstr "Zugfolge ausblenden"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid ""
+"How deep the engine looks at each position when a game is analyzed. Higher "
+"is slower and a little more exact."
+msgstr ""
+"Wie tief die Engine jede Stellung ansieht, wenn eine Partie analysiert wird."
+" Mehr ist langsamer und etwas genauer."
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid ""
+"How deep the engine searches on the analysis board. It stops there. 0 means "
+"no limit: it calculates until you leave the position."
+msgstr ""
+"Wie tief die Engine auf dem Analysebrett sucht. Dort hört sie auf. 0 "
+"bedeutet keine Grenze: Sie rechnet weiter, bis die Stellung verlassen wird."
+
+#: src/core/Assessment.cpp
+msgid "Inaccuracy"
+msgstr "Ungenauigkeit"
 
 #: src/core/GameSummary.cpp
 msgid "Insufficient material"
@@ -333,6 +361,10 @@ msgstr "Hauptvariante"
 #: src/ui/NotationPanel.cpp
 msgid "Make main line"
 msgstr "Zur Hauptvariante machen"
+
+#: src/core/Assessment.cpp
+msgid "Mistake"
+msgstr "Fehler"
 
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Month {} of {} ({})"
@@ -501,6 +533,10 @@ msgstr "Gespeichert als {} ({})"
 #: src/ui/PgnMenu.cpp
 msgid "Saved games"
 msgstr "Gespeicherte Partien"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Search depth"
+msgstr "Suchtiefe"
 
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Search opponent or opening"
