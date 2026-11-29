@@ -115,6 +115,16 @@ namespace sg::chess::engine
          */
         void Terminate() noexcept;
 
+        /**
+         * @brief Gives the name that the engine reported when it started, e.g. "Stockfish 16".
+         *
+         * @return The name, or an empty text if the engine did not say one.
+         */
+        [[nodiscard]] const std::string& Name() const noexcept
+        {
+            return m_name;
+        }
+
     private:
         //-------------------------------------------------
         // Helper
@@ -130,6 +140,7 @@ namespace sg::chess::engine
         //-------------------------------------------------
 
         pid_t m_pid{ -1 };          ///< Process id of the engine
+        std::string m_name; ///< The name of the engine from "id name"
         int m_writeFd{ -1 };        ///< Pipe to the engine's standard input
         FILE* m_reader{ nullptr };  ///< Pipe from the engine's standard output
     };

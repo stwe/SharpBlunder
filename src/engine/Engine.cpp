@@ -97,7 +97,15 @@ sg::chess::engine::Engine::Engine(const std::string& t_executable)
     try
     {
         Send("uci");
-        static_cast<void>(ReadUntil("uciok"));
+
+        // The engine says who it is before "uciok": "id name Stockfish 16".
+        for (const std::string& line : ReadUntil("uciok"))
+        {
+            if (line.starts_with("id name "))
+            {
+                m_name = line.substr(std::string_view{ "id name " }.size());
+            }
+        }
     }
     catch (const std::exception&)
     {

@@ -72,8 +72,10 @@ add_executable(SharpBlunder
         src/core/TimeControl.cpp
         src/core/Util.cpp
 
+        src/engine/AnalysisWorker.cpp
         src/engine/Analyzer.cpp
         src/engine/Engine.cpp
+        src/engine/StockfishEvaluator.cpp
         src/engine/StockfishRules.cpp
         src/engine/UciInfo.cpp
 
@@ -464,3 +466,61 @@ target_compile_options(AnalysisJobTests PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(AnalysisJobTests PRIVATE nlohmann_json::nlohmann_json)
 
 add_test(NAME AnalysisJobTests COMMAND AnalysisJobTests)
+
+add_executable(AnalysisWorkerTests
+        tests/AnalysisWorkerTests.cpp
+
+        src/core/AnalysisJob.cpp
+        src/core/Assessment.cpp
+        src/core/DrawRules.cpp
+        src/core/GameAnalysis.cpp
+        src/core/GameState.cpp
+        src/core/I18n.cpp
+        src/core/Material.cpp
+        src/core/Move.cpp
+        src/core/Position.cpp
+        src/core/San.cpp
+        src/core/Score.cpp
+        src/core/Square.cpp
+        src/core/Util.cpp
+
+        src/engine/AnalysisWorker.cpp
+)
+
+target_include_directories(AnalysisWorkerTests PRIVATE src tests)
+target_compile_options(AnalysisWorkerTests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(AnalysisWorkerTests PRIVATE nlohmann_json::nlohmann_json Threads::Threads)
+
+add_test(NAME AnalysisWorkerTests COMMAND AnalysisWorkerTests)
+
+# This test needs Stockfish (set STOCKFISH or have it in the PATH). Without it, the test ends with the code 77, and
+# CTest shows it as skipped. All other tests work without an engine.
+add_executable(StockfishEvaluatorTests
+        tests/StockfishEvaluatorTests.cpp
+
+        src/core/AnalysisJob.cpp
+        src/core/Assessment.cpp
+        src/core/DrawRules.cpp
+        src/core/GameAnalysis.cpp
+        src/core/GameState.cpp
+        src/core/I18n.cpp
+        src/core/Material.cpp
+        src/core/Move.cpp
+        src/core/Position.cpp
+        src/core/San.cpp
+        src/core/Score.cpp
+        src/core/Square.cpp
+        src/core/Util.cpp
+
+        src/engine/AnalysisWorker.cpp
+        src/engine/Engine.cpp
+        src/engine/StockfishEvaluator.cpp
+        src/engine/UciInfo.cpp
+)
+
+target_include_directories(StockfishEvaluatorTests PRIVATE src tests)
+target_compile_options(StockfishEvaluatorTests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(StockfishEvaluatorTests PRIVATE nlohmann_json::nlohmann_json Threads::Threads)
+
+add_test(NAME StockfishEvaluatorTests COMMAND StockfishEvaluatorTests)
+set_tests_properties(StockfishEvaluatorTests PROPERTIES SKIP_RETURN_CODE 77)
