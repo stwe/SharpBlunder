@@ -18,12 +18,11 @@
 #include <algorithm>
 #include <array>
 #include <exception>
-#include <string_view>
 #include <imgui.h>
+#include <string_view>
 #include <utility>
 #include "core/DrawRules.h"
 #include "core/I18n.h"
-#include "core/Material.h"
 #include "core/PgnTags.h"
 #include "core/Util.h"
 #include "ui/Layout.h"
@@ -43,48 +42,15 @@ namespace
                                    { return expected.Get(t_name) == t_headers.Get(t_name); });
     }
 
-    // The board is a little smaller than it could be: a strip with a player fits above and below it.
-    constexpr float SQUARE_SIZE{ 72.0f };
-    constexpr float MARGIN{ sg::chess::ui::PAGE_MARGIN_SIDE };
-    constexpr float TOP_MARGIN{ sg::chess::ui::PAGE_MARGIN_TOP };
-    constexpr float STRIP_HEIGHT{ 46.0f };
-    constexpr float STRIP_GAP{ 4.0f };
-    constexpr float COORDINATE_ROW{ 22.0f };  // the files are written between the board and the lower strip
-    constexpr float BOARD_TOP{ TOP_MARGIN + STRIP_HEIGHT + STRIP_GAP };
-
-    constexpr float BOARD_PIXELS{ static_cast<float>(sg::chess::core::BOARD_SIZE) * SQUARE_SIZE };
-
-    // The evaluation bar starts to the right of the navigation bar and is as tall as the board.
-    constexpr float EVAL_BAR_WIDTH{ 36.0f };
-    // The gap also holds the numbers of the ranks. The files are written below the board, where there is room.
-    constexpr float EVAL_BAR_GAP{ 26.0f };
-    constexpr sf::Vector2f EVAL_BAR_ORIGIN{ sg::chess::ui::NAVIGATION_WIDTH + MARGIN, BOARD_TOP };
-    constexpr sf::Vector2f EVAL_BAR_SIZE{ EVAL_BAR_WIDTH, BOARD_PIXELS };
-
-    // The board starts to the right of the evaluation bar.
-    constexpr sf::Vector2f BOARD_ORIGIN{ EVAL_BAR_ORIGIN.x + EVAL_BAR_WIDTH + EVAL_BAR_GAP, BOARD_TOP };
-
-    // The strip with the lower player is below the files.
-    constexpr float LOWER_STRIP_TOP{ BOARD_TOP + BOARD_PIXELS + COORDINATE_ROW };
-
-    // The side panel starts to the right of the board and is as tall as the board with the two strips.
-    // The gap to the board is smaller than the margin, so the panel stays wide enough for its buttons.
-    constexpr float PANEL_GAP{ 18.0f };
-    constexpr float PANEL_LEFT{ BOARD_ORIGIN.x + BOARD_PIXELS + PANEL_GAP };
-    constexpr float PANEL_TOP{ TOP_MARGIN };
-    constexpr float PANEL_HEIGHT{ LOWER_STRIP_TOP + STRIP_HEIGHT - PANEL_TOP };
-
-    constexpr ImGuiWindowFlags PANEL_FLAGS{ ImGuiWindowFlags_NoTitleBar |
-                                            ImGuiWindowFlags_NoResize |
-                                            ImGuiWindowFlags_NoMove |
-                                            ImGuiWindowFlags_NoCollapse |
-                                            ImGuiWindowFlags_NoSavedSettings };
+    constexpr ImGuiWindowFlags PANEL_FLAGS{ ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize
+                                            | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse
+                                            | ImGuiWindowFlags_NoSavedSettings };
 
     constexpr float HEADER_BUTTON_WIDTH{ 60.0f };
     constexpr const char* NEW_GAME_POPUP{ "###new_game" };
     constexpr const char* OPEN_GAME_POPUP{ "###open_game" };
     constexpr ImVec4 ERROR_COLOR{ 1.0f, 0.4f, 0.4f, 1.0f };
-}
+} // namespace
 
 //-------------------------------------------------
 // Ctors. / Dtor.
@@ -93,29 +59,21 @@ namespace
 sg::chess::ui::AnalysisScreen::AnalysisScreen(const PieceSet& t_pieces, core::RulesProvider& t_rules,
                                               engine::Analyzer& t_analyzer, const core::OpeningBook& t_openings,
                                               const core::Settings::Analysis& t_settings)
-    : m_rules(t_rules)
-    , m_game(t_rules)
-    , m_boardView(BOARD_ORIGIN, SQUARE_SIZE, t_pieces)
-    , m_input(m_boardView)
-    , m_openings(t_openings)
-    , m_evalBar(EVAL_BAR_ORIGIN, EVAL_BAR_SIZE)
-    , m_enginePanel(t_pieces, t_rules, t_analyzer, t_settings.engineOnAtStart)
-    , m_playerStrip(t_pieces)
+    : m_board(t_pieces, t_rules, t_analyzer, t_openings, t_settings.engineOnAtStart)
     , m_pgnMenu(t_rules)
-    , m_headers(core::PgnHeaders::MakeDefault(core::format_local_time("%Y.%m.%d")))
 {
-    m_enginePanel.PositionChanged(m_game.Current().info);
-    UpdateOpening();
 }
 
 //-------------------------------------------------
 // Games from the list
 //-------------------------------------------------
 
+
 void sg::chess::ui::AnalysisScreen::SetBackFunction(BackFunction t_back)
 {
     m_back = std::move(t_back);
 }
+
 
 void sg::chess::ui::AnalysisScreen::OpenGame(core::GameSummary t_game)
 {
@@ -127,6 +85,7 @@ void sg::chess::ui::AnalysisScreen::OpenGame(core::GameSummary t_game)
 // Screen
 //-------------------------------------------------
 
+
 std::string_view sg::chess::ui::AnalysisScreen::Title() const noexcept
 {
     return core::tr("Analysis");
@@ -134,85 +93,22 @@ std::string_view sg::chess::ui::AnalysisScreen::Title() const noexcept
 
 void sg::chess::ui::AnalysisScreen::OnEnter()
 {
-    m_enginePanel.OnEnter();
+    m_board.OnEnter();
 }
 
 void sg::chess::ui::AnalysisScreen::OnExit()
 {
-    m_enginePanel.OnExit();
+    m_board.OnExit();
 }
 
 void sg::chess::ui::AnalysisScreen::HandleEvent(const sf::Event& t_event)
 {
-    if (const auto move{ m_input.HandleEvent(t_event, m_game.Current().info) })
-    {
-        if (m_game.Play(*move))
-        {
-            OnPositionChanged();
-        }
-
-        return;
-    }
-
-    if (const auto* key = t_event.getIf<sf::Event::KeyPressed>())
-    {
-        switch (key->code)
-        {
-        case sf::Keyboard::Key::Left:
-            m_game.GoBack();
-            OnPositionChanged();
-            break;
-        case sf::Keyboard::Key::Right:
-            m_game.GoForward();
-            OnPositionChanged();
-            break;
-        case sf::Keyboard::Key::Home:
-            m_game.GoToStart();
-            OnPositionChanged();
-            break;
-        case sf::Keyboard::Key::End:
-            m_game.GoToEnd();
-            OnPositionChanged();
-            break;
-        case sf::Keyboard::Key::F:
-            m_boardView.Flip();
-            break;
-        default:
-            break;
-        }
-    }
+    m_board.HandleEvent(t_event);
 }
 
 void sg::chess::ui::AnalysisScreen::Update(const sf::Time t_dt)
 {
-    const auto& info{ m_game.Current().info };
-    const bool whiteToMove{ info.position.SideToMove() == core::Color::WHITE };
-
-    // A finished game needs no engine: the result is known.
-    if (info.IsCheckmate())
-    {
-        m_evalBar.SetTarget(whiteToMove ? 0.0 : 1.0, whiteToMove ? "0-1" : "1-0");
-    }
-    else if (info.IsStalemate())
-    {
-        m_evalBar.SetTarget(0.5, "1/2");
-    }
-    else if (!m_enginePanel.IsActive())
-    {
-        m_evalBar.SetTarget(0.5, "");
-    }
-    else
-    {
-        m_enginePanel.Update(t_dt, info);
-
-        // The scores of the analyzer are already seen from White, like the bar.
-        if (const auto& score{ m_enginePanel.BestScore() })
-        {
-            m_evalBar.SetTarget(score->WhiteShare(), score->ToString());
-        }
-    }
-
-    m_evalBar.Update(t_dt);
+    m_board.Update(t_dt);
 
     // The way back is taken here and not in DrawGui(): switching pages while this page is being drawn is not safe.
     if (m_wantBack)
@@ -228,18 +124,18 @@ void sg::chess::ui::AnalysisScreen::Update(const sf::Time t_dt)
 
 void sg::chess::ui::AnalysisScreen::Draw(sf::RenderTarget& t_target)
 {
-    m_evalBar.Draw(t_target, m_boardView.IsFlipped());
-    m_boardView.Draw(t_target, m_game.Current().info.position, BuildOverlay());
+    m_board.Draw(t_target);
 }
+
 
 void sg::chess::ui::AnalysisScreen::DrawGui()
 {
     const ImVec2 displaySize{ ImGui::GetIO().DisplaySize };
 
-    DrawPlayers();
+    m_board.DrawPlayers();
 
-    ImGui::SetNextWindowPos({ PANEL_LEFT, PANEL_TOP });
-    ImGui::SetNextWindowSize({ displaySize.x - PANEL_LEFT - MARGIN, PANEL_HEIGHT });
+    ImGui::SetNextWindowPos({ GameBoard::PANEL_LEFT, GameBoard::PANEL_TOP });
+    ImGui::SetNextWindowSize(GameBoard::PanelSize(displaySize));
 
     if (ImGui::Begin("##analysis", nullptr, PANEL_FLAGS))
     {
@@ -251,19 +147,12 @@ void sg::chess::ui::AnalysisScreen::DrawGui()
         DrawHeader();
         ImGui::Separator();
 
-        if (const auto clicked{ m_enginePanel.Draw(m_game.Current().info) })
-        {
-            // Playing a move changes the position, so it is done after the panel has been drawn.
-            if (m_game.Play(*clicked))
-            {
-                OnPositionChanged();
-            }
-        }
+        m_board.DrawEngine();
 
         ImGui::Separator();
 
         // Above the list: the check box for the comments at the left, the PGN button at the right end.
-        const bool toggleDrawn{ m_notationPanel.DrawCommentToggle(m_game) };
+        const bool toggleDrawn{ m_board.Notation().DrawCommentToggle(m_board.Game()) };
         const float pgnX{ ImGui::GetContentRegionMax().x - PgnMenu::ButtonWidth() };
         if (toggleDrawn)
         {
@@ -280,150 +169,58 @@ void sg::chess::ui::AnalysisScreen::DrawGui()
         // The game as it was opened, with the opening tags. Everything that differs later is a change of the user.
         if (m_cleanPending)
         {
-            m_cleanText = core::pgn_write(m_game, m_headers);
+            m_cleanText = core::pgn_write(m_board.Game(), m_board.Headers());
             m_cleanPending = false;
         }
 
-        bool changed{ m_pgnMenu.Draw(m_game, m_headers) };
+        bool changed{ m_pgnMenu.Draw(m_board.Game(), m_board.Headers()) };
         if (changed)
         {
             // Another game has been opened: everything that belonged to the old one is dropped.
-            m_notationPanel.Reset();
+            m_board.Notation().Reset();
             m_cameFromList = false;
             m_listed.reset();
         }
 
-        changed = m_notationPanel.DrawMoveList(m_game, m_headers) || changed;
+        changed = m_board.Notation().DrawMoveList(m_board.Game(), m_board.Headers()) || changed;
 
         // The pencil in the header of the list opens the window for the details of the game.
-        if (m_notationPanel.TakeDetailsRequest())
+        if (m_board.Notation().TakeDetailsRequest())
         {
-            m_details.Open(m_headers);
+            m_details.Open(m_board.Headers());
         }
 
-        static_cast<void>(m_details.Draw(m_headers));
+        static_cast<void>(m_details.Draw(m_board.Headers()));
 
         ImGui::Separator();
-        changed = m_notationPanel.DrawNavigation(m_game) || changed;
+        changed = m_board.Notation().DrawNavigation(m_board.Game()) || changed;
 
         if (changed)
         {
-            OnPositionChanged();
+            m_board.PositionChanged();
         }
     }
     ImGui::End();
 
-    m_evalBar.DrawLabel(m_boardView.IsFlipped());
-    m_boardView.DrawCoordinates();
+    m_board.DrawLabels();
 }
 
 //-------------------------------------------------
 // Helper
 //-------------------------------------------------
 
-sg::chess::ui::BoardOverlay sg::chess::ui::AnalysisScreen::BuildOverlay() const
-{
-    const auto& entry{ m_game.Current() };
-    const auto& position{ entry.info.position };
-
-    BoardOverlay overlay;
-    overlay.lastMove = entry.move;
-
-    if (entry.info.inCheck)
-    {
-        overlay.checkedSquare = position.KingSquare(position.SideToMove());
-    }
-
-    overlay.selectedSquare = m_input.SelectedSquare();
-    overlay.targetSquares = m_input.TargetSquares(entry.info);
-
-    if (m_input.IsDragging() && overlay.selectedSquare)
-    {
-        if (const auto piece{ position.At(*overlay.selectedSquare) })
-        {
-            overlay.dragged = BoardOverlay::DraggedPiece{ *piece, m_input.CursorPosition() };
-        }
-    }
-
-    if (m_input.IsPromotionPending())
-    {
-        overlay.promotionColor = position.SideToMove();
-    }
-
-    // The arrow shows the move of the row under the mouse, or else the best move.
-    const std::optional<core::Move> arrow{ m_enginePanel.ArrowMove() };
-    if (arrow && entry.info.IsLegal(*arrow))
-    {
-        overlay.bestMove = arrow;
-    }
-
-    return overlay;
-}
-
-std::string sg::chess::ui::AnalysisScreen::StatusText(const std::optional<core::DrawReason>& t_draw) const
-{
-    const auto& info{ m_game.Current().info };
-    const bool whiteToMove{ info.position.SideToMove() == core::Color::WHITE };
-
-    if (info.IsCheckmate())
-    {
-        return core::tr_format("Checkmate - {} wins", whiteToMove ? core::tr("Black") : core::tr("White"));
-    }
-
-    if (info.IsStalemate())
-    {
-        return core::tr("Stalemate - draw");
-    }
-
-    // A draw that a player has to claim does not end the game: it is a hint, written below.
-    if (t_draw && core::is_automatic_draw(*t_draw))
-    {
-        return core::tr_format("Draw - {}", core::describe_draw(*t_draw));
-    }
-
-    std::string text{ whiteToMove ? core::tr("White to move") : core::tr("Black to move") };
-
-    if (info.inCheck)
-    {
-        text += core::tr(" (check)");
-    }
-
-    return text;
-}
-
-void sg::chess::ui::AnalysisScreen::UpdateOpening()
-{
-    m_opening.reset();
-
-    // Walk back along the moves that led here until a position has a name. A game that has left the book
-    // keeps the last name, and a variation finds the name of the line it belongs to.
-    std::optional<core::GameState::NodeId> id{ m_game.CurrentId() };
-
-    while (id)
-    {
-        const core::GameState::Node& node{ m_game.At(*id) };
-
-        if (const auto opening{ m_openings.Find(node.info.position) })
-        {
-            m_opening = opening;
-            return;
-        }
-
-        id = node.parent;
-    }
-}
 
 void sg::chess::ui::AnalysisScreen::UpdateOpeningTags()
 {
     // Along the main line from the start: the last position with a name.
     std::optional<core::Opening> found;
-    core::GameState::NodeId id{ m_game.At(0).children.empty() ? 0 : m_game.At(0).children.front() };
+    core::GameState::NodeId id{ m_board.Game().At(0).children.empty() ? 0 : m_board.Game().At(0).children.front() };
 
     while (id != 0)
     {
-        const core::GameState::Node& node{ m_game.At(id) };
+        const core::GameState::Node& node{ m_board.Game().At(id) };
 
-        if (const auto opening{ m_openings.Find(node.info.position) })
+        if (const auto opening{ m_board.Openings().Find(node.info.position) })
         {
             found = opening;
         }
@@ -433,9 +230,9 @@ void sg::chess::ui::AnalysisScreen::UpdateOpeningTags()
 
     if (found)
     {
-        if (!OpeningTagsMatch(m_headers, *found))
+        if (!OpeningTagsMatch(m_board.Headers(), *found))
         {
-            core::set_opening_tags(m_headers, *found);
+            core::set_opening_tags(m_board.Headers(), *found);
         }
 
         m_taggedOpening = found;
@@ -443,27 +240,21 @@ void sg::chess::ui::AnalysisScreen::UpdateOpeningTags()
     else
     {
         // Only tags that we wrote ourselves go away. Tags from a file stay.
-        if (m_taggedOpening && OpeningTagsMatch(m_headers, *m_taggedOpening))
+        if (m_taggedOpening && OpeningTagsMatch(m_board.Headers(), *m_taggedOpening))
         {
-            core::clear_opening_tags(m_headers);
+            core::clear_opening_tags(m_board.Headers());
         }
 
         m_taggedOpening.reset();
     }
 }
 
-void sg::chess::ui::AnalysisScreen::OnPositionChanged()
-{
-    m_input.Reset();
-    m_notationPanel.ScrollToCurrent();
-    m_enginePanel.PositionChanged(m_game.Current().info);
-    UpdateOpening();
-}
 
 bool sg::chess::ui::AnalysisScreen::IsModified() const
 {
-    return m_game.HasMoves() && core::pgn_write(m_game, m_headers) != m_cleanText;
+    return m_board.Game().HasMoves() && core::pgn_write(m_board.Game(), m_board.Headers()) != m_cleanText;
 }
+
 
 void sg::chess::ui::AnalysisScreen::LoadListedGame()
 {
@@ -477,23 +268,23 @@ void sg::chess::ui::AnalysisScreen::LoadListedGame()
     try
     {
         // The game is built on its own. The one on the board is only replaced when this has worked.
-        core::PgnGame loaded{ core::pgn_read(m_pending->pgn, m_rules) };
+        core::PgnGame loaded{ core::pgn_read(m_pending->pgn, m_board.Rules()) };
 
-        m_game.ReplaceWith(std::move(loaded.game));
-        m_headers = std::move(loaded.headers);
-        m_game.GoToStart();
-        m_notationPanel.Reset();
+        m_board.Game().ReplaceWith(std::move(loaded.game));
+        m_board.Headers() = std::move(loaded.headers);
+        m_board.Game().GoToStart();
+        m_board.Notation().Reset();
 
         // The user is at the bottom of the board. If the user is not in the game, the board stays as it is.
         if (m_pending->userColor)
         {
-            m_boardView.SetFlipped(*m_pending->userColor == core::Color::BLACK);
+            m_board.Board().SetFlipped(*m_pending->userColor == core::Color::BLACK);
         }
 
         m_listed = std::move(m_pending);
         m_cleanPending = true;
         m_openError.clear();
-        OnPositionChanged();
+        m_board.PositionChanged();
     }
     catch (const std::exception& t_error)
     {
@@ -503,6 +294,7 @@ void sg::chess::ui::AnalysisScreen::LoadListedGame()
     m_pending.reset();
     m_asking = false;
 }
+
 
 void sg::chess::ui::AnalysisScreen::DrawOpenQuestion()
 {
@@ -551,6 +343,7 @@ void sg::chess::ui::AnalysisScreen::DrawOpenQuestion()
     }
 }
 
+
 void sg::chess::ui::AnalysisScreen::DrawBackBar()
 {
     if (!m_cameFromList || !m_back)
@@ -584,54 +377,18 @@ void sg::chess::ui::AnalysisScreen::DrawBackBar()
     ImGui::Separator();
 }
 
-void sg::chess::ui::AnalysisScreen::DrawPlayers()
-{
-    const core::Material material{ core::captured_material(m_game) };
-
-    // The side that is at the bottom of the board has the lower strip.
-    const auto strip = [this, &material](const core::Color t_color, const float t_y)
-    {
-        const bool white{ t_color == core::Color::WHITE };
-
-        m_playerStrip.Draw(ImVec2(BOARD_ORIGIN.x, t_y), STRIP_HEIGHT, t_color, m_headers.PlayerName(t_color),
-                           m_headers.PlayerRating(t_color), white ? material.byWhite : material.byBlack,
-                           white ? material.Balance() : -material.Balance());
-    };
-
-    const bool flipped{ m_boardView.IsFlipped() };
-    strip(flipped ? core::Color::WHITE : core::Color::BLACK, TOP_MARGIN);
-    strip(flipped ? core::Color::BLACK : core::Color::WHITE, LOWER_STRIP_TOP);
-}
 
 void sg::chess::ui::AnalysisScreen::DrawHeader()
 {
-    // The name of the opening, or a neutral title if the game has none (yet).
-    if (m_opening)
-    {
-        ImGui::TextDisabled("%s", m_opening->eco.c_str());
-        ImGui::SameLine();
-        ImGui::TextWrapped("%s", m_opening->name.c_str());
-    }
-    else
-    {
-        ImGui::TextUnformatted(core::tr("Analysis board"));
-    }
+    m_board.DrawTitle(core::tr("Analysis board"));
 
     // The status on the left, the buttons at the right end of the same line.
-    // The repetitions are counted along the moves that lead to the position, so the whole game is needed.
-    const int repetitions{ core::repetition_count(m_game, m_game.CurrentId()) };
-    const std::optional<core::DrawReason> draw{ core::find_draw(m_game.Current().info, repetitions) };
-
-    const std::string status{ StatusText(draw) };
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(status.c_str());
-
     const float spacing{ ImGui::GetStyle().ItemSpacing.x };
-    ImGui::SameLine(ImGui::GetContentRegionMax().x - 2.0f * HEADER_BUTTON_WIDTH - spacing);
+    const auto draw{ m_board.DrawStatus(2.0f * HEADER_BUTTON_WIDTH + spacing) };
 
     if (ImGui::Button(core::tr("Flip"), ImVec2(HEADER_BUTTON_WIDTH, 0.0f)))
     {
-        m_boardView.Flip();
+        m_board.Board().Flip();
     }
 
     ImGui::SameLine();
@@ -639,11 +396,11 @@ void sg::chess::ui::AnalysisScreen::DrawHeader()
     // A game with moves is not thrown away by one click.
     if (ImGui::Button(core::tr("New"), ImVec2(HEADER_BUTTON_WIDTH, 0.0f)))
     {
-        if (!m_game.HasMoves())
+        if (!m_board.Game().HasMoves())
         {
-            m_game.Reset();
-            m_headers = core::PgnHeaders::MakeDefault(core::format_local_time("%Y.%m.%d"));
-            OnPositionChanged();
+            m_board.Game().Reset();
+            m_board.Headers() = core::PgnHeaders::MakeDefault(core::format_local_time("%Y.%m.%d"));
+            m_board.PositionChanged();
         }
         else
         {
@@ -663,12 +420,12 @@ void sg::chess::ui::AnalysisScreen::DrawHeader()
 
         if (ImGui::Button(core::tr("Start new game")))
         {
-            m_game.Reset();
-            m_headers = core::PgnHeaders::MakeDefault(core::format_local_time("%Y.%m.%d"));
-            m_notationPanel.Reset();
+            m_board.Game().Reset();
+            m_board.Headers() = core::PgnHeaders::MakeDefault(core::format_local_time("%Y.%m.%d"));
+            m_board.Notation().Reset();
             m_cameFromList = false;
             m_listed.reset();
-            OnPositionChanged();
+            m_board.PositionChanged();
             ImGui::CloseCurrentPopup();
         }
 
@@ -683,9 +440,5 @@ void sg::chess::ui::AnalysisScreen::DrawHeader()
         ImGui::EndPopup();
     }
 
-    // Threefold repetition and the 50-move rule: a player may claim a draw.
-    if (draw && !core::is_automatic_draw(*draw))
-    {
-        ImGui::TextDisabled("%s", core::tr_format("A draw can be claimed: {}", core::describe_draw(*draw)).c_str());
-    }
+    m_board.DrawDrawHint(draw);
 }

@@ -29,14 +29,9 @@
 #include "core/RulesProvider.h"
 #include "core/Settings.h"
 #include "engine/Analyzer.h"
-#include "ui/BoardView.h"
-#include "ui/EnginePanel.h"
-#include "ui/EvalBar.h"
+#include "ui/GameBoard.h"
 #include "ui/GameDetails.h"
-#include "ui/MoveInput.h"
-#include "ui/NotationPanel.h"
 #include "ui/PgnMenu.h"
-#include "ui/PlayerStrip.h"
 #include "ui/PieceSet.h"
 #include "ui/Screen.h"
 
@@ -165,28 +160,6 @@ namespace sg::chess::ui
         //-------------------------------------------------
 
         /**
-         * @brief Collects what the board shows on top of the position: last move, check, selection, dragged piece.
-         *
-         * @return The overlay for this frame.
-         */
-        [[nodiscard]] BoardOverlay BuildOverlay() const;
-
-        /**
-         * @brief Describes the situation on the board in one line, e.g. "White to move" or "Checkmate".
-         *
-         * @param t_draw The reason why the position is a draw, if it is one (see core::find_draw()).
-         *
-         * @return The text. It is short: the hint that a player may claim a draw is not part of it.
-         */
-        [[nodiscard]] std::string StatusText(const std::optional<core::DrawReason>& t_draw) const;
-
-        /**
-         * @brief Looks for the opening of the game: from the current position back to the start,
-         * the first position that is in the opening book.
-         */
-        void UpdateOpening();
-
-        /**
          * @brief Writes the opening of the game into its tags (ECO, Opening, Variation, SubVariation).
          *
          * The opening of the game is the last named position of the main line. It does not depend on the position
@@ -194,17 +167,6 @@ namespace sg::chess::ui
          * game, and tags that this method wrote are removed again if the game no longer has one.
          */
         void UpdateOpeningTags();
-
-        /**
-         * @brief Called after the position on the board has changed by navigation or by a move.
-         */
-        void OnPositionChanged();
-
-        /**
-         * @brief Draws the players above and below the board: picture, name, rating and the captured pieces.
-         * The side at the bottom of the board is shown below it.
-         */
-        void DrawPlayers();
 
         /**
          * @brief Builds the top of the side panel: the name of the opening, the status of the game, and the buttons
@@ -238,22 +200,10 @@ namespace sg::chess::ui
         // Member
         //-------------------------------------------------
 
-        // m_input refers to m_boardView, so m_boardView must be declared first.
-
-        core::RulesProvider& m_rules; ///< Checks the moves of games that are opened (not owned)
-        core::GameState m_game; ///< The moves played on the board
-        BoardView m_boardView; ///< Draws the board
-        MoveInput m_input; ///< Turns mouse input into moves
-        const core::OpeningBook& m_openings; ///< The names of the openings (not owned)
-        EvalBar m_evalBar; ///< The evaluation bar left of the board
-        EnginePanel m_enginePanel; ///< The recommended moves in the side panel
-        NotationPanel m_notationPanel; ///< The list of moves and the navigation buttons
-        PlayerStrip m_playerStrip; ///< The players above and below the board
+        GameBoard m_board; ///< The board, the engine and the list of moves
         PgnMenu m_pgnMenu; ///< Copy, paste, save and open a game as PGN
         GameDetails m_details; ///< The window for the details of the game: players, result, event, ...
-        core::PgnHeaders m_headers; ///< The tags of the game, for PGN
 
-        std::optional<core::Opening> m_opening; ///< The opening of the game so far, if it has a name
         std::optional<core::Opening> m_taggedOpening; ///< The opening that UpdateOpeningTags() wrote into the tags
         BackFunction m_back; ///< Goes back to the list of games
         bool m_cameFromList{ false }; ///< The game was opened from the list, so the way back is shown
