@@ -59,7 +59,7 @@ namespace
     constexpr float COLOR_WIDTH{ 66.0f };
     constexpr float TIME_WIDTH{ 64.0f };
     constexpr float ACCURACY_WIDTH{ 100.0f };
-    constexpr float MOVES_WIDTH{ 56.0f };
+    constexpr float MOVES_WIDTH{ 66.0f };
     constexpr float DATE_WIDTH{ 92.0f };
     constexpr float ACTION_WIDTH{ 118.0f };
 
