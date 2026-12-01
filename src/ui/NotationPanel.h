@@ -19,8 +19,11 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <optional>
+#include <string>
 #include <unordered_set>
+#include <utility>
 #include "core/GameState.h"
 #include "core/Pgn.h"
 
@@ -72,6 +75,21 @@ namespace sg::chess::ui
         // Ctors. / Dtor.
         //-------------------------------------------------
 
+        /**
+         * @brief A small text that is drawn behind a move, e.g. "??" for a blunder.
+         */
+        struct MoveMarker
+        {
+            std::string text; ///< The text
+            std::uint32_t color{ 0 }; ///< The color as ImGui writes it (ImU32: red, green, blue, alpha)
+        };
+
+        /**
+         * @brief Tells what is drawn behind a move. It is asked for every move of the list in every frame, so it
+         *        has to be quick. It gives std::nullopt for a move without a marker.
+         */
+        using MarkerFunction = std::function<std::optional<MoveMarker>(core::GameState::NodeId)>;
+
         NotationPanel() = default;
 
         NotationPanel(const NotationPanel& t_other) = delete;
@@ -89,6 +107,16 @@ namespace sg::chess::ui
          * @brief Makes the list of moves scroll to the current move in the next frame.
          */
         void ScrollToCurrent() noexcept { m_scrollToCurrent = true; }
+
+        /**
+         * @brief Sets the function that gives the markers behind the moves, or removes it.
+         *
+         * @param t_marker The function. An empty function means: no markers.
+         */
+        void SetMarker(MarkerFunction t_marker)
+        {
+            m_marker = std::move(t_marker);
+        }
 
         /**
          * @brief Forgets what was opened in the list. Call it when another game has been loaded.
@@ -182,6 +210,7 @@ namespace sg::chess::ui
         bool m_scrollToCurrent{ true };                      ///< The list scrolls to the current move in the next frame
         bool m_showAllComments{ false };                     ///< All comments are shown in full
         std::unordered_set<std::uint64_t> m_openComments;    ///< The comments opened with a click on their bubble
+        MarkerFunction m_marker; ///< Gives the text behind a move. Empty: nothing is drawn
         CommentRef m_editTarget;                             ///< The comment that is written in the window
         std::array<char, EDIT_BUFFER_SIZE> m_editBuffer{};   ///< The text in the window
     };

@@ -134,6 +134,7 @@ namespace
         bool showAllComments;
         const std::unordered_set<std::uint64_t>& openComments;
         Requests requests;
+        const sg::chess::ui::NotationPanel::MarkerFunction* marker{ nullptr };  // what is drawn behind a move, or empty
 
         // A comment is shown in full if all are, or if it was opened.
         [[nodiscard]] bool IsShown(const CommentRef t_ref) const
@@ -141,6 +142,9 @@ namespace
             return showAllComments || openComments.contains(KeyOf(t_ref));
         }
     };
+
+    // The space between the text of a move and its marker.
+    constexpr float MARKER_GAP{ 3.0f };
 
     // Variations are written like text: move after move, wrapped at the end of the line.
     struct Flow
@@ -178,6 +182,17 @@ namespace
         if (t_flow != nullptr)
         {
             t_flow->lastMaxX = ImGui::GetItemRectMax().x;
+        }
+
+        // A marker is drawn behind the text of the move, in its own color. The row is wide enough for it.
+        if (t_ctx.marker != nullptr && *t_ctx.marker)
+        {
+            if (const auto marker{ (*t_ctx.marker)(t_id) })
+            {
+                ImVec2 position{ ImGui::GetItemRectMin() };
+                position.x += ImGui::CalcTextSize(node.san.c_str()).x + MARKER_GAP;
+                ImGui::GetWindowDrawList()->AddText(position, marker->color, marker->text.c_str());
+            }
         }
 
         if (isCurrent && t_ctx.scrollToCurrent)
@@ -660,7 +675,7 @@ bool sg::chess::ui::NotationPanel::DrawMoveList(core::GameState& t_game, const c
         ImGui::EndTable();
     }
 
-    Context ctx{ t_game, m_scrollToCurrent, m_showAllComments, m_openComments, {} };
+    Context ctx{ t_game, m_scrollToCurrent, m_showAllComments, m_openComments, {}, &m_marker };
 
     const ImVec2 size{ 0.0f, ImGui::GetContentRegionAvail().y - NavigationHeight() };
     if (ImGui::BeginChild("##notation", size, ImGuiChildFlags_None, ImGuiWindowFlags_AlwaysVerticalScrollbar))
