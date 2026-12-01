@@ -20,7 +20,9 @@
 #include <SFML/Graphics/RenderTarget.hpp>
 #include <SFML/System/Time.hpp>
 #include <SFML/Window/Event.hpp>
+#include <optional>
 #include <string_view>
+#include "ui/ScreenId.h"
 
 namespace sg::chess::ui
 {
@@ -70,6 +72,19 @@ namespace sg::chess::ui
         //-------------------------------------------------
         // Lifecycle
         //-------------------------------------------------
+
+        /**
+         * @brief Tells whether the page belongs to another page in the menu.
+         *
+         * A page of this kind has no entry in the navigation bar. While it is shown, the entry of the page that it
+         * belongs to is marked. Example: the analysis of a game belongs to "My Games".
+         *
+         * @return The id of the page in the menu, or std::nullopt for a page that has its own entry.
+         */
+        [[nodiscard]] virtual std::optional<ScreenId> MenuParent() const noexcept
+        {
+            return std::nullopt;
+        }
 
         /**
          * @brief Called when the screen becomes the active one.

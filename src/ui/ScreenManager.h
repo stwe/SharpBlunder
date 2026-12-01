@@ -109,6 +109,13 @@ namespace sg::chess::ui
         [[nodiscard]] std::optional<ScreenId> CurrentId() const noexcept;
 
         /**
+         * @brief Tells which entry of the menu is marked: the shown page, or the page that it belongs to.
+         *
+         * @return The id, or std::nullopt if no page is shown.
+         */
+        [[nodiscard]] std::optional<ScreenId> MenuId() const noexcept;
+
+        /**
          * @brief Returns all registered screens in the order they were added.
          *
          * @return A read-only view of the entries.

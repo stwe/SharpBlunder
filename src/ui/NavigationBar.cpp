@@ -52,9 +52,15 @@ void sg::chess::ui::NavigationBar::DrawGui(ScreenManager& t_screens) const
         // Center the label vertically inside the taller entries.
         ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, ImVec2(0.0f, 0.5f));
 
-        const auto current{ t_screens.CurrentId() };
+        const auto current{ t_screens.MenuId() };
         for (const auto& entry : t_screens.Entries())
         {
+            // A page that belongs to another one has no entry.
+            if (entry.screen->MenuParent())
+            {
+                continue;
+            }
+
             const std::string label{ entry.screen->Title() };
 
             if (ImGui::Selectable(label.c_str(), current == entry.id, ImGuiSelectableFlags_None,

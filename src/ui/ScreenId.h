@@ -33,6 +33,7 @@ namespace sg::chess::ui
         ANALYSIS,  ///< Start page: a free board for analysis
         GAMES,     ///< Analysis of the user's online games
         TRAINING,  ///< Learning the opening repertoire
-        SETTINGS   ///< Program settings
+        SETTINGS,  ///< Program settings
+        GAME_ANALYSIS ///< The analysis of one game from the list. It is not in the menu: see Screen::MenuParent()
     };
 }

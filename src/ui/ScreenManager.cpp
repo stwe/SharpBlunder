@@ -79,6 +79,19 @@ std::span<const sg::chess::ui::ScreenManager::Entry> sg::chess::ui::ScreenManage
 // Frame steps (forwarded to the active screen)
 //-------------------------------------------------
 
+std::optional<sg::chess::ui::ScreenId> sg::chess::ui::ScreenManager::MenuId() const noexcept
+{
+    if (!m_current)
+    {
+        return std::nullopt;
+    }
+
+    const Entry& entry{ m_entries[*m_current] };
+    const std::optional<ScreenId> parent{ entry.screen->MenuParent() };
+
+    return parent ? parent : std::optional<ScreenId>{ entry.id };
+}
+
 void sg::chess::ui::ScreenManager::HandleEvent(const sf::Event& t_event)
 {
     if (Screen* screen{ Active() })
