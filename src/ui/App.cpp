@@ -22,8 +22,10 @@
 #include "core/I18n.h"
 #include "core/Settings.h"
 #include "core/Util.h"
+#include "engine/StockfishEvaluator.h"
 #include "ui/App.h"
 #include "ui/screens/AnalysisScreen.h"
+#include "ui/screens/GameAnalysisScreen.h"
 #include "ui/screens/MyGamesScreen.h"
 #include "ui/screens/PlaceholderScreen.h"
 #include "ui/screens/SettingsScreen.h"
@@ -49,6 +51,9 @@ namespace
 
     // The folder for the answers of chess.com that are kept, so that old months are fetched only once.
     constexpr std::string_view CHESSCOM_CACHE_DIR{ "chesscom" };
+
+    // The folder for the analyses of games, so that a game that was analyzed once opens at once.
+    constexpr std::string_view ANALYSIS_DIR{ "analysis" };
 
     sg::chess::net::ClientOptions MakeClientOptions()
     {
@@ -87,6 +92,9 @@ sg::chess::ui::App::App(const std::string& t_stockfish)
     , m_settings(LoadSettings())
     , m_chessCom(m_http, core::data_dir() / CHESSCOM_CACHE_DIR, MakeClientOptions())
     , m_syncer(m_chessCom)
+    , m_analysisWorker(
+          [stockfish = t_stockfish]() -> std::unique_ptr<core::PositionEvaluator>
+          { return std::make_unique<engine::StockfishEvaluator>(stockfish); })
 {
     // The language is set before a screen is made: the texts are translated when they are shown.
     ApplyLanguage();
@@ -94,16 +102,27 @@ sg::chess::ui::App::App(const std::string& t_stockfish)
 
     auto analysis{ std::make_unique<AnalysisScreen>(m_pieces, m_rules, m_analyzer, m_openings, m_settings.analysis) };
     AnalysisScreen* analysisScreen{ analysis.get() };
-    analysis->SetBackFunction([this]() { m_screens.SwitchTo(ScreenId::GAMES); });
     m_screens.Add(ScreenId::ANALYSIS, std::move(analysis));
 
-    // A game of the list is shown on the analysis page. The page keeps it until the user opens another one.
+    // The analysis of a game from the list has its own page. It is not in the menu: "My Games" stays marked, and a
+    // button leads back to the list. Another button takes a position to the analysis board.
+    auto gameAnalysis{ std::make_unique<GameAnalysisScreen>(
+        m_pieces, m_rules, m_analyzer, m_openings, m_analysisWorker, m_settings.analysis,
+        core::data_dir() / ANALYSIS_DIR, [this]() { m_screens.SwitchTo(ScreenId::GAMES); },
+        [this, analysisScreen](const core::Position& t_position)
+        {
+            analysisScreen->ShowPosition(t_position);
+            m_screens.SwitchTo(ScreenId::ANALYSIS);
+        }) };
+    GameAnalysisScreen* gameAnalysisScreen{ gameAnalysis.get() };
+    m_screens.Add(ScreenId::GAME_ANALYSIS, std::move(gameAnalysis));
+
     m_screens.Add(ScreenId::GAMES, std::make_unique<MyGamesScreen>(
         m_settings, m_syncer,
-        [this, analysisScreen](const core::GameSummary& t_game)
+        [this, gameAnalysisScreen](const core::GameSummary& t_game)
         {
-            analysisScreen->OpenGame(t_game);
-            m_screens.SwitchTo(ScreenId::ANALYSIS);
+            gameAnalysisScreen->Open(t_game);
+            m_screens.SwitchTo(ScreenId::GAME_ANALYSIS);
         },
         [this]() { return ApplySettings(); }));
     m_screens.Add(ScreenId::TRAINING, std::make_unique<PlaceholderScreen>(

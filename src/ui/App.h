@@ -23,6 +23,7 @@
 #include <string>
 #include "core/OpeningBook.h"
 #include "core/Settings.h"
+#include "engine/AnalysisWorker.h"
 #include "engine/Analyzer.h"
 #include "engine/Engine.h"
 #include "engine/StockfishRules.h"
@@ -141,6 +142,7 @@ namespace sg::chess::ui
         net::CurlHttpClient m_http;      ///< Asks web servers (HTTPS)
         net::ChessComClient m_chessCom;  ///< Fetches the games of the user from chess.com
         net::GamesSyncer m_syncer;       ///< Runs m_chessCom in a thread of its own
+        engine::AnalysisWorker m_analysisWorker; ///< Analyzes a whole game with a Stockfish process of its own
         ScreenManager m_screens;         ///< All pages of the application
         NavigationBar m_navigation;      ///< The menu on the left
         sf::Clock m_clock;               ///< Measures the time of a frame

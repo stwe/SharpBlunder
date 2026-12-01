@@ -113,7 +113,15 @@ void sg::chess::ui::GameBoard::Update(const sf::Time t_dt)
     }
     else if (!m_enginePanel.IsActive())
     {
-        m_evalBar.SetTarget(0.5, "");
+        // Without the live engine: a score that the page has been given, or the middle.
+        if (m_referenceScore)
+        {
+            m_evalBar.SetTarget(m_referenceScore->WhiteShare(), m_referenceScore->ToString());
+        }
+        else
+        {
+            m_evalBar.SetTarget(0.5, "");
+        }
     }
     else
     {
@@ -268,7 +276,7 @@ sg::chess::ui::BoardOverlay sg::chess::ui::GameBoard::BuildOverlay() const
     }
 
     // The arrow shows the move of the row under the mouse, or else the best move.
-    const std::optional<core::Move> arrow{ m_enginePanel.ArrowMove() };
+    const std::optional<core::Move> arrow{ m_enginePanel.IsActive() ? m_enginePanel.ArrowMove() : m_arrow };
 
     if (arrow && entry.info.IsLegal(*arrow))
     {

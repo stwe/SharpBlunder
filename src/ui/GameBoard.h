@@ -29,6 +29,7 @@
 #include "core/OpeningBook.h"
 #include "core/Pgn.h"
 #include "core/RulesProvider.h"
+#include "core/Score.h"
 #include "engine/Analyzer.h"
 #include "ui/BoardOverlay.h"
 #include "ui/BoardView.h"
@@ -225,6 +226,31 @@ namespace sg::chess::ui
         void Replace(core::GameState&& t_game, core::PgnHeaders&& t_headers);
 
         /**
+         * @brief Sets a score that the evaluation bar shows while the live engine is switched off.
+         *
+         * A page that has the evaluations of a game from before uses this: the bar shows what the engine said about
+         * the position that is on the board, and no engine has to run.
+         *
+         * @param t_score The score from the point of view of White, or std::nullopt for no score (the bar is in the
+         *        middle).
+         */
+        void SetReferenceScore(std::optional<core::Score> t_score) noexcept
+        {
+            m_referenceScore = t_score;
+        }
+
+        /**
+         * @brief Sets an arrow on the board that is shown while the live engine is switched off.
+         *
+         * @param t_move The move that the arrow shows, or std::nullopt for no arrow. A move that is not legal in the
+         *        position that is on the board is not shown.
+         */
+        void SetArrow(std::optional<core::Move> t_move) noexcept
+        {
+            m_arrow = t_move;
+        }
+
+        /**
          * @brief Gives the game on the board.
          *
          * @return The game.
@@ -346,5 +372,7 @@ namespace sg::chess::ui
         PlayerStrip m_playerStrip; ///< The players above and below the board
         core::PgnHeaders m_headers; ///< The tags of the game: the players are written in the strips
         std::optional<core::Opening> m_opening; ///< The opening of the game so far, if it has a name
+        std::optional<core::Score> m_referenceScore; ///< What the bar shows without the live engine
+        std::optional<core::Move> m_arrow; ///< The arrow without the live engine
     };
 } // namespace sg::chess::ui

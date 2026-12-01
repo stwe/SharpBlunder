@@ -48,8 +48,6 @@ namespace
 
     constexpr float HEADER_BUTTON_WIDTH{ 60.0f };
     constexpr const char* NEW_GAME_POPUP{ "###new_game" };
-    constexpr const char* OPEN_GAME_POPUP{ "###open_game" };
-    constexpr ImVec4 ERROR_COLOR{ 1.0f, 0.4f, 0.4f, 1.0f };
 } // namespace
 
 //-------------------------------------------------
@@ -67,18 +65,15 @@ sg::chess::ui::AnalysisScreen::AnalysisScreen(const PieceSet& t_pieces, core::Ru
 //-------------------------------------------------
 // Games from the list
 //-------------------------------------------------
+//-------------------------------------------------
+// The game
+//-------------------------------------------------
 
-
-void sg::chess::ui::AnalysisScreen::SetBackFunction(BackFunction t_back)
+void sg::chess::ui::AnalysisScreen::ShowPosition(const core::Position& t_position)
 {
-    m_back = std::move(t_back);
-}
-
-
-void sg::chess::ui::AnalysisScreen::OpenGame(core::GameSummary t_game)
-{
-    m_pending = std::move(t_game);
-    m_asking = false;
+    // A new game that starts at the position. What was on the board before is gone: the user asked for this.
+    m_board.Replace(core::GameState{ m_board.Rules(), t_position },
+                    core::PgnHeaders::MakeDefault(core::format_local_time("%Y.%m.%d")));
 }
 
 //-------------------------------------------------
@@ -109,17 +104,6 @@ void sg::chess::ui::AnalysisScreen::HandleEvent(const sf::Event& t_event)
 void sg::chess::ui::AnalysisScreen::Update(const sf::Time t_dt)
 {
     m_board.Update(t_dt);
-
-    // The way back is taken here and not in DrawGui(): switching pages while this page is being drawn is not safe.
-    if (m_wantBack)
-    {
-        m_wantBack = false;
-
-        if (m_back)
-        {
-            m_back();
-        }
-    }
 }
 
 void sg::chess::ui::AnalysisScreen::Draw(sf::RenderTarget& t_target)
@@ -139,10 +123,6 @@ void sg::chess::ui::AnalysisScreen::DrawGui()
 
     if (ImGui::Begin("##analysis", nullptr, PANEL_FLAGS))
     {
-        // A game from the list may wait here. The board is not touched while its parts are drawn: this is first.
-        DrawOpenQuestion();
-        DrawBackBar();
-
         // Three zones from the top: the game (name, status), the engine, and the moves with the navigation.
         DrawHeader();
         ImGui::Separator();
@@ -166,20 +146,11 @@ void sg::chess::ui::AnalysisScreen::DrawGui()
         // The tags are up to date before the game is copied or saved.
         UpdateOpeningTags();
 
-        // The game as it was opened, with the opening tags. Everything that differs later is a change of the user.
-        if (m_cleanPending)
-        {
-            m_cleanText = core::pgn_write(m_board.Game(), m_board.Headers());
-            m_cleanPending = false;
-        }
-
         bool changed{ m_pgnMenu.Draw(m_board.Game(), m_board.Headers()) };
         if (changed)
         {
             // Another game has been opened: everything that belonged to the old one is dropped.
             m_board.Notation().Reset();
-            m_cameFromList = false;
-            m_listed.reset();
         }
 
         changed = m_board.Notation().DrawMoveList(m_board.Game(), m_board.Headers()) || changed;
@@ -249,135 +220,6 @@ void sg::chess::ui::AnalysisScreen::UpdateOpeningTags()
     }
 }
 
-
-bool sg::chess::ui::AnalysisScreen::IsModified() const
-{
-    return m_board.Game().HasMoves() && core::pgn_write(m_board.Game(), m_board.Headers()) != m_cleanText;
-}
-
-
-void sg::chess::ui::AnalysisScreen::LoadListedGame()
-{
-    if (!m_pending)
-    {
-        return;
-    }
-
-    m_cameFromList = true;
-
-    try
-    {
-        // The game is built on its own. The one on the board is only replaced when this has worked.
-        core::PgnGame loaded{ core::pgn_read(m_pending->pgn, m_board.Rules()) };
-
-        m_board.Game().ReplaceWith(std::move(loaded.game));
-        m_board.Headers() = std::move(loaded.headers);
-        m_board.Game().GoToStart();
-        m_board.Notation().Reset();
-
-        // The user is at the bottom of the board. If the user is not in the game, the board stays as it is.
-        if (m_pending->userColor)
-        {
-            m_board.Board().SetFlipped(*m_pending->userColor == core::Color::BLACK);
-        }
-
-        m_listed = std::move(m_pending);
-        m_cleanPending = true;
-        m_openError.clear();
-        m_board.PositionChanged();
-    }
-    catch (const std::exception& t_error)
-    {
-        m_openError = t_error.what();
-    }
-
-    m_pending.reset();
-    m_asking = false;
-}
-
-
-void sg::chess::ui::AnalysisScreen::DrawOpenQuestion()
-{
-    if (m_pending && !m_asking)
-    {
-        // Own work is not thrown away without a question.
-        if (IsModified())
-        {
-            ImGui::OpenPopup(OPEN_GAME_POPUP);
-            m_asking = true;
-        }
-        else
-        {
-            LoadListedGame();
-        }
-    }
-
-    const ImVec2 displaySize{ ImGui::GetIO().DisplaySize };
-    ImGui::SetNextWindowPos(ImVec2(displaySize.x / 2.0f, displaySize.y / 2.0f), ImGuiCond_Appearing,
-                            ImVec2(0.5f, 0.5f));
-
-    if (ImGui::BeginPopupModal(core::tr_id("Open game", OPEN_GAME_POPUP).c_str(), nullptr,
-                               ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove))
-    {
-        ImGui::TextUnformatted(core::tr("The game on the board has changes (moves, variations or comments)."));
-        ImGui::TextUnformatted(core::tr("Replace it with the game from the list?"));
-        ImGui::Spacing();
-
-        if (ImGui::Button(core::tr("Replace")))
-        {
-            LoadListedGame();
-            ImGui::CloseCurrentPopup();
-        }
-
-        ImGui::SameLine();
-
-        // The Escape key cancels, like the button. The game on the board stays.
-        if (ImGui::Button(core::tr("Cancel")) || ImGui::IsKeyPressed(ImGuiKey_Escape))
-        {
-            m_pending.reset();
-            m_asking = false;
-            ImGui::CloseCurrentPopup();
-        }
-
-        ImGui::EndPopup();
-    }
-}
-
-
-void sg::chess::ui::AnalysisScreen::DrawBackBar()
-{
-    if (!m_cameFromList || !m_back)
-    {
-        return;
-    }
-
-    ImGui::AlignTextToFramePadding();
-
-    if (ImGui::Button(core::tr("< My Games")))
-    {
-        m_wantBack = true;
-    }
-
-    // The accuracy is a number that the website has worked out. It is shown as what it is, with its source.
-    if (m_listed && m_listed->whiteAccuracy && m_listed->blackAccuracy)
-    {
-        ImGui::SameLine();
-        ImGui::TextDisabled("%s",
-                            core::tr_format("Accuracy (chess.com): {:.1f}% / {:.1f}%", *m_listed->whiteAccuracy,
-                                            *m_listed->blackAccuracy)
-                                .c_str());
-    }
-
-    if (!m_openError.empty())
-    {
-        ImGui::TextColored(ERROR_COLOR, "%s", core::tr("This game could not be opened:"));
-        ImGui::TextWrapped("%s", m_openError.c_str());
-    }
-
-    ImGui::Separator();
-}
-
-
 void sg::chess::ui::AnalysisScreen::DrawHeader()
 {
     m_board.DrawTitle(core::tr("Analysis board"));
@@ -423,8 +265,6 @@ void sg::chess::ui::AnalysisScreen::DrawHeader()
             m_board.Game().Reset();
             m_board.Headers() = core::PgnHeaders::MakeDefault(core::format_local_time("%Y.%m.%d"));
             m_board.Notation().Reset();
-            m_cameFromList = false;
-            m_listed.reset();
             m_board.PositionChanged();
             ImGui::CloseCurrentPopup();
         }

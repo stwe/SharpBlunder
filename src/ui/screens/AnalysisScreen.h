@@ -17,15 +17,14 @@
 
 #pragma once
 
-#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
 #include "core/DrawRules.h"
 #include "core/GameState.h"
-#include "core/GameSummary.h"
 #include "core/OpeningBook.h"
 #include "core/Pgn.h"
+#include "core/Position.h"
 #include "core/RulesProvider.h"
 #include "core/Settings.h"
 #include "engine/Analyzer.h"
@@ -82,27 +81,15 @@ namespace sg::chess::ui
         ~AnalysisScreen() noexcept override = default;
 
         //-------------------------------------------------
-        // Games from the list
+        // The game
         //-------------------------------------------------
 
-        using BackFunction = std::function<void()>; ///< Goes back to the page that the game was opened from
-
         /**
-         * @brief Sets what the button "My Games" does. It is shown for a game that came from the list of games.
+         * @brief Starts a new game at a position. What is on the board is replaced.
          *
-         * @param t_back The function. It switches to the list.
+         * @param t_position The position.
          */
-        void SetBackFunction(BackFunction t_back);
-
-        /**
-         * @brief Asks to show a game of the list. It is shown when the page is drawn the next time.
-         *
-         * If the game on the board has been changed by the user (own moves, comments), the user is asked before it is
-         * replaced. If the game cannot be read, the page says so and the board stays as it was.
-         *
-         * @param t_game The game. It carries the PGN text.
-         */
-        void OpenGame(core::GameSummary t_game);
+        void ShowPosition(const core::Position& t_position);
 
         //-------------------------------------------------
         // Screen
@@ -174,28 +161,6 @@ namespace sg::chess::ui
          */
         void DrawHeader();
 
-        /**
-         * @brief Handles a game that waits to be opened: replaces the game at once, or asks first.
-         */
-        void DrawOpenQuestion();
-
-        /**
-         * @brief Replaces the game on the board with the game that waits to be opened.
-         */
-        void LoadListedGame();
-
-        /**
-         * @brief Tells whether the user has changed the game on the board since it was opened.
-         *
-         * @return True if the game has moves and is not the same as when it was opened.
-         */
-        [[nodiscard]] bool IsModified() const;
-
-        /**
-         * @brief Draws the line above the game: the way back to the list, and the accuracy.
-         */
-        void DrawBackBar();
-
         //-------------------------------------------------
         // Member
         //-------------------------------------------------
@@ -205,14 +170,5 @@ namespace sg::chess::ui
         GameDetails m_details; ///< The window for the details of the game: players, result, event, ...
 
         std::optional<core::Opening> m_taggedOpening; ///< The opening that UpdateOpeningTags() wrote into the tags
-        BackFunction m_back; ///< Goes back to the list of games
-        bool m_cameFromList{ false }; ///< The game was opened from the list, so the way back is shown
-        bool m_wantBack{ false }; ///< The button was pressed: go back when it is safe
-        std::optional<core::GameSummary> m_listed; ///< The game of the list that is on the board
-        std::optional<core::GameSummary> m_pending; ///< A game of the list that waits to be opened
-        bool m_asking{ false }; ///< The question "replace the game?" is open
-        std::string m_cleanText; ///< The game as PGN when it was opened: to see changes
-        bool m_cleanPending{ false }; ///< m_cleanText is taken in the next frame (tags are made then)
-        std::string m_openError; ///< Why the last game of the list could not be opened
     };
 }
