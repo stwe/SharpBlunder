@@ -4,14 +4,14 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-11-29 17:43+0000\n"
+"POT-Creation-Date: 2026-12-01 23:46+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "X-Native-Name: Deutsch\n"
 
-#: src/ui/screens/AnalysisScreen.cpp
+#: src/ui/GameBoard.cpp
 msgid " (check)"
 msgstr " (Schach)"
 
@@ -88,11 +88,11 @@ msgstr "75-Züge-Regel"
 msgid "90 min + 30 s  (Classical)"
 msgstr "90 min + 30 s  (Klassisch)"
 
-#: src/ui/screens/AnalysisScreen.cpp
+#: src/ui/screens/GameAnalysisScreen.cpp
 msgid "< My Games"
 msgstr "< Meine Partien"
 
-#: src/ui/screens/AnalysisScreen.cpp
+#: src/ui/GameBoard.cpp
 msgid "A draw can be claimed: {}"
 msgstr "Remis kann beansprucht werden: {}"
 
@@ -107,10 +107,6 @@ msgstr "Konten"
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Accuracy"
 msgstr "Genauigkeit"
-
-#: src/ui/screens/AnalysisScreen.cpp
-msgid "Accuracy (chess.com): {:.1f}% / {:.1f}%"
-msgstr "Genauigkeit (chess.com): {:.1f} % / {:.1f} %"
 
 #: src/ui/NotationPanel.cpp
 msgid "Add a comment"
@@ -152,6 +148,14 @@ msgstr "Analysebrett"
 msgid "Analyze"
 msgstr "Analysieren"
 
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "Analyze the game"
+msgstr "Partie analysieren"
+
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "Analyzing the game ..."
+msgstr "Partie wird analysiert ..."
+
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Asking chess.com ..."
 msgstr "Frage chess.com ab ..."
@@ -160,12 +164,17 @@ msgstr "Frage chess.com ab ..."
 msgid "Automatic ({})"
 msgstr "Automatisch ({})"
 
-#: src/core/Pgn.cpp src/core/Score.cpp src/ui/GameDetails.cpp
-#: src/ui/NotationPanel.cpp src/ui/screens/AnalysisScreen.cpp
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "Average loss (cp)"
+msgstr "Ø Verlust (cp)"
+
+#: src/core/Pgn.cpp src/core/Score.cpp src/ui/GameBoard.cpp
+#: src/ui/GameDetails.cpp src/ui/NotationPanel.cpp
+#: src/ui/screens/GameAnalysisScreen.cpp
 msgid "Black"
 msgstr "Schwarz"
 
-#: src/ui/screens/AnalysisScreen.cpp
+#: src/ui/GameBoard.cpp
 msgid "Black to move"
 msgstr "Schwarz am Zug"
 
@@ -177,12 +186,45 @@ msgstr "Blitz"
 msgid "Blunder"
 msgstr "Grober Patzer"
 
+#: src/core/TutorText.cpp
+msgid "Blunder! {} allows mate in {}."
+msgstr "Grober Patzer! {} erlaubt Matt in {}."
+
+#: src/core/TutorText.cpp
+msgid "Blunder! {} allows mate in {}. Better was {}."
+msgstr "Grober Patzer! {} erlaubt Matt in {}. Besser war {}."
+
+#: src/core/TutorText.cpp
+#, c-format
+msgid "Blunder! {} gives away about {}% of the winning chances."
+msgstr "Grober Patzer! {} verschenkt etwa {} % der Gewinnchancen."
+
+#: src/core/TutorText.cpp
+#, c-format
+msgid ""
+"Blunder! {} gives away about {}% of the winning chances. Better was {}."
+msgstr ""
+"Grober Patzer! {} verschenkt etwa {} % der Gewinnchancen. Besser war {}."
+
+#: src/core/TutorText.cpp
+msgid "Blunder! {} misses a mate in {}."
+msgstr "Grober Patzer! {} verpasst ein Matt in {}."
+
+#: src/core/TutorText.cpp
+msgid "Blunder! {} misses a mate in {}. Better was {}."
+msgstr "Grober Patzer! {} verpasst ein Matt in {}. Besser war {}."
+
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "Blunders"
+msgstr "Grobe Patzer"
+
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Bullet"
 msgstr "Bullet"
 
 #: src/ui/GameDetails.cpp src/ui/NotationPanel.cpp src/ui/PgnMenu.cpp
-#: src/ui/screens/AnalysisScreen.cpp src/ui/screens/MyGamesScreen.cpp
+#: src/ui/screens/AnalysisScreen.cpp src/ui/screens/GameAnalysisScreen.cpp
+#: src/ui/screens/MyGamesScreen.cpp
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -190,7 +232,7 @@ msgstr "Abbrechen"
 msgid "Checkmate"
 msgstr "Matt"
 
-#: src/ui/screens/AnalysisScreen.cpp
+#: src/ui/GameBoard.cpp
 msgid "Checkmate - {} wins"
 msgstr "Matt - {} gewinnt"
 
@@ -221,6 +263,10 @@ msgstr "Kommentar zur Variante, die mit {} beginnt"
 #: src/ui/NotationPanel.cpp
 msgid "Comment on {}"
 msgstr "Kommentar zu {}"
+
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "Continue on board"
+msgstr "Auf dem Brett weiter"
 
 #: src/ui/PgnMenu.cpp
 msgid "Copied"
@@ -258,7 +304,7 @@ msgstr "Tiefe {}"
 msgid "Draw"
 msgstr "Remis"
 
-#: src/ui/screens/AnalysisScreen.cpp
+#: src/ui/GameBoard.cpp
 msgid "Draw - {}"
 msgstr "Remis - {}"
 
@@ -290,9 +336,13 @@ msgstr "Fehler"
 msgid "Event"
 msgstr "Turnier"
 
-#: src/ui/screens/AnalysisScreen.cpp
+#: src/ui/screens/AnalysisScreen.cpp src/ui/screens/GameAnalysisScreen.cpp
 msgid "Flip"
 msgstr "Drehen"
+
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "Game analysis"
+msgstr "Partieanalyse"
 
 #: src/ui/screens/SettingsScreen.cpp
 msgid "Game analysis depth"
@@ -305,6 +355,12 @@ msgstr "Partiedetails"
 #: src/ui/screens/SettingsScreen.cpp
 msgid "General"
 msgstr "Allgemein"
+
+#: src/core/TutorText.cpp
+msgid ""
+"Go through the game with the arrow keys. The tutor writes about every move."
+msgstr ""
+"Mit den Pfeiltasten durch die Partie gehen. Der Tutor schreibt zu jedem Zug."
 
 #: src/ui/Icons.cpp
 msgid "Good move: the best one or almost as good."
@@ -330,9 +386,26 @@ msgstr ""
 "Wie tief die Engine auf dem Analysebrett sucht. Dort hört sie auf. 0 "
 "bedeutet keine Grenze: Sie rechnet weiter, bis die Stellung verlassen wird."
 
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "Inaccuracies"
+msgstr "Ungenauigkeiten"
+
 #: src/core/Assessment.cpp
 msgid "Inaccuracy"
 msgstr "Ungenauigkeit"
+
+#: src/core/TutorText.cpp
+#, c-format
+msgid "Inaccuracy: {} gives away about {}% of the winning chances."
+msgstr "Ungenauigkeit: {} verschenkt etwa {} % der Gewinnchancen."
+
+#: src/core/TutorText.cpp
+#, c-format
+msgid ""
+"Inaccuracy: {} is a little weaker than {} (about {}% of the winning "
+"chances)."
+msgstr ""
+"Ungenauigkeit: {} ist etwas schwächer als {} (etwa {} % der Gewinnchancen)."
 
 #: src/core/GameSummary.cpp
 msgid "Insufficient material"
@@ -365,6 +438,24 @@ msgstr "Zur Hauptvariante machen"
 #: src/core/Assessment.cpp
 msgid "Mistake"
 msgstr "Fehler"
+
+#: src/core/TutorText.cpp
+#, c-format
+msgid "Mistake: {} loses about {}% of the winning chances."
+msgstr "Fehler: {} verliert etwa {} % der Gewinnchancen."
+
+#: src/core/TutorText.cpp
+#, c-format
+msgid "Mistake: {} loses about {}% of the winning chances. Better was {}."
+msgstr "Fehler: {} verliert etwa {} % der Gewinnchancen. Besser war {}."
+
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "Mistakes"
+msgstr "Fehler"
+
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "Mistakes and blunders"
+msgstr "Fehler und grobe Patzer"
 
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Month {} of {} ({})"
@@ -430,10 +521,6 @@ msgstr "Eine PGN-Datei öffnen:"
 msgid "Open file..."
 msgstr "Datei öffnen..."
 
-#: src/ui/screens/AnalysisScreen.cpp
-msgid "Open game"
-msgstr "Partie öffnen"
-
 #: src/ui/GameDetails.cpp src/ui/screens/MyGamesScreen.cpp
 msgid "Opening"
 msgstr "Eröffnung"
@@ -478,13 +565,9 @@ msgstr "Elo"
 msgid "Repetition"
 msgstr "Stellungswiederholung"
 
-#: src/ui/PgnMenu.cpp src/ui/screens/AnalysisScreen.cpp
+#: src/ui/PgnMenu.cpp
 msgid "Replace"
 msgstr "Ersetzen"
-
-#: src/ui/screens/AnalysisScreen.cpp
-msgid "Replace it with the game from the list?"
-msgstr "Durch die Partie aus der Liste ersetzen?"
 
 #: src/ui/PgnMenu.cpp
 msgid "Replace the game?"
@@ -566,7 +649,7 @@ msgstr "Ganze Zugfolge anzeigen"
 msgid "Stalemate"
 msgstr "Patt"
 
-#: src/ui/screens/AnalysisScreen.cpp
+#: src/ui/GameBoard.cpp
 msgid "Stalemate - draw"
 msgstr "Patt - Remis"
 
@@ -590,9 +673,17 @@ msgstr "Partien abrufen"
 msgid "Termination"
 msgstr "Endgrund"
 
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "The analysis could not be saved: {}"
+msgstr "Die Analyse konnte nicht gespeichert werden: {}"
+
 #: src/ui/EnginePanel.cpp
 msgid "The analysis engine is not available."
 msgstr "Die Analyse-Engine ist nicht verfügbar."
+
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "The analysis was stopped."
+msgstr "Die Analyse wurde angehalten."
 
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "The answer of chess.com could not be read."
@@ -610,10 +701,9 @@ msgstr "Die Datei kann nicht geschrieben werden: {}"
 msgid "The file could not be written completely: {}"
 msgstr "Die Datei konnte nicht vollständig geschrieben werden: {}"
 
-#: src/ui/screens/AnalysisScreen.cpp
-msgid "The game on the board has changes (moves, variations or comments)."
-msgstr ""
-"Die Partie auf dem Brett hat Änderungen (Züge, Varianten oder Kommentare)."
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "The game could not be analyzed:"
+msgstr "Die Partie konnte nicht analysiert werden:"
 
 #: src/ui/PgnMenu.cpp
 msgid "The game on the board has moves. Replace it with the opened game?"
@@ -654,9 +744,11 @@ msgstr "Keine Verbindung zu chess.com. Gespeicherte Partien werden angezeigt."
 msgid "Thinking..."
 msgstr "Denkt nach..."
 
-#: src/ui/screens/AnalysisScreen.cpp
-msgid "This game could not be opened:"
-msgstr "Diese Partie konnte nicht geöffnet werden:"
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid ""
+"This is a variation. The tutor only writes about the moves of the game."
+msgstr ""
+"Das ist eine Variante. Der Tutor schreibt nur zu den Zügen der Partie."
 
 #: src/ui/screens/MyGamesScreen.cpp src/ui/screens/SettingsScreen.cpp
 msgid "This is not a possible user name on chess.com."
@@ -690,6 +782,14 @@ msgstr "Zeit abgelaufen gegen zu wenig Material"
 msgid "Training"
 msgstr "Training"
 
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "Try again"
+msgstr "Erneut versuchen"
+
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "Try the better move"
+msgstr "Besseren Zug ausprobieren"
+
 #: src/ui/TutorPanel.cpp
 msgid "Tutor"
 msgstr "Tutor"
@@ -702,12 +802,13 @@ msgstr "Als Standard übernehmen"
 msgid "Weak move: much worse than the best one."
 msgstr "Schwacher Zug: viel schlechter als der beste."
 
-#: src/core/Pgn.cpp src/core/Score.cpp src/ui/GameDetails.cpp
-#: src/ui/NotationPanel.cpp src/ui/screens/AnalysisScreen.cpp
+#: src/core/Pgn.cpp src/core/Score.cpp src/ui/GameBoard.cpp
+#: src/ui/GameDetails.cpp src/ui/NotationPanel.cpp
+#: src/ui/screens/GameAnalysisScreen.cpp
 msgid "White"
 msgstr "Weiß"
 
-#: src/ui/screens/AnalysisScreen.cpp
+#: src/ui/GameBoard.cpp
 msgid "White to move"
 msgstr "Weiß am Zug"
 
@@ -771,9 +872,17 @@ msgstr "dreifache Stellungswiederholung"
 msgid "{0} mates in {1}"
 msgstr "Matt in {1} für {0}"
 
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "{} / {}"
+msgstr "{} / {}"
+
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "{} games"
 msgstr "{} Partien"
+
+#: src/core/TutorText.cpp
+msgid "{} is a good move."
+msgstr "{} ist ein guter Zug."
 
 #: src/core/Score.cpp
 msgid "{} is better"
@@ -787,9 +896,30 @@ msgstr "{} steht deutlich besser"
 msgid "{} is slightly better"
 msgstr "{} steht etwas besser"
 
+#: src/core/TutorText.cpp
+msgid "{} is the best move."
+msgstr "{} ist der beste Zug."
+
 #: src/core/Score.cpp
 msgid "{} is winning"
 msgstr "{} steht auf Gewinn"
+
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "{}, depth {}"
+msgstr "{}, Tiefe {}"
+
+#~ msgid "Accuracy (chess.com): {:.1f}% / {:.1f}%"
+#~ msgstr "Genauigkeit (chess.com): {:.1f} % / {:.1f} %"
+
+#~ msgid "Open game"
+#~ msgstr "Partie öffnen"
+
+#~ msgid "Replace it with the game from the list?"
+#~ msgstr "Durch die Partie aus der Liste ersetzen?"
+
+#~ msgid "The game on the board has changes (moves, variations or comments)."
+#~ msgstr ""
+#~ "Die Partie auf dem Brett hat Änderungen (Züge, Varianten oder Kommentare)."
 
 #~ msgid "Import and analyze your games from lichess.org and chess.com."
 #~ msgstr ""

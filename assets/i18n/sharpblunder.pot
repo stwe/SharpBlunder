@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-11-29 17:43+0000\n"
+"POT-Creation-Date: 2026-12-01 23:46+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Content-Type: text/plain; charset=CHARSET\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/ui/screens/AnalysisScreen.cpp
+#: src/ui/GameBoard.cpp
 msgid " (check)"
 msgstr ""
 
@@ -93,11 +93,11 @@ msgstr ""
 msgid "90 min + 30 s  (Classical)"
 msgstr ""
 
-#: src/ui/screens/AnalysisScreen.cpp
+#: src/ui/screens/GameAnalysisScreen.cpp
 msgid "< My Games"
 msgstr ""
 
-#: src/ui/screens/AnalysisScreen.cpp
+#: src/ui/GameBoard.cpp
 msgid "A draw can be claimed: {}"
 msgstr ""
 
@@ -111,10 +111,6 @@ msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Accuracy"
-msgstr ""
-
-#: src/ui/screens/AnalysisScreen.cpp
-msgid "Accuracy (chess.com): {:.1f}% / {:.1f}%"
 msgstr ""
 
 #: src/ui/NotationPanel.cpp
@@ -157,6 +153,14 @@ msgstr ""
 msgid "Analyze"
 msgstr ""
 
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "Analyze the game"
+msgstr ""
+
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "Analyzing the game ..."
+msgstr ""
+
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Asking chess.com ..."
 msgstr ""
@@ -165,12 +169,17 @@ msgstr ""
 msgid "Automatic ({})"
 msgstr ""
 
-#: src/core/Pgn.cpp src/core/Score.cpp src/ui/GameDetails.cpp
-#: src/ui/NotationPanel.cpp src/ui/screens/AnalysisScreen.cpp
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "Average loss (cp)"
+msgstr ""
+
+#: src/core/Pgn.cpp src/core/Score.cpp src/ui/GameBoard.cpp
+#: src/ui/GameDetails.cpp src/ui/NotationPanel.cpp
+#: src/ui/screens/GameAnalysisScreen.cpp
 msgid "Black"
 msgstr ""
 
-#: src/ui/screens/AnalysisScreen.cpp
+#: src/ui/GameBoard.cpp
 msgid "Black to move"
 msgstr ""
 
@@ -182,12 +191,43 @@ msgstr ""
 msgid "Blunder"
 msgstr ""
 
+#: src/core/TutorText.cpp
+msgid "Blunder! {} allows mate in {}."
+msgstr ""
+
+#: src/core/TutorText.cpp
+msgid "Blunder! {} allows mate in {}. Better was {}."
+msgstr ""
+
+#: src/core/TutorText.cpp
+#, c-format
+msgid "Blunder! {} gives away about {}% of the winning chances."
+msgstr ""
+
+#: src/core/TutorText.cpp
+#, c-format
+msgid "Blunder! {} gives away about {}% of the winning chances. Better was {}."
+msgstr ""
+
+#: src/core/TutorText.cpp
+msgid "Blunder! {} misses a mate in {}."
+msgstr ""
+
+#: src/core/TutorText.cpp
+msgid "Blunder! {} misses a mate in {}. Better was {}."
+msgstr ""
+
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "Blunders"
+msgstr ""
+
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Bullet"
 msgstr ""
 
 #: src/ui/GameDetails.cpp src/ui/NotationPanel.cpp src/ui/PgnMenu.cpp
-#: src/ui/screens/AnalysisScreen.cpp src/ui/screens/MyGamesScreen.cpp
+#: src/ui/screens/AnalysisScreen.cpp src/ui/screens/GameAnalysisScreen.cpp
+#: src/ui/screens/MyGamesScreen.cpp
 msgid "Cancel"
 msgstr ""
 
@@ -195,7 +235,7 @@ msgstr ""
 msgid "Checkmate"
 msgstr ""
 
-#: src/ui/screens/AnalysisScreen.cpp
+#: src/ui/GameBoard.cpp
 msgid "Checkmate - {} wins"
 msgstr ""
 
@@ -225,6 +265,10 @@ msgstr ""
 
 #: src/ui/NotationPanel.cpp
 msgid "Comment on {}"
+msgstr ""
+
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "Continue on board"
 msgstr ""
 
 #: src/ui/PgnMenu.cpp
@@ -263,7 +307,7 @@ msgstr ""
 msgid "Draw"
 msgstr ""
 
-#: src/ui/screens/AnalysisScreen.cpp
+#: src/ui/GameBoard.cpp
 msgid "Draw - {}"
 msgstr ""
 
@@ -295,8 +339,12 @@ msgstr ""
 msgid "Event"
 msgstr ""
 
-#: src/ui/screens/AnalysisScreen.cpp
+#: src/ui/screens/AnalysisScreen.cpp src/ui/screens/GameAnalysisScreen.cpp
 msgid "Flip"
+msgstr ""
+
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "Game analysis"
 msgstr ""
 
 #: src/ui/screens/SettingsScreen.cpp
@@ -309,6 +357,11 @@ msgstr ""
 
 #: src/ui/screens/SettingsScreen.cpp
 msgid "General"
+msgstr ""
+
+#: src/core/TutorText.cpp
+msgid ""
+"Go through the game with the arrow keys. The tutor writes about every move."
 msgstr ""
 
 #: src/ui/Icons.cpp
@@ -331,8 +384,23 @@ msgid ""
 "no limit: it calculates until you leave the position."
 msgstr ""
 
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "Inaccuracies"
+msgstr ""
+
 #: src/core/Assessment.cpp
 msgid "Inaccuracy"
+msgstr ""
+
+#: src/core/TutorText.cpp
+#, c-format
+msgid "Inaccuracy: {} gives away about {}% of the winning chances."
+msgstr ""
+
+#: src/core/TutorText.cpp
+#, c-format
+msgid ""
+"Inaccuracy: {} is a little weaker than {} (about {}% of the winning chances)."
 msgstr ""
 
 #: src/core/GameSummary.cpp
@@ -365,6 +433,24 @@ msgstr ""
 
 #: src/core/Assessment.cpp
 msgid "Mistake"
+msgstr ""
+
+#: src/core/TutorText.cpp
+#, c-format
+msgid "Mistake: {} loses about {}% of the winning chances."
+msgstr ""
+
+#: src/core/TutorText.cpp
+#, c-format
+msgid "Mistake: {} loses about {}% of the winning chances. Better was {}."
+msgstr ""
+
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "Mistakes"
+msgstr ""
+
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "Mistakes and blunders"
 msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp
@@ -431,10 +517,6 @@ msgstr ""
 msgid "Open file..."
 msgstr ""
 
-#: src/ui/screens/AnalysisScreen.cpp
-msgid "Open game"
-msgstr ""
-
 #: src/ui/GameDetails.cpp src/ui/screens/MyGamesScreen.cpp
 msgid "Opening"
 msgstr ""
@@ -479,12 +561,8 @@ msgstr ""
 msgid "Repetition"
 msgstr ""
 
-#: src/ui/PgnMenu.cpp src/ui/screens/AnalysisScreen.cpp
+#: src/ui/PgnMenu.cpp
 msgid "Replace"
-msgstr ""
-
-#: src/ui/screens/AnalysisScreen.cpp
-msgid "Replace it with the game from the list?"
 msgstr ""
 
 #: src/ui/PgnMenu.cpp
@@ -567,7 +645,7 @@ msgstr ""
 msgid "Stalemate"
 msgstr ""
 
-#: src/ui/screens/AnalysisScreen.cpp
+#: src/ui/GameBoard.cpp
 msgid "Stalemate - draw"
 msgstr ""
 
@@ -591,8 +669,16 @@ msgstr ""
 msgid "Termination"
 msgstr ""
 
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "The analysis could not be saved: {}"
+msgstr ""
+
 #: src/ui/EnginePanel.cpp
 msgid "The analysis engine is not available."
+msgstr ""
+
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "The analysis was stopped."
 msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp
@@ -611,8 +697,8 @@ msgstr ""
 msgid "The file could not be written completely: {}"
 msgstr ""
 
-#: src/ui/screens/AnalysisScreen.cpp
-msgid "The game on the board has changes (moves, variations or comments)."
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "The game could not be analyzed:"
 msgstr ""
 
 #: src/ui/PgnMenu.cpp
@@ -649,8 +735,8 @@ msgstr ""
 msgid "Thinking..."
 msgstr ""
 
-#: src/ui/screens/AnalysisScreen.cpp
-msgid "This game could not be opened:"
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "This is a variation. The tutor only writes about the moves of the game."
 msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp src/ui/screens/SettingsScreen.cpp
@@ -685,6 +771,14 @@ msgstr ""
 msgid "Training"
 msgstr ""
 
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "Try again"
+msgstr ""
+
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "Try the better move"
+msgstr ""
+
 #: src/ui/TutorPanel.cpp
 msgid "Tutor"
 msgstr ""
@@ -697,12 +791,13 @@ msgstr ""
 msgid "Weak move: much worse than the best one."
 msgstr ""
 
-#: src/core/Pgn.cpp src/core/Score.cpp src/ui/GameDetails.cpp
-#: src/ui/NotationPanel.cpp src/ui/screens/AnalysisScreen.cpp
+#: src/core/Pgn.cpp src/core/Score.cpp src/ui/GameBoard.cpp
+#: src/ui/GameDetails.cpp src/ui/NotationPanel.cpp
+#: src/ui/screens/GameAnalysisScreen.cpp
 msgid "White"
 msgstr ""
 
-#: src/ui/screens/AnalysisScreen.cpp
+#: src/ui/GameBoard.cpp
 msgid "White to move"
 msgstr ""
 
@@ -764,8 +859,16 @@ msgstr ""
 msgid "{0} mates in {1}"
 msgstr ""
 
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "{} / {}"
+msgstr ""
+
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "{} games"
+msgstr ""
+
+#: src/core/TutorText.cpp
+msgid "{} is a good move."
 msgstr ""
 
 #: src/core/Score.cpp
@@ -780,6 +883,14 @@ msgstr ""
 msgid "{} is slightly better"
 msgstr ""
 
+#: src/core/TutorText.cpp
+msgid "{} is the best move."
+msgstr ""
+
 #: src/core/Score.cpp
 msgid "{} is winning"
+msgstr ""
+
+#: src/ui/screens/GameAnalysisScreen.cpp
+msgid "{}, depth {}"
 msgstr ""
