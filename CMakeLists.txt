@@ -70,6 +70,7 @@ add_executable(SharpBlunder
         src/core/Settings.cpp
         src/core/Square.cpp
         src/core/TimeControl.cpp
+        src/core/TutorText.cpp
         src/core/Util.cpp
 
         src/engine/AnalysisWorker.cpp
@@ -525,3 +526,23 @@ target_link_libraries(StockfishEvaluatorTests PRIVATE nlohmann_json::nlohmann_js
 
 add_test(NAME StockfishEvaluatorTests COMMAND StockfishEvaluatorTests)
 set_tests_properties(StockfishEvaluatorTests PROPERTIES SKIP_RETURN_CODE 77)
+
+add_executable(TutorTextTests
+        tests/TutorTextTests.cpp
+
+        src/core/Assessment.cpp
+        src/core/GameAnalysis.cpp
+        src/core/I18n.cpp
+        src/core/Move.cpp
+        src/core/Position.cpp
+        src/core/Score.cpp
+        src/core/Square.cpp
+        src/core/TutorText.cpp
+        src/core/Util.cpp
+)
+
+target_include_directories(TutorTextTests PRIVATE src tests)
+target_compile_options(TutorTextTests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(TutorTextTests PRIVATE nlohmann_json::nlohmann_json)
+
+add_test(NAME TutorTextTests COMMAND TutorTextTests)
