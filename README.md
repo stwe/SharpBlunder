@@ -55,8 +55,17 @@ Working today:
   number of moves, date and opening. Tabs filter by Bullet, Blitz, Rapid and Daily, a search field looks for opponent
   or opening. The button Analyze opens the game on the analysis page, with your side at the bottom, and a button
   leads back to the list. See [chess.com](#chesscom) below
-- The side panel of the analysis page has a box for a tutor. For now it only shows a text; comments written by a
-  language model are planned
+- The analysis of a game from the list has its own page (Partieanalyse), separate from the analysis board. The
+  engine looks at every position of the game, in the background with a progress bar, and the page shows how many
+  inaccuracies (`?!`), mistakes (`?`) and blunders (`??`) each side made and the average loss in centipawns. The
+  marks are written behind the moves in the list, the evaluation bar shows what the engine said about each position,
+  and two buttons jump to the next or the previous mistake. A tutor box writes a short comment on the move on the
+  board, for example "Mistake: 2.d4 loses about 13% of the winning chances. Better was 2.exd5." (fixed templates that
+  only use what the engine has found; no language model yet). "Try the better move" plays the move of the engine as
+  a variation, and "Continue on board" takes the position to the analysis board. See [Analysis](#analysis) below
+- The analysis board has no tutor and no marks: it is for free analysis, openings and games that you paste
+- The search depth is set on the settings page: for the live analysis (the engine stops there, 0 means no limit) and
+  for the analysis of a game
 - Sidebar navigation between the pages
 
 Planned, not implemented yet:
@@ -143,14 +152,17 @@ of that directory in the executable, so run CMake again if you move the source d
 assets/        piece images (pieces/cburnett), GUI font (fonts), opening names (openings), translations (i18n),
                each with its license
 src/core/      chess model without any graphics: Position, Move, Piece, SAN notation, GameState, RulesProvider,
-               Score, OpeningBook, DrawRules, TimeControl, PgnTags, Settings, I18n, GameSummary, ChessComParser, GameList
+               Score, OpeningBook, DrawRules, TimeControl, PgnTags, Settings, I18n, GameSummary, ChessComParser, GameList,
+               and for the analysis of a game: Assessment (judges the moves), GameAnalysis (the saved file),
+               AnalysisJob (the main line of a game and the run over it), PositionEvaluator (interface), TutorText
 src/engine/    Stockfish as a child process (Engine), the rules from Stockfish (StockfishRules), the live
-               analysis (Analyzer) and the parser for its UCI lines
+               analysis (Analyzer), the parser for its UCI lines, StockfishEvaluator (one position after the other for
+               the analysis of a game) and AnalysisWorker (runs it in a thread)
 src/net/       the connection to web servers: HttpClient (interface), CurlHttpClient (libcurl), ChessComClient (the
                games of a user, with a cache), GamesSyncer (does the work in a thread)
 src/ui/        window, Dear ImGui layer, navigation, board view, evaluation bar, mouse input, pages (screens/).
-               The side panel of the analysis page has three zones: the game (name, status, Flip, New),
-               the engine (EnginePanel) and the moves with the navigation (NotationPanel)
+               GameBoard is what the pages with a game on a board have in common (board, engine, list of moves).
+               The analysis board and the analysis of a game (GameAnalysisScreen) each have a side panel of their own
 tests/         test programs, run them with ctest in the build directory
 tools/         render_pieces.sh turns the SVG pieces into the PNG files the program loads,
                update_openings.sh builds assets/openings/openings.tsv again from the Lichess data,
@@ -181,6 +193,27 @@ the games of a month.
 
 SharpBlunder is not affiliated with or endorsed by chess.com. It uses neither its name as a feature name nor its
 logos, pieces, avatars or other design.
+
+## Analysis
+
+How the moves of a game are judged:
+
+- The engine (Stockfish, in a process of its own) evaluates every position of the main line to the depth from the
+  settings. The score of a position is how good it is when both sides play their best.
+- A move costs what the score loses between the position before and the position after it, from the point of view
+  of the side that moved. It is measured as the part of the chance to win that is lost, not in centipawns: the same
+  loss counts for more in an equal position than in a position that is decided anyway. The chance to win is worked
+  out with the formula that lichess.org publishes on its page about accuracy:
+  `win % = 50 + 50 * (2 / (1 + exp(-0.00368208 * centipawns)) - 1)`.
+- A loss of 5, 10 or 15 percentage points is an inaccuracy, a mistake or a blunder. These limits are the ones that
+  lichess.org is said to use on its scale from -1 to +1 (0.1, 0.2, 0.3). They come from posts of its users, not from a
+  document. The code of SharpBlunder is its own: nothing was taken from the source code of lichess.org.
+- The average loss in centipawns uses scores and losses that are cut at 1000, so that one move into a mate does not
+  spoil the number. The numbers will not be the same as on other sites: the engine, its version and the depth are
+  different.
+- An analysis is kept in `~/SharpBlunder/analysis/<source>/<id>.json` with the engine, the depth, the moves and the
+  evaluations. It is checked when it is read, and it is used again only if it is for the same game and at least as
+  deep as the setting. You can delete the folder at any time.
 
 ## Translations
 
