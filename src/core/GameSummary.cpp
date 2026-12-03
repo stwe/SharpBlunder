@@ -207,7 +207,7 @@ std::string sg::chess::core::short_time_control(const std::string& t_timeControl
     return control->incrementSeconds > 0 ? base + "+" + std::to_string(control->incrementSeconds) : base + " min";
 }
 
-std::string sg::chess::core::format_game_date(const std::int64_t t_seconds)
+std::string sg::chess::core::format_game_date(const std::int64_t t_seconds, const std::string& t_pattern)
 {
     if (t_seconds <= 0)
     {
@@ -218,11 +218,41 @@ std::string sg::chess::core::format_game_date(const std::int64_t t_seconds)
         std::chrono::sys_seconds{ std::chrono::seconds{ t_seconds } }) };
     const std::chrono::year_month_day date{ day };
 
-    char buffer[16];
-    std::snprintf(buffer, sizeof(buffer), "%04d-%02u-%02u", static_cast<int>(date.year()),
-                  static_cast<unsigned>(date.month()), static_cast<unsigned>(date.day()));
+    char year[16];
+    char month[16];
+    char dayOfMonth[16];
+    std::snprintf(year, sizeof(year), "%04d", static_cast<int>(date.year()));
+    std::snprintf(month, sizeof(month), "%02u", static_cast<unsigned>(date.month()));
+    std::snprintf(dayOfMonth, sizeof(dayOfMonth), "%02u", static_cast<unsigned>(date.day()));
 
-    return buffer;
+    // The pattern is read from left to right, so a replaced part is never searched again.
+    std::string text;
+
+    for (std::size_t i{ 0 }; i < t_pattern.size();)
+    {
+        if (t_pattern.compare(i, 4, "YYYY") == 0)
+        {
+            text += year;
+            i += 4;
+        }
+        else if (t_pattern.compare(i, 2, "MM") == 0)
+        {
+            text += month;
+            i += 2;
+        }
+        else if (t_pattern.compare(i, 2, "DD") == 0)
+        {
+            text += dayOfMonth;
+            i += 2;
+        }
+        else
+        {
+            text += t_pattern[i];
+            ++i;
+        }
+    }
+
+    return text;
 }
 
 std::string sg::chess::core::opening_from_url(const std::string& t_url)

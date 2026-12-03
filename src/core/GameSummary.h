@@ -131,13 +131,18 @@ namespace sg::chess::core
     [[nodiscard]] std::string short_time_control(const std::string& t_timeControl);
 
     /**
-     * @brief Writes a time of the day count as a date: year, month and day in UTC, e.g. "2026-11-25".
+     * @brief Writes a time of the day count as a date in UTC.
+     *
+     * The pattern is text in which "YYYY" is the year, "MM" the month and "DD" the day (each with leading zeros).
+     * Everything else is kept as it is. It does not depend on the locale of the system, so the order of the parts
+     * is the choice of the caller, e.g. "DD.MM.YYYY" for German.
      *
      * @param t_seconds Seconds since 1970.
+     * @param t_pattern The pattern. The default gives \"2026-11-25\".
      *
      * @return The date, or an empty text if t_seconds is not positive.
      */
-    [[nodiscard]] std::string format_game_date(std::int64_t t_seconds);
+    [[nodiscard]] std::string format_game_date(std::int64_t t_seconds, const std::string& t_pattern = "YYYY-MM-DD");
 
     /**
      * @brief Makes a readable name from the last part of an opening address of chess.com.

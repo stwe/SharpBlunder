@@ -513,6 +513,9 @@ void sg::chess::ui::MyGamesScreen::DrawTable()
         m_visibleOutdated = false;
     }
 
+    // TRANSLATORS: The order of the date on the list of games. YYYY is the year, MM the month and DD the day.
+    const std::string dateFormat{ core::tr("YYYY-MM-DD") };
+
     ImGuiListClipper clipper;
     clipper.Begin(static_cast<int>(m_visible.size()));
 
@@ -587,7 +590,7 @@ void sg::chess::ui::MyGamesScreen::DrawTable()
             ImGui::Text("%d", game.moves);
 
             ImGui::TableNextColumn();
-            ImGui::TextUnformatted(core::format_game_date(game.endTime).c_str());
+            ImGui::TextUnformatted(core::format_game_date(game.endTime, dateFormat).c_str());
 
             ImGui::TableNextColumn();
             ImGui::TextDisabled("%s", game.eco.c_str());

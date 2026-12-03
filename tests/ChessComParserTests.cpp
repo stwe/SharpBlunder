@@ -216,6 +216,13 @@ namespace
         CHECK(core::format_game_date(1700000000) == "2023-11-14");
         CHECK(core::format_game_date(86399) == "1970-01-01");
 
+        // The order of the parts is chosen by the pattern. Other text stays, and nothing is replaced twice.
+        CHECK(core::format_game_date(1700000000, "DD.MM.YYYY") == "14.11.2023");
+        CHECK(core::format_game_date(1700000000, "MM/DD/YYYY") == "11/14/2023");
+        CHECK(core::format_game_date(1700000000, "D M Y DDMM") == "D M Y 1411");
+        CHECK(core::format_game_date(1700000000, "").empty());
+        CHECK(core::format_game_date(0, "DD.MM.YYYY").empty());
+
         CHECK(core::opening_from_url("https://www.chess.com/openings/Sicilian-Defense-Najdorf-Variation")
               == "Sicilian Defense Najdorf Variation");
         CHECK(core::opening_from_url("https://www.chess.com/openings/French-Defense?x=1") == "French Defense");
