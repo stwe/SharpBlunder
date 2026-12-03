@@ -41,7 +41,7 @@ sg::chess::net::GamesSyncer::~GamesSyncer() noexcept
 // Control
 //-------------------------------------------------
 
-bool sg::chess::net::GamesSyncer::Start(const std::string& t_user, const int t_maxMonths, const bool t_refreshAll)
+bool sg::chess::net::GamesSyncer::Start(const std::string& t_user, const std::int64_t t_since, const bool t_refreshAll)
 {
     if (m_running)
     {
@@ -63,10 +63,10 @@ bool sg::chess::net::GamesSyncer::Start(const std::string& t_user, const int t_m
     m_cancel = false;
     m_running = true;
 
-    m_thread = std::thread{ [this, t_user, t_maxMonths, t_refreshAll]()
+    m_thread = std::thread{ [this, t_user, t_since, t_refreshAll]()
                             {
                                 FetchResult result{ m_client.Fetch(
-                                    t_user, t_maxMonths,
+                                    t_user, t_since,
                                     [this](const FetchProgress& t_progress)
                                     {
                                         const std::lock_guard lock{ m_mutex };

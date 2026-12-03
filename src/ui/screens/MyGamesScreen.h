@@ -19,6 +19,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <optional>
 #include <string>
@@ -26,6 +27,7 @@
 #include <vector>
 #include "core/GameList.h"
 #include "core/GameSummary.h"
+#include "core/Period.h"
 #include "core/Settings.h"
 #include "net/GamesSyncer.h"
 #include "ui/Screen.h"
@@ -39,8 +41,10 @@ namespace sg::chess::ui
     /**
      * @brief The page with the games of the user from chess.com.
      *
-     * The user name comes from the settings and can be changed on the page for the session. The games are fetched in
-     * the background (GamesSyncer). A button on each row hands the game to the analysis page.
+     * The user name comes from the settings and can be changed on the page for the session. A choice list sets how far
+     * back the list reaches (the last 7 days ... all games). The games of that period are fetched in the background
+     * (GamesSyncer), and a shorter period needs no new request. One button asks chess.com again for the whole period.
+     * A button on each row hands the game to the analysis page.
      */
     class MyGamesScreen final : public Screen
     {
@@ -115,11 +119,19 @@ namespace sg::chess::ui
         //-------------------------------------------------
 
         /**
-         * @brief Starts a fetch for the name in the text field.
+         * @brief Starts a fetch for the name in the text field and the period that is chosen.
          *
          * @param t_refreshAll True: ask for months that are over, too.
          */
         void StartSync(bool t_refreshAll);
+
+        /**
+         * @brief Takes a period that the user has chosen: saves it, and fetches if the games so far do not reach far
+         *        enough back. A shorter period only changes what is shown.
+         *
+         * @param t_period The new period.
+         */
+        void ChoosePeriod(core::Period t_period);
 
         /**
          * @brief Takes the result of the fetch that has ended, and writes the message for the user.
@@ -129,7 +141,7 @@ namespace sg::chess::ui
         void OnResult(net::FetchResult t_result);
 
         /**
-         * @brief Draws the user name, the buttons and the message.
+         * @brief Draws the user name, the choice of the period, the button and the message.
          */
         void DrawTop();
 
@@ -164,8 +176,10 @@ namespace sg::chess::ui
         std::string m_loadedUser; ///< The user that the games in m_games belong to
         std::string m_message; ///< The line below the buttons
         bool m_messageIsError{ false }; ///< The message is a problem
-        int m_months{ 3 }; ///< How many months are fetched, counted from the newest
-        bool m_moreMonths{ false }; ///< chess.com has older months than the ones that were fetched
+        std::int64_t m_since{ 0 }; ///< The start of the chosen period in seconds since 1970. 0: everything
+        std::int64_t m_pendingSince{ 0 }; ///< The start that the running fetch was started with
+        std::int64_t m_coveredSince{ 0 }; ///< The start that the games in m_games reach back to. Valid if m_hasCover
+        bool m_hasCover{ false }; ///< A fetch of m_loadedUser has ended without an error
         bool m_firstEnter{ true }; ///< The page has not been shown yet in this session
         std::optional<std::size_t> m_analyze; ///< The index of the game that the user wants to analyze
     };

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-01 23:46+0000\n"
+"POT-Creation-Date: 2026-12-03 21:40+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -14,11 +14,6 @@ msgstr ""
 #: src/ui/GameBoard.cpp
 msgid " (check)"
 msgstr " (Schach)"
-
-#: src/ui/screens/MyGamesScreen.cpp
-msgid "({} games of other variants, e.g. Chess960, are not shown)"
-msgstr ""
-"({} Partien anderer Spielvarianten, z. B. Chess960, werden nicht angezeigt)"
 
 #: src/ui/GameDetails.cpp
 msgid "* (unknown, or the game is not finished)"
@@ -132,6 +127,10 @@ msgstr "Einigung"
 msgid "All"
 msgstr "Alle"
 
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "All games"
+msgstr "Alle Partien"
+
 #: src/ui/NotationPanel.cpp
 msgid "Alternative to {}"
 msgstr "Alternative zu {}"
@@ -159,6 +158,10 @@ msgstr "Partie wird analysiert ..."
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Asking chess.com ..."
 msgstr "Frage chess.com ab ..."
+
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "Asks chess.com again for new games in the chosen period."
+msgstr "Fragt bei chess.com erneut nach neuen Partien im gewählten Zeitraum."
 
 #: src/ui/screens/SettingsScreen.cpp
 msgid "Automatic ({})"
@@ -415,13 +418,25 @@ msgstr "Zu wenig Material"
 msgid "Language"
 msgstr "Sprache"
 
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "Last 30 days"
+msgstr "Letzte 30 Tage"
+
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "Last 7 days"
+msgstr "Letzte 7 Tage"
+
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "Last 90 days"
+msgstr "Letzte 90 Tage"
+
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "Last year"
+msgstr "Letztes Jahr"
+
 #: src/ui/App.cpp
 msgid "Learn and repeat your opening repertoire."
 msgstr "Lerne und wiederhole dein Eröffnungsrepertoire."
-
-#: src/ui/screens/MyGamesScreen.cpp
-msgid "Load older games"
-msgstr "Ältere Partien laden"
 
 #: src/core/GameSummary.cpp src/ui/screens/MyGamesScreen.cpp
 msgid "Loss"
@@ -482,8 +497,14 @@ msgid "New game"
 msgstr "Neue Partie"
 
 #: src/ui/screens/MyGamesScreen.cpp
-msgid "No games yet. Type your name and press \"Sync Games\"."
-msgstr "Noch keine Partien. Namen eingeben und „Partien abrufen“ drücken."
+msgid "No games for this period and filter. Try a longer period."
+msgstr ""
+"Keine Partien für diesen Zeitraum und Filter. Ein längerer Zeitraum kann "
+"helfen."
+
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "No games yet. Type your name and press \"Reload\"."
+msgstr "Noch keine Partien. Namen eingeben und „Neu laden“ drücken."
 
 #: src/ui/NotationPanel.cpp
 msgid "No moves yet. Move a piece on the board."
@@ -560,6 +581,10 @@ msgstr "Rapid"
 #: src/ui/GameDetails.cpp
 msgid "Rating"
 msgstr "Elo"
+
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "Reload"
+msgstr "Neu laden"
 
 #: src/core/GameSummary.cpp
 msgid "Repetition"
@@ -664,10 +689,6 @@ msgstr "Abgebrochen."
 #: src/ui/screens/SettingsScreen.cpp
 msgid "Switch the engine on when the program starts"
 msgstr "Engine beim Start des Programms einschalten"
-
-#: src/ui/screens/MyGamesScreen.cpp
-msgid "Sync Games"
-msgstr "Partien abrufen"
 
 #: src/ui/GameDetails.cpp
 msgid "Termination"
@@ -816,6 +837,12 @@ msgstr "Weiß am Zug"
 msgid "Win"
 msgstr "Sieg"
 
+#. TRANSLATORS: The order of the date on the list of games. YYYY is the year,
+#. MM the month and DD the day.
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "YYYY-MM-DD"
+msgstr "DD.MM.YYYY"
+
 #: src/ui/GameDetails.cpp
 msgid "YYYY.MM.DD, e.g. 2026.11.24"
 msgstr "TT.MM.JJJJ, z. B. 24.11.2026"
@@ -880,6 +907,11 @@ msgstr "{} / {}"
 msgid "{} games"
 msgstr "{} Partien"
 
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "{} games of other variants, e.g. Chess960, are not shown."
+msgstr ""
+"{} Partien anderer Spielvarianten, z. B. Chess960, werden nicht angezeigt."
+
 #: src/core/TutorText.cpp
 msgid "{} is a good move."
 msgstr "{} ist ein guter Zug."
@@ -907,6 +939,12 @@ msgstr "{} steht auf Gewinn"
 #: src/ui/screens/GameAnalysisScreen.cpp
 msgid "{}, depth {}"
 msgstr "{}, Tiefe {}"
+
+#~ msgid "Load older games"
+#~ msgstr "Ältere Partien laden"
+
+#~ msgid "Sync Games"
+#~ msgstr "Partien abrufen"
 
 #~ msgid "Accuracy (chess.com): {:.1f}% / {:.1f}%"
 #~ msgstr "Genauigkeit (chess.com): {:.1f} % / {:.1f} %"

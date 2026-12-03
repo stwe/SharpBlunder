@@ -95,12 +95,12 @@ namespace
         }
 
         // Fetches with a new client, as the program does after a restart. The cache is on disk.
-        net::FetchResult Fetch(const std::string& t_user = "SteffenGo", const int t_months = 0,
+        net::FetchResult Fetch(const std::string& t_user = "SteffenGo", const std::int64_t t_since = 0,
                                const std::atomic<bool>* t_cancel = nullptr, const bool t_refreshAll = false)
         {
             net::ChessComClient client{ http, folder, options };
 
-            return client.Fetch(t_user, t_months, {}, t_cancel, t_refreshAll);
+            return client.Fetch(t_user, t_since, {}, t_cancel, t_refreshAll);
         }
 
         void AddNormal()
@@ -122,7 +122,6 @@ namespace
         CHECK(result.games.size() == 8);
         CHECK(result.monthsDownloaded == 2);
         CHECK(result.monthsFromCache == 0);
-        CHECK(!result.moreMonthsAvailable);
 
         // The newest game first. The user is White in it.
         CHECK(result.games[0].white == "SteffenGo");
@@ -208,21 +207,39 @@ namespace
         CHECK(ReadFileText(setup.folder / "steffengo" / "2026-11.json") == "{\"games\":[]}");
     }
 
-    void TestMonthLimit()
+    void TestSince()
     {
-        Setup setup{ "limit" };
+        Setup setup{ "since" };
         setup.AddNormal();
 
-        // Only the newest month: the older one is not asked for. The caller learns that there is more.
-        const auto result{ setup.Fetch("SteffenGo", 1) };
+        // A start in November: only the month of November is asked for. October has nothing from this time on.
+        const auto result{ setup.Fetch("SteffenGo", 1794744000) };  // 2026-11-15 12:00 UTC
         CHECK(result.error == net::FetchError::NONE);
         CHECK(result.games.size() == 8);
-        CHECK(result.moreMonthsAvailable);
+        CHECK(setup.http.Count(OCTOBER_URL) == 0);
+        CHECK(setup.http.Count(NOVEMBER_URL) == 1);
+
+        // The month of the start is fetched whole: the first and the last moment of November are inside.
+        CHECK(setup.Fetch("SteffenGo", 1793491200).games.size() == 8);  // 2026-11-01 00:00 UTC
         CHECK(setup.http.Count(OCTOBER_URL) == 0);
 
-        const auto all{ setup.Fetch("SteffenGo", 2) };
-        CHECK(!all.moreMonthsAvailable);
+        // A start in October: both months.
+        const auto all{ setup.Fetch("SteffenGo", 1793487600) };  // 2026-10-31 23:00 UTC
         CHECK(setup.http.Count(OCTOBER_URL) == 1);
+        CHECK(all.error == net::FetchError::NONE);
+
+        // A start before everything, and 0: everything.
+        CHECK(setup.Fetch("SteffenGo", 1).error == net::FetchError::NONE);
+        CHECK(setup.http.Count(OCTOBER_URL) == 2);
+        CHECK(setup.Fetch("SteffenGo", 0).error == net::FetchError::NONE);
+        CHECK(setup.http.Count(OCTOBER_URL) == 3);
+
+        // A start after the newest month: nothing is fetched, and that is no error.
+        const int novemberBefore{ setup.http.Count(NOVEMBER_URL) };
+        const auto none{ setup.Fetch("SteffenGo", 1830000000) };  // 2027-12
+        CHECK(none.error == net::FetchError::NONE);
+        CHECK(none.games.empty());
+        CHECK(setup.http.Count(NOVEMBER_URL) == novemberBefore);
     }
 
     void TestUnknownUser()
@@ -463,7 +480,7 @@ int main()
     TestNormal();
     TestCacheAndEtag();
     TestChangedMonth();
-    TestMonthLimit();
+    TestSince();
     TestUnknownUser();
     TestInvalidUsername();
     TestRateLimit();

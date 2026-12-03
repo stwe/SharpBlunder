@@ -184,7 +184,11 @@ the games of a month.
 - The answers are kept in `~/SharpBlunder/chesscom/<user>/`. A month that is over is fetched only once. The
   latest months are asked for again with the `ETag` of the last answer, so nothing is downloaded when nothing has
   changed. Without a network the saved games are shown. You can delete the folder at any time.
-- The first fetch gets the latest three months. The button "Load older games" adds six more months each time.
+- A choice list sets how far back the list reaches: the last 7, 30 or 90 days (the default), the last year, or all
+  games. Only the months of that period are fetched. A shorter period just shows fewer of the games that are
+  there, and a longer one fetches the missing months. The choice is saved in `settings.json`.
+- The button "Reload" asks chess.com again for every month of the period (with the `ETag`, so only what has changed
+  is downloaded). While it works, the button is "Cancel". With "All games" this can be many requests.
 - Games of variants (for example Chess960) cannot be shown and are skipped. The page says how many.
 - The user name is set on the settings page. It is only the default of the text field on My Games: another
   name can be typed there for one session.

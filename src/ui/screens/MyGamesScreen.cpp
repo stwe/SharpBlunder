@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <array>
 #include <cstring>
+#include <ctime>
 #include <format>
 #include <string_view>
 #include <utility>
@@ -38,13 +39,10 @@ namespace
     // Layout of the page, in pixels.
     constexpr float WINDOW_PADDING{ 20.0f };
     constexpr float USERNAME_WIDTH{ 240.0f };
+    constexpr float PERIOD_WIDTH{ 170.0f };
     constexpr float BUTTON_WIDTH{ 130.0f };
     constexpr float SEARCH_WIDTH{ 260.0f };
     constexpr float DISC_RADIUS{ 6.0f };
-
-    // The months that "Load more" adds. Fetching is slow (one request after the other), so it is done in steps.
-    constexpr int FIRST_MONTHS{ 3 };
-    constexpr int MORE_MONTHS{ 6 };
 
     // The colors of the result column. They are used as a light tint of the cell and as the color of the text.
     constexpr ImVec4 WIN_COLOR{ 0.40f, 0.78f, 0.50f, 1.0f };
@@ -74,6 +72,26 @@ namespace
                                              { "blitz", core::tr_noop("Blitz") },
                                              { "rapid", core::tr_noop("Rapid") },
                                              { "daily", core::tr_noop("Daily") } } };
+
+    // The text of a period in the choice list.
+    const char* PeriodText(const core::Period t_period)
+    {
+        switch (t_period)
+        {
+        case core::Period::DAYS_7:
+            return core::tr("Last 7 days");
+        case core::Period::DAYS_30:
+            return core::tr("Last 30 days");
+        case core::Period::DAYS_90:
+            return core::tr("Last 90 days");
+        case core::Period::YEAR:
+            return core::tr("Last year");
+        case core::Period::ALL:
+            return core::tr("All games");
+        }
+
+        return "";
+    }
 
     ImVec4 OutcomeColor(const core::Outcome t_outcome)
     {
@@ -152,9 +170,10 @@ sg::chess::ui::MyGamesScreen::MyGamesScreen(core::Settings& t_settings, net::Gam
     , m_syncer(t_syncer)
     , m_open(std::move(t_open))
     , m_apply(std::move(t_apply))
-    , m_months(FIRST_MONTHS)
 {
     std::strncpy(m_username.data(), m_settings.accounts.chesscom.username.c_str(), m_username.size() - 1);
+    m_since = core::period_start(m_settings.accounts.chesscom.period, std::time(nullptr));
+    m_filter.since = m_since;
 }
 
 //-------------------------------------------------
@@ -244,17 +263,46 @@ void sg::chess::ui::MyGamesScreen::StartSync(const bool t_refreshAll)
         return;
     }
 
-    // Another user starts with a short list again.
-    if (name != m_loadedUser)
-    {
-        m_months = FIRST_MONTHS;
-    }
+    // The start is the one of today, so a page that stays open for days does not drift.
+    const std::int64_t since{ core::period_start(m_settings.accounts.chesscom.period, std::time(nullptr)) };
 
-    if (m_syncer.Start(name, m_months, t_refreshAll))
+    if (m_syncer.Start(name, since, t_refreshAll))
     {
+        // The games of another user are not the ones that were fetched before.
+        if (name != m_loadedUser)
+        {
+            m_hasCover = false;
+        }
+
         m_loadedUser = name;
+        m_pendingSince = since;
+        m_since = since;
+        m_filter.since = since;
         m_message.clear();
         m_messageIsError = false;
+    }
+}
+
+void sg::chess::ui::MyGamesScreen::ChoosePeriod(const core::Period t_period)
+{
+    m_settings.accounts.chesscom.period = t_period;
+    m_since = core::period_start(t_period, std::time(nullptr));
+    m_filter.since = m_since;
+
+    if (const auto problem{ m_apply ? m_apply() : std::nullopt })
+    {
+        m_message = core::tr_format("The settings could not be saved: {}", *problem);
+        m_messageIsError = true;
+    }
+
+    // Nothing was fetched for this user yet, or the games do not reach back far enough: ask chess.com. A shorter
+    // period is served from the games that are there.
+    const bool reaches{ m_hasCover && m_loadedUser == std::string{ m_username.data() }
+                        && (m_coveredSince == 0 || (m_since != 0 && m_since >= m_coveredSince)) };
+
+    if (!reaches && core::is_valid_chesscom_username(m_username.data()))
+    {
+        StartSync(false);
     }
 }
 
@@ -283,9 +331,10 @@ void sg::chess::ui::MyGamesScreen::OnResult(net::FetchResult t_result)
         break;
     }
 
-    if (t_result.error != net::FetchError::CANCELLED)
+    if (t_result.error == net::FetchError::NONE)
     {
-        m_moreMonths = t_result.moreMonthsAvailable;
+        m_hasCover = true;
+        m_coveredSince = m_pendingSince;
     }
 
     m_visibleOutdated = true;
@@ -299,13 +348,13 @@ void sg::chess::ui::MyGamesScreen::OnResult(net::FetchResult t_result)
         return;
     }
 
-    m_message = core::tr_format("{} games", m_games.size());
+    // The number of games is next to the search field. Here is only what is missing from the list.
+    m_message.clear();
 
     if (t_result.skippedVariants > 0)
     {
-        m_message += " "
-                     + core::tr_format("({} games of other variants, e.g. Chess960, are not shown)",
-                                       t_result.skippedVariants);
+        m_message = core::tr_format("{} games of other variants, e.g. Chess960, are not shown.",
+                                    t_result.skippedVariants);
     }
 
     m_messageIsError = false;
@@ -315,52 +364,75 @@ void sg::chess::ui::MyGamesScreen::DrawTop()
 {
     ImGui::SeparatorText(core::tr("My Games"));
 
+    const bool running{ m_syncer.IsRunning() };
+    std::optional<core::Period> chosen;
+    bool entered{ false };
+
     ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted(core::tr("Chess.com username"));
     ImGui::SameLine();
     ImGui::SetNextItemWidth(USERNAME_WIDTH);
 
-    const bool running{ m_syncer.IsRunning() };
     ImGui::BeginDisabled(running);
 
     // Enter in the field is the same as the button.
-    const bool entered{ ImGui::InputText("##username", m_username.data(), m_username.size(),
-                                         ImGuiInputTextFlags_AutoSelectAll | ImGuiInputTextFlags_EnterReturnsTrue) };
-    ImGui::SameLine();
+    entered = ImGui::InputText("##username", m_username.data(), m_username.size(),
+                               ImGuiInputTextFlags_AutoSelectAll | ImGuiInputTextFlags_EnterReturnsTrue);
 
-    if (ImGui::Button(core::tr("Sync Games"), ImVec2(BUTTON_WIDTH, 0.0f)) || entered)
+    // How far back the list reaches. The games of the period are fetched, a shorter one is only shown.
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(PERIOD_WIDTH);
+
+    const core::Period current{ m_settings.accounts.chesscom.period };
+
+    if (ImGui::BeginCombo("##period", PeriodText(current)))
     {
-        StartSync(false);
+        for (const core::Period period : core::ALL_PERIODS)
+        {
+            if (ImGui::Selectable(PeriodText(period), period == current))
+            {
+                chosen = period;
+            }
+
+            if (period == current)
+            {
+                ImGui::SetItemDefaultFocus();
+            }
+        }
+
+        ImGui::EndCombo();
     }
 
     ImGui::EndDisabled();
 
+    // One button: "Reload" asks chess.com again for every month of the period, and while that runs it is "Cancel".
+    ImGui::SameLine();
+
     if (running)
     {
-        ImGui::SameLine();
-
         if (ImGui::Button(core::tr("Cancel"), ImVec2(BUTTON_WIDTH, 0.0f)))
         {
             m_syncer.Cancel();
         }
-
-        const net::FetchProgress progress{ m_syncer.Progress() };
-        ImGui::SameLine();
-
-        if (progress.total > 0)
-        {
-            const std::string text{ core::tr_format("Month {} of {} ({})", std::min(progress.done + 1, progress.total),
-                                                    progress.total, progress.month) };
-            ImGui::TextDisabled("%s", text.c_str());
-        }
-        else
-        {
-            ImGui::TextDisabled("%s", core::tr("Asking chess.com ..."));
-        }
     }
     else
     {
-        // Another name for this session is only typed. To make it the default, the user says so.
+        if (ImGui::Button(core::tr("Reload"), ImVec2(BUTTON_WIDTH, 0.0f)) || entered)
+        {
+            StartSync(true);
+        }
+
+        ImGui::SetItemTooltip("%s", core::tr("Asks chess.com again for new games in the chosen period."));
+    }
+
+    if (chosen && *chosen != current)
+    {
+        ChoosePeriod(*chosen);
+    }
+
+    // Another name for this session is only typed. To make it the default, the user says so.
+    if (!running)
+    {
         const std::string name{ m_username.data() };
 
         if (name != m_settings.accounts.chesscom.username && core::is_valid_chesscom_username(name))
@@ -380,7 +452,23 @@ void sg::chess::ui::MyGamesScreen::DrawTop()
         }
     }
 
-    if (!m_message.empty())
+    // The line below: the progress while it runs, otherwise the message.
+    if (running)
+    {
+        const net::FetchProgress progress{ m_syncer.Progress() };
+
+        if (progress.total > 0)
+        {
+            const std::string text{ core::tr_format("Month {} of {} ({})", std::min(progress.done + 1, progress.total),
+                                                    progress.total, progress.month) };
+            ImGui::TextDisabled("%s", text.c_str());
+        }
+        else
+        {
+            ImGui::TextDisabled("%s", core::tr("Asking chess.com ..."));
+        }
+    }
+    else if (!m_message.empty())
     {
         if (m_messageIsError)
         {
@@ -442,6 +530,12 @@ bool sg::chess::ui::MyGamesScreen::DrawFilter()
         changed = true;
     }
 
+    // How many games the list shows now. It is the count of the last frame, which is the same one unless a filter was
+    // just changed.
+    ImGui::SameLine();
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextDisabled("%s", core::tr_format("{} games", m_visible.size()).c_str());
+
     return changed;
 }
 
@@ -454,16 +548,23 @@ void sg::chess::ui::MyGamesScreen::DrawTable()
                                      | ImGuiTableFlags_Sortable | ImGuiTableFlags_SortMulti
                                      | ImGuiTableFlags_SortTristate };
 
-    if (m_games.empty() && !m_syncer.IsRunning())
+    // Only when the list is up to date: for one frame after a change it is still the old one.
+    if (m_visible.empty() && !m_visibleOutdated && m_filter == m_shownFilter && !m_syncer.IsRunning())
     {
         ImGui::Spacing();
-        ImGui::TextDisabled("%s", core::tr("No games yet. Type your name and press \"Sync Games\"."));
+
+        // Nothing fetched yet, or fetched but nothing inside the period or the filter.
+        if (m_games.empty() && !m_hasCover)
+        {
+            ImGui::TextDisabled("%s", core::tr("No games yet. Type your name and press \"Reload\"."));
+        }
+        else
+        {
+            ImGui::TextDisabled("%s", core::tr("No games for this period and filter. Try a longer period."));
+        }
     }
 
-    // Room below the table for the button "Load older games".
-    const float reserved{ m_moreMonths ? ImGui::GetFrameHeightWithSpacing() : 0.0f };
-
-    if (!ImGui::BeginTable("##games", COLUMN_COUNT, flags, ImVec2(0.0f, -reserved)))
+    if (!ImGui::BeginTable("##games", COLUMN_COUNT, flags, ImVec2(0.0f, 0.0f)))
     {
         return;
     }
@@ -614,11 +715,4 @@ void sg::chess::ui::MyGamesScreen::DrawTable()
     }
 
     ImGui::EndTable();
-
-    // More months can be fetched. It takes a while, so it is a button and not automatic.
-    if (m_moreMonths && !m_syncer.IsRunning() && ImGui::Button(core::tr("Load older games")))
-    {
-        m_months += MORE_MONTHS;
-        StartSync(false);
-    }
 }

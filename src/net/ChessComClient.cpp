@@ -365,7 +365,7 @@ sg::chess::net::ChessComClient::ChessComClient(HttpClient& t_http, std::filesyst
 // Fetching
 //-------------------------------------------------
 
-sg::chess::net::FetchResult sg::chess::net::ChessComClient::Fetch(const std::string& t_user, const int t_maxMonths,
+sg::chess::net::FetchResult sg::chess::net::ChessComClient::Fetch(const std::string& t_user, const std::int64_t t_since,
                                                                   const ProgressFunction& t_progress,
                                                                   const std::atomic<bool>* t_cancel,
                                                                   const bool t_refreshAll)
@@ -479,10 +479,11 @@ sg::chess::net::FetchResult sg::chess::net::ChessComClient::Fetch(const std::str
     std::ranges::sort(months, std::greater<>{});
     months.erase(std::ranges::unique(months).begin(), months.end());
 
-    if (t_maxMonths > 0 && months.size() > static_cast<std::size_t>(t_maxMonths))
+    // Months are files with all games of a month (in UTC). Those that end before t_since have nothing to show.
+    if (t_since > 0)
     {
-        months.resize(static_cast<std::size_t>(t_maxMonths));
-        result.moreMonthsAvailable = true;
+        const int first{ CurrentMonthIndex(static_cast<std::time_t>(t_since)) };
+        std::erase_if(months, [first](const int t_index) { return t_index < first; });
     }
 
     const int finalUpTo{ CurrentMonthIndex(m_options.now()) - FINAL_AFTER_MONTHS };

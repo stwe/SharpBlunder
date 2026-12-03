@@ -18,6 +18,7 @@
 #pragma once
 
 #include <atomic>
+#include <cstdint>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -68,12 +69,12 @@ namespace sg::chess::net
          * @brief Starts a fetch in the background.
          *
          * @param t_user The user name on chess.com.
-         * @param t_maxMonths How many months to fetch, counted from the newest. 0 or less: all.
+         * @param t_since Only months with games from this time on are fetched (see ChessComClient::Fetch()). 0: all.
          * @param t_refreshAll True: ask for months that are over again, too (see ChessComClient::Fetch()).
          *
          * @return False if a fetch is running already. Then nothing was started.
          */
-        [[nodiscard]] bool Start(const std::string& t_user, int t_maxMonths, bool t_refreshAll = false);
+        [[nodiscard]] bool Start(const std::string& t_user, std::int64_t t_since, bool t_refreshAll = false);
 
         /**
          * @brief Asks the running fetch to stop. It stops soon. Does nothing if none runs.

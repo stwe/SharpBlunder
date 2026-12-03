@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-01 23:46+0000\n"
+"POT-Creation-Date: 2026-12-03 21:40+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -19,10 +19,6 @@ msgstr ""
 
 #: src/ui/GameBoard.cpp
 msgid " (check)"
-msgstr ""
-
-#: src/ui/screens/MyGamesScreen.cpp
-msgid "({} games of other variants, e.g. Chess960, are not shown)"
 msgstr ""
 
 #: src/ui/GameDetails.cpp
@@ -137,6 +133,10 @@ msgstr ""
 msgid "All"
 msgstr ""
 
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "All games"
+msgstr ""
+
 #: src/ui/NotationPanel.cpp
 msgid "Alternative to {}"
 msgstr ""
@@ -163,6 +163,10 @@ msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Asking chess.com ..."
+msgstr ""
+
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "Asks chess.com again for new games in the chosen period."
 msgstr ""
 
 #: src/ui/screens/SettingsScreen.cpp
@@ -411,12 +415,24 @@ msgstr ""
 msgid "Language"
 msgstr ""
 
-#: src/ui/App.cpp
-msgid "Learn and repeat your opening repertoire."
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "Last 30 days"
 msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp
-msgid "Load older games"
+msgid "Last 7 days"
+msgstr ""
+
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "Last 90 days"
+msgstr ""
+
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "Last year"
+msgstr ""
+
+#: src/ui/App.cpp
+msgid "Learn and repeat your opening repertoire."
 msgstr ""
 
 #: src/core/GameSummary.cpp src/ui/screens/MyGamesScreen.cpp
@@ -478,7 +494,11 @@ msgid "New game"
 msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp
-msgid "No games yet. Type your name and press \"Sync Games\"."
+msgid "No games for this period and filter. Try a longer period."
+msgstr ""
+
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "No games yet. Type your name and press \"Reload\"."
 msgstr ""
 
 #: src/ui/NotationPanel.cpp
@@ -555,6 +575,10 @@ msgstr ""
 
 #: src/ui/GameDetails.cpp
 msgid "Rating"
+msgstr ""
+
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "Reload"
 msgstr ""
 
 #: src/core/GameSummary.cpp
@@ -659,10 +683,6 @@ msgstr ""
 
 #: src/ui/screens/SettingsScreen.cpp
 msgid "Switch the engine on when the program starts"
-msgstr ""
-
-#: src/ui/screens/MyGamesScreen.cpp
-msgid "Sync Games"
 msgstr ""
 
 #: src/ui/GameDetails.cpp
@@ -805,6 +825,11 @@ msgstr ""
 msgid "Win"
 msgstr ""
 
+#. TRANSLATORS: The order of the date on the list of games. YYYY is the year, MM the month and DD the day.
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "YYYY-MM-DD"
+msgstr ""
+
 #: src/ui/GameDetails.cpp
 msgid "YYYY.MM.DD, e.g. 2026.11.24"
 msgstr ""
@@ -865,6 +890,10 @@ msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "{} games"
+msgstr ""
+
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "{} games of other variants, e.g. Chess960, are not shown."
 msgstr ""
 
 #: src/core/TutorText.cpp

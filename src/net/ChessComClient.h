@@ -72,7 +72,6 @@ namespace sg::chess::net
         int monthsDownloaded{ 0 }; ///< Months that were downloaded
         int skippedVariants{ 0 }; ///< Games of variants that the program cannot show
         int skippedBroken{ 0 }; ///< Games that could not be read
-        bool moreMonthsAvailable{ false }; ///< Whether chess.com has older months than the ones fetched
     };
 
     /**
@@ -139,7 +138,9 @@ namespace sg::chess::net
          * @brief Fetches the games of a user. This blocks, so call it from a worker thread.
          *
          * @param t_user The name of the user on chess.com. Upper and lower case do not matter.
-         * @param t_maxMonths How many months to fetch, counted from the newest. 0 or less means all of them.
+         * @param t_since Only the months that have games from this time on are fetched (seconds since 1970). A month
+         *        counts from its first day, so the games of the month of t_since that are older than t_since are
+         *        in the result, too: the caller cuts them off. 0 or less means all months.
          * @param t_progress Called after every month. May be empty.
          * @param t_cancel If it becomes true, the work stops soon. May be null.
          * @param t_refreshAll True: ask for every month again, also for those that are over. The ETag is still sent,
@@ -147,8 +148,9 @@ namespace sg::chess::net
          *
          * @return The games, and the error if there was one. This function does not throw.
          */
-        [[nodiscard]] FetchResult Fetch(const std::string& t_user, int t_maxMonths, const ProgressFunction& t_progress,
-                                        const std::atomic<bool>* t_cancel, bool t_refreshAll = false);
+        [[nodiscard]] FetchResult Fetch(const std::string& t_user, std::int64_t t_since,
+                                        const ProgressFunction& t_progress, const std::atomic<bool>* t_cancel,
+                                        bool t_refreshAll = false);
 
     private:
         //-------------------------------------------------
