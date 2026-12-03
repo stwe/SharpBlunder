@@ -22,6 +22,7 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include "core/Period.h"
 
 namespace sg::chess::core
 {
@@ -123,6 +124,7 @@ namespace sg::chess::core
             struct ChessCom
             {
                 std::string username; ///< The name on chess.com. Empty if the user has not set one
+                Period period{ DEFAULT_PERIOD }; ///< How far back the list of games reaches
 
                 /**
                  * @brief Compares the account.

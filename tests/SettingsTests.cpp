@@ -72,6 +72,7 @@ namespace
         settings.language = "de";
         settings.analysis.engineOnAtStart = false;
         settings.accounts.chesscom.username = "SteffenGo";
+        settings.accounts.chesscom.period = sg::chess::core::Period::YEAR;
 
         const std::string text{ sg::chess::core::settings_to_json(settings) };
 
@@ -79,7 +80,7 @@ namespace
         CHECK(text == "{\n  \"version\": 1,\n  \"language\": \"de\",\n  \"analysis\": {\n"
                       "    \"engineOnAtStart\": false,\n    \"maxDepth\": 22,\n    \"assessmentDepth\": 16\n  },\n"
                       "  \"accounts\": {\n    \"chesscom\": {\n"
-                      "      \"username\": \"SteffenGo\"\n    }\n  }\n}\n");
+                      "      \"username\": \"SteffenGo\",\n      \"period\": \"1y\"\n    }\n  }\n}\n");
         CHECK(sg::chess::core::settings_from_json(text) == settings);
     }
 
@@ -253,6 +254,21 @@ namespace
         CHECK(text.find("\"You\"") != std::string::npos);
         CHECK(text.find("\"Me\"") == std::string::npos);
         CHECK(settings_from_json(text) == changed);
+
+        // The period of the list of games: 90 days if there is none, and also if it is not one of the known ones.
+        CHECK(Settings{}.accounts.chesscom.period == sg::chess::core::Period::DAYS_90);
+        CHECK(settings_from_json("{}")->accounts.chesscom.period == sg::chess::core::Period::DAYS_90);
+        CHECK(settings_from_json(R"({"accounts": {"chesscom": {"period": "7d"}}})")->accounts.chesscom.period
+              == sg::chess::core::Period::DAYS_7);
+        CHECK(settings_from_json(R"({"accounts": {"chesscom": {"period": "all"}}})")->accounts.chesscom.period
+              == sg::chess::core::Period::ALL);
+        CHECK(settings_from_json(R"({"accounts": {"chesscom": {"period": "2y"}}})")->accounts.chesscom.period
+              == sg::chess::core::Period::DAYS_90);
+        CHECK(settings_from_json(R"({"accounts": {"chesscom": {"period": 30}}})")->accounts.chesscom.period
+              == sg::chess::core::Period::DAYS_90);
+
+        // The entry is known: it does not end up in the unknown entries.
+        CHECK(settings_from_json(R"({"accounts": {"chesscom": {"period": "30d"}}})")->extra.empty());
 
         // A file of an older version, without accounts, is fine.
         CHECK(settings_from_json(R"({"version": 1, "language": "de"})")->accounts.chesscom.username.empty());

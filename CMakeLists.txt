@@ -61,6 +61,7 @@ add_executable(SharpBlunder
         src/core/Move.cpp
         src/core/MoveQuality.cpp
         src/core/OpeningBook.cpp
+        src/core/Period.cpp
         src/core/Pgn.cpp
         src/core/PgnTags.cpp
         src/core/Position.cpp
@@ -312,6 +313,7 @@ add_test(NAME DataDirTests COMMAND DataDirTests)
 add_executable(SettingsTests
         tests/SettingsTests.cpp
 
+        src/core/Period.cpp
         src/core/Settings.cpp
         src/core/Util.cpp
 )
@@ -321,6 +323,17 @@ target_compile_options(SettingsTests PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(SettingsTests PRIVATE nlohmann_json::nlohmann_json)
 
 add_test(NAME SettingsTests COMMAND SettingsTests)
+
+add_executable(PeriodTests
+        tests/PeriodTests.cpp
+
+        src/core/Period.cpp
+)
+
+target_include_directories(PeriodTests PRIVATE src tests)
+target_compile_options(PeriodTests PRIVATE -Wall -Wextra -Wpedantic)
+
+add_test(NAME PeriodTests COMMAND PeriodTests)
 
 add_executable(I18nTests
         tests/I18nTests.cpp

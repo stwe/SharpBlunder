@@ -36,6 +36,7 @@ namespace sg::chess::core
     {
         std::string timeClass; ///< "bullet", "blitz", "rapid" or "daily". Empty: all
         std::string text; ///< Part of a name, of the opening or of the ECO code. Upper and lower case do not matter
+        std::int64_t since{ 0 }; ///< Only games that ended at this time or later (seconds since 1970). 0: all games
 
         /**
          * @brief Compares two filters.
@@ -132,8 +133,9 @@ namespace sg::chess::core
      * @param t_game The game.
      * @param t_filter The filter.
      *
-     * @return True if the game has the time class (if there is one) and the text is in a name, the opening or the
-     *         ECO code (if there is a text).
+     * @return True if the game has the time class (if there is one), ended not before the start of the period (if
+     *         there is one) and the text is in a name, the opening or the ECO code (if there is a text). A game
+     *         without a time of the end is never inside a period.
      */
     [[nodiscard]] bool matches(const GameSummary& t_game, const GameFilter& t_filter);
 

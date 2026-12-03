@@ -238,6 +238,12 @@ bool sg::chess::core::matches(const GameSummary& t_game, const GameFilter& t_fil
         return false;
     }
 
+    // A game without a time of the end has 0 here, so it is outside of every period.
+    if (t_filter.since > 0 && t_game.endTime < t_filter.since)
+    {
+        return false;
+    }
+
     if (t_filter.text.empty())
     {
         return true;

@@ -112,6 +112,30 @@ namespace
         CHECK(core::filter_games({}, {}).empty());
     }
 
+    void TestSince()
+    {
+        std::vector<core::GameSummary> games{ Make("old", 1000, "rapid"), Make("edge", 2000, "rapid"),
+                                              Make("new", 3000, "blitz"), Make("none", 0, "rapid") };
+
+        // 0: no limit. A game without a time of the end is there, too.
+        CHECK(core::filter_games(games, {}).size() == 4);
+
+        // A game that ended exactly at the start is inside. A game without a time is never inside a period.
+        core::GameFilter filter;
+        filter.since = 2000;
+        CHECK(core::filter_games(games, filter) == (std::vector<std::size_t>{ 1, 2 }));
+        filter.since = 2001;
+        CHECK(core::filter_games(games, filter) == (std::vector<std::size_t>{ 2 }));
+        filter.since = 4000;
+        CHECK(core::filter_games(games, filter).empty());
+
+        // Together with the other parts of the filter.
+        filter.since = 1500;
+        filter.timeClass = "rapid";
+        CHECK(core::filter_games(games, filter) == (std::vector<std::size_t>{ 1 }));
+        CHECK(core::GameFilter{} != filter);
+    }
+
     void TestTimeClasses()
     {
         const std::vector<core::GameSummary> games{ Make("1", 1, "rapid"), Make("2", 2, "bullet"),
@@ -282,6 +306,7 @@ int main()
     TestSort();
     TestAdd();
     TestFilter();
+    TestSince();
     TestTimeClasses();
     TestSortColumns();
     TestSortMissingValues();

@@ -25,6 +25,7 @@
 #include <string_view>
 #include <system_error>
 #include <type_traits>
+#include "core/Period.h"
 #include "core/Settings.h"
 #include "core/Util.h"
 
@@ -107,6 +108,7 @@ namespace
         known["analysis"]["maxDepth"] = nullptr;
         known["analysis"]["assessmentDepth"] = nullptr;
         known["accounts"]["chesscom"]["username"] = nullptr;
+        known["accounts"]["chesscom"]["period"] = nullptr;
 
         return known;
     }
@@ -286,6 +288,11 @@ std::optional<sg::chess::core::Settings> sg::chess::core::settings_from_json(con
             std::string username;
             Read(*chesscom, "username", username);
             settings.accounts.chesscom.username = CleanUsername(username);
+
+            // A text that is none of the periods (an old or a changed file) gives the default.
+            std::string period;
+            Read(*chesscom, "period", period);
+            settings.accounts.chesscom.period = period_from_code(period).value_or(DEFAULT_PERIOD);
         }
     }
 
@@ -309,6 +316,7 @@ std::string sg::chess::core::settings_to_json(const Settings& t_settings)
     document["analysis"]["assessmentDepth"] =
         Settings::Analysis::ClampAssessmentDepth(t_settings.analysis.assessmentDepth);
     document["accounts"]["chesscom"]["username"] = CleanUsername(t_settings.accounts.chesscom.username);
+    document["accounts"]["chesscom"]["period"] = std::string{ period_code(t_settings.accounts.chesscom.period) };
 
     if (!t_settings.extra.empty())
     {
