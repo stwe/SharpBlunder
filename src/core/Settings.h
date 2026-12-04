@@ -145,9 +145,29 @@ namespace sg::chess::core
         };
 
         /**
+         * @brief The chess engine.
+         */
+        struct Engine
+        {
+            std::string path; ///< The path of Stockfish. Empty: look for "stockfish" (see stockfish_path())
+
+            /**
+             * @brief Compares the engine settings.
+             *
+             * @return True if everything is the same.
+             */
+            [[nodiscard]] bool operator==(const Engine&) const = default;
+        };
+
+        /**
          * @brief The longest user name that is kept. Names on chess.com are shorter. A longer text is a mistake.
          */
         static constexpr std::size_t MAX_USERNAME_LENGTH{ 50 };
+
+        /**
+         * @brief The longest path of the engine that is kept. A longer text is a mistake.
+         */
+        static constexpr std::size_t MAX_ENGINE_PATH_LENGTH{ 1024 };
 
         /**
          * @brief The value of language that means: use the language of the system.
@@ -155,6 +175,7 @@ namespace sg::chess::core
         static constexpr const char* AUTO_LANGUAGE{ "auto" };
 
         std::string language{ AUTO_LANGUAGE };  ///< "auto" or the code of a language, e.g. "en" or "de"
+        Engine engine;                          ///< The chess engine
         Analysis analysis;                      ///< The analysis page
         Accounts accounts;                      ///< The accounts on websites
 

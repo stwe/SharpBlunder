@@ -16,10 +16,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #include <cerrno>
+#include <condition_variable>
 #include <fcntl.h>
+#include <mutex>
 #include <signal.h>
 #include <stdexcept>
 #include <sys/wait.h>
+#include <thread>
 #include <unistd.h>
 #include "engine/Engine.h"
 
@@ -33,13 +36,57 @@ namespace
             t_fd = -1;
         }
     }
+
+    // Ends the engine process if the handshake takes too long (a program that is no UCI engine, but waits for input).
+    // The process ends, its pipe closes, and the reading in the handshake fails like for any other engine that is gone.
+    // The engine has a process group of its own (see the constructor), and all of it is ended: a script that has
+    // started another program would keep the pipe open otherwise.
+    // The destructor stops the watch. The process is not collected (waitpid) before that, so its id stays valid.
+    class HandshakeWatchdog
+    {
+    public:
+        HandshakeWatchdog(const pid_t t_pid, const std::chrono::milliseconds t_timeout)
+            : m_thread(
+                  [this, t_pid, t_timeout]()
+                  {
+                      std::unique_lock lock{ m_mutex };
+
+                      if (!m_cv.wait_for(lock, t_timeout, [this]() { return m_done; }))
+                      {
+                          kill(-t_pid, SIGKILL);
+                      }
+                  })
+        {
+        }
+
+        HandshakeWatchdog(const HandshakeWatchdog&) = delete;
+        HandshakeWatchdog& operator=(const HandshakeWatchdog&) = delete;
+
+        ~HandshakeWatchdog()
+        {
+            {
+                const std::lock_guard lock{ m_mutex };
+                m_done = true;
+            }
+
+            m_cv.notify_all();
+            m_thread.join();
+        }
+
+    private:
+        std::mutex m_mutex;
+        std::condition_variable m_cv;
+        bool m_done{ false };
+        std::thread m_thread; // last: it uses the members above
+    };
 }
 
 //-------------------------------------------------
 // Ctors. / Dtor.
 //-------------------------------------------------
 
-sg::chess::engine::Engine::Engine(const std::string& t_executable)
+sg::chess::engine::Engine::Engine(const std::string& t_executable, const bool t_tryDefaultPlaces,
+                                  const std::chrono::milliseconds t_handshakeTimeout)
 {
     // O_CLOEXEC: the pipe ends are closed automatically in the engine process after exec.
     int toEngine[2]{ -1, -1 };
@@ -68,13 +115,19 @@ sg::chess::engine::Engine::Engine(const std::string& t_executable)
 
     if (m_pid == 0)
     {
-        // Child: connect the pipes to stdin and stdout, then become the engine.
+        // Child: a process group of its own, so that the watchdog can end the engine and what it has started.
+        // Then connect the pipes to stdin and stdout, and become the engine.
+        setpgid(0, 0);
         dup2(toEngine[0], STDIN_FILENO);
         dup2(fromEngine[1], STDOUT_FILENO);
 
         execlp(t_executable.c_str(), t_executable.c_str(), static_cast<char*>(nullptr));
-        // Debian/Ubuntu: the package installs Stockfish to /usr/games, which is not in every PATH.
-        execl("/usr/games/stockfish", "stockfish", static_cast<char*>(nullptr));
+
+        if (t_tryDefaultPlaces)
+        {
+            // Debian/Ubuntu: the package installs Stockfish to /usr/games, which is not in every PATH.
+            execl("/usr/games/stockfish", "stockfish", static_cast<char*>(nullptr));
+        }
 
         _exit(127); // neither worked
     }
@@ -96,6 +149,8 @@ sg::chess::engine::Engine::Engine(const std::string& t_executable)
     // If the engine could not be started, the pipe is closed right away and the handshake fails.
     try
     {
+        const HandshakeWatchdog watchdog{ m_pid, t_handshakeTimeout };
+
         Send("uci");
 
         // The engine says who it is before "uciok": "id name Stockfish 16".

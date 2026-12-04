@@ -19,8 +19,12 @@
 #include <cstdlib>
 #include <exception>
 #include <iostream>
-#include "ui/App.h"
+#include <string>
+#include "core/Settings.h"
 #include "core/Util.h"
+#include "engine/EngineCheck.h"
+#include "ui/App.h"
+#include "ui/EngineSetup.h"
 
 int main(const int argc, char** argv)
 {
@@ -30,7 +34,30 @@ int main(const int argc, char** argv)
 
     try
     {
-        sg::chess::ui::App app(sg::chess::core::stockfish_path(argc, argv));
+        // The path from the command line, the environment or the settings. If Stockfish cannot be started with it,
+        // a small window asks for the path, and the answer is saved. Without a window the program could only end.
+        const auto loaded{ sg::chess::core::load_settings(sg::chess::core::settings_path()) };
+
+        if (!loaded.problem.empty())
+        {
+            std::cerr << "Warning: " << loaded.problem << '\n';
+        }
+
+        std::string stockfish{ sg::chess::core::stockfish_path(argc, argv, loaded.settings.engine.path) };
+
+        if (!sg::chess::engine::check_engine(stockfish, true).ok)
+        {
+            const auto chosen{ sg::chess::ui::run_engine_setup(stockfish, SHARPBLUNDER_ASSET_DIR) };
+
+            if (!chosen)
+            {
+                return EXIT_FAILURE;
+            }
+
+            stockfish = *chosen;
+        }
+
+        sg::chess::ui::App app(stockfish);
         app.Run();
     }
     catch (const std::exception& e)

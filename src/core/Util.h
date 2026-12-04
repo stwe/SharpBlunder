@@ -44,17 +44,19 @@ namespace sg::chess::core
     /**
      * @brief Finds out which Stockfish executable to start.
      *
-     * Uses the first command line argument if there is one, else the environment variable STOCKFISH,
-     * else the name "stockfish", which is looked up in the PATH. The Arch/CachyOS package installs it to /usr/bin,
+     * The first choice is the first command line argument, then the environment variable STOCKFISH, then the path
+     * from the settings (t_configured). These three are things that the user said. If there is none of them, the
+     * name "stockfish" is used, which is looked up in the PATH. The Arch/CachyOS package installs it to /usr/bin,
      * which is in the PATH. The Debian/Ubuntu package uses /usr/games, which is not in the PATH of every user.
      * That is why the Engine class tries that directory as well.
      *
      * @param t_argc The number of command line arguments, as passed to main().
      * @param t_argv The command line arguments, as passed to main().
+     * @param t_configured The path from the settings. Empty if there is none.
      *
      * @return The name or the path of the Stockfish executable.
      */
-    std::string stockfish_path(int t_argc, char** t_argv);
+    std::string stockfish_path(int t_argc, char** t_argv, const std::string& t_configured = {});
 
     /**
      * @brief Retrieves and ensures the existence of the application's data directory.

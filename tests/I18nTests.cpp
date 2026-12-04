@@ -255,6 +255,17 @@ msgstr "Behalten"
         CHECK(!set_language("de", folder));
         CHECK(std::string{ tr("Save") } == "Speichern");
 
+        // The language from the settings: a code, and "auto" (the system, here German through the environment).
+        CHECK(!sg::chess::core::apply_language("fr", folder));
+        CHECK(sg::chess::core::current_language() == "fr");
+        CHECK(!sg::chess::core::apply_language("xx", folder));
+        CHECK(sg::chess::core::current_language() == "en");
+        setenv("LC_ALL", "fr_FR.UTF-8", 1);
+        CHECK(!sg::chess::core::apply_language("auto", folder));
+        CHECK(sg::chess::core::current_language() == "fr");
+        unsetenv("LC_ALL");
+        CHECK(!set_language("en", folder));
+
         // What cannot be loaded leaves English. A name with a path in it is not even tried.
         CHECK(set_language("it", folder).has_value());
         CHECK(sg::chess::core::current_language() == "en");

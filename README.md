@@ -128,8 +128,14 @@ cmake --build build -j
 ```
 
 The Stockfish executable is taken from the first argument. Without an argument, the environment variable
-`STOCKFISH` is used, and without that the name `stockfish` is looked up in the `PATH`. If that fails, the program
-also tries `/usr/games/stockfish`, where the Debian/Ubuntu package installs it.
+`STOCKFISH` is used, then the path from the settings (`engine.path` in `settings.json`, or the field "Path of
+Stockfish" on the tab "Engine" of the settings page), and without any of these the name `stockfish` is looked up in
+the `PATH`. If that fails, the program also tries `/usr/games/stockfish`, where the Debian/Ubuntu package installs it.
+
+If Stockfish cannot be started, a small window asks for the path instead of ending the program. The program is
+started once to see that it is a chess engine, and then the path is saved. On the settings page, the button "Test"
+does the same for the path in the field. A new path is used the next time the program starts. A program that does
+not answer like a chess engine is ended after five seconds.
 
 The program finds its images and fonts in the `assets` directory of the source tree. CMake stores the absolute path
 of that directory in the executable, so run CMake again if you move the source directory.

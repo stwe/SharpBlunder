@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-03 21:40+0000\n"
+"POT-Creation-Date: 2026-12-04 23:34+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -327,6 +327,10 @@ msgstr ""
 msgid "Edit the details of the game"
 msgstr ""
 
+#: src/ui/EngineSetup.cpp src/ui/screens/SettingsScreen.cpp
+msgid "Empty: search for \"stockfish\""
+msgstr ""
+
 #: src/ui/EnginePanel.cpp src/ui/screens/SettingsScreen.cpp
 msgid "Engine"
 msgstr ""
@@ -388,6 +392,10 @@ msgid ""
 "no limit: it calculates until you leave the position."
 msgstr ""
 
+#: src/ui/screens/SettingsScreen.cpp
+msgid "In use"
+msgstr ""
+
 #: src/ui/screens/GameAnalysisScreen.cpp
 msgid "Inaccuracies"
 msgstr ""
@@ -407,8 +415,19 @@ msgid ""
 "Inaccuracy: {} is a little weaker than {} (about {}% of the winning chances)."
 msgstr ""
 
+#: src/ui/EngineSetup.cpp
+msgid ""
+"Install it (Arch/CachyOS: sudo pacman -S stockfish, Debian/Ubuntu: sudo apt "
+"install stockfish) or type the path of the program below. Without a path, "
+"the program is searched for again."
+msgstr ""
+
 #: src/core/GameSummary.cpp
 msgid "Insufficient material"
+msgstr ""
+
+#: src/ui/EngineSetup.cpp
+msgid "It could not be started with \"{}\"."
 msgstr ""
 
 #: src/ui/screens/SettingsScreen.cpp
@@ -433,6 +452,10 @@ msgstr ""
 
 #: src/ui/App.cpp
 msgid "Learn and repeat your opening repertoire."
+msgstr ""
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Live analysis"
 msgstr ""
 
 #: src/core/GameSummary.cpp src/ui/screens/MyGamesScreen.cpp
@@ -553,6 +576,10 @@ msgstr ""
 msgid "Paste PGN from clipboard"
 msgstr ""
 
+#: src/ui/EngineSetup.cpp src/ui/screens/SettingsScreen.cpp
+msgid "Path of Stockfish"
+msgstr ""
+
 #: src/ui/GameDetails.cpp
 msgid "Place"
 msgstr ""
@@ -567,6 +594,10 @@ msgstr ""
 
 #: src/ui/GameDetails.cpp
 msgid "Presets"
+msgstr ""
+
+#: src/ui/EngineSetup.cpp
+msgid "Quit"
 msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp
@@ -657,6 +688,10 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
+#: src/ui/EngineSetup.cpp
+msgid "SharpBlunder needs the chess engine Stockfish."
+msgstr ""
+
 #: src/ui/NotationPanel.cpp
 msgid "Show all comments"
 msgstr ""
@@ -677,6 +712,10 @@ msgstr ""
 msgid "Start new game"
 msgstr ""
 
+#: src/ui/EngineSetup.cpp
+msgid "Stockfish was not found"
+msgstr ""
+
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Stopped."
 msgstr ""
@@ -687,6 +726,10 @@ msgstr ""
 
 #: src/ui/GameDetails.cpp
 msgid "Termination"
+msgstr ""
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Test"
 msgstr ""
 
 #: src/ui/screens/GameAnalysisScreen.cpp
@@ -729,6 +772,12 @@ msgstr ""
 msgid "The page My Games starts with this name. You can change it there."
 msgstr ""
 
+#: src/ui/screens/SettingsScreen.cpp
+msgid ""
+"The path is used the next time the program starts. The command line and the "
+"environment variable STOCKFISH come first."
+msgstr ""
+
 #: src/ui/PgnMenu.cpp
 msgid ""
 "The position on the board as FEN. Write or paste another one to start a game "
@@ -755,6 +804,12 @@ msgstr ""
 msgid "Thinking..."
 msgstr ""
 
+#: src/ui/EngineSetup.cpp src/ui/screens/SettingsScreen.cpp
+msgid ""
+"This did not work. The program was not found, it may not be run, or it is "
+"not a chess engine."
+msgstr ""
+
 #: src/ui/screens/GameAnalysisScreen.cpp
 msgid "This is a variation. The tutor only writes about the moves of the game."
 msgstr ""
@@ -765,6 +820,10 @@ msgstr ""
 
 #: src/ui/screens/SettingsScreen.cpp
 msgid "This takes effect the next time the program starts."
+msgstr ""
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "This works: {}"
 msgstr ""
 
 #: src/ui/screens/AnalysisScreen.cpp
@@ -799,12 +858,20 @@ msgstr ""
 msgid "Try the better move"
 msgstr ""
 
+#: src/ui/EngineSetup.cpp src/ui/screens/SettingsScreen.cpp
+msgid "Trying ..."
+msgstr ""
+
 #: src/ui/TutorPanel.cpp
 msgid "Tutor"
 msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Use as default"
+msgstr ""
+
+#: src/ui/EngineSetup.cpp
+msgid "Use this path"
 msgstr ""
 
 #: src/ui/Icons.cpp

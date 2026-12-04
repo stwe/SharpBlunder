@@ -77,6 +77,7 @@ add_executable(SharpBlunder
         src/engine/AnalysisWorker.cpp
         src/engine/Analyzer.cpp
         src/engine/Engine.cpp
+        src/engine/EngineCheck.cpp
         src/engine/StockfishEvaluator.cpp
         src/engine/StockfishRules.cpp
         src/engine/UciInfo.cpp
@@ -88,6 +89,7 @@ add_executable(SharpBlunder
         src/ui/App.cpp
         src/ui/BoardView.cpp
         src/ui/EnginePanel.cpp
+        src/ui/EngineSetup.cpp
         src/ui/EvalBar.cpp
         src/ui/GameBoard.cpp
         src/ui/GameDetails.cpp
@@ -323,6 +325,19 @@ target_compile_options(SettingsTests PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(SettingsTests PRIVATE nlohmann_json::nlohmann_json)
 
 add_test(NAME SettingsTests COMMAND SettingsTests)
+
+add_executable(EngineTests
+        tests/EngineTests.cpp
+
+        src/engine/Engine.cpp
+        src/engine/EngineCheck.cpp
+)
+
+target_include_directories(EngineTests PRIVATE src tests)
+target_compile_options(EngineTests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(EngineTests PRIVATE Threads::Threads)
+
+add_test(NAME EngineTests COMMAND EngineTests)
 
 add_executable(PeriodTests
         tests/PeriodTests.cpp

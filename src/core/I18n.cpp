@@ -511,6 +511,14 @@ std::optional<std::string> sg::chess::core::set_language(const std::string& t_co
     return std::nullopt;
 }
 
+std::optional<std::string> sg::chess::core::apply_language(const std::string& t_setting,
+                                                           const std::filesystem::path& t_directory)
+{
+    const std::string code{ resolve_language(t_setting, system_language(), available_languages(t_directory)) };
+
+    return set_language(code, t_directory);
+}
+
 const std::string& sg::chess::core::current_language()
 {
     return ActiveCode();

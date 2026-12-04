@@ -182,6 +182,20 @@ namespace sg::chess::core
                                                           const std::filesystem::path& t_directory);
 
     /**
+     * @brief Chooses the language from the setting: "auto" is the language of the system, as resolve_language() says.
+     *
+     * It is what the program does at the start and whenever the setting changes, and the dialog that comes before
+     * the main window does the same.
+     *
+     * @param t_setting The language from the settings: "auto" or a code.
+     * @param t_directory The folder with the .po files.
+     *
+     * @return std::nullopt if it worked, or what went wrong, in English. Then the texts stay English.
+     */
+    [[nodiscard]] std::optional<std::string> apply_language(const std::string& t_setting,
+                                                            const std::filesystem::path& t_directory);
+
+    /**
      * @brief Returns the code of the language that is in use.
      *
      * @return The code, "en" until set_language() has worked.

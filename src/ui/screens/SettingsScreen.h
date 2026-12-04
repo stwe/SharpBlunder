@@ -25,6 +25,7 @@
 #include <vector>
 #include "core/I18n.h"
 #include "core/Settings.h"
+#include "engine/EngineCheck.h"
 #include "ui/Screen.h"
 
 namespace sg::chess::ui
@@ -58,9 +59,11 @@ namespace sg::chess::ui
          *
          * @param t_settings The settings that the page changes. Not owned: they must outlive this page.
          * @param t_languages The languages that the user can choose from, see core::available_languages().
+         * @param t_engineName The name of the engine that is running, to show it next to the path.
          * @param t_apply Called after every change.
          */
-        SettingsScreen(core::Settings& t_settings, std::vector<core::Language> t_languages, ApplyFunction t_apply);
+        SettingsScreen(core::Settings& t_settings, std::vector<core::Language> t_languages, std::string t_engineName,
+                       ApplyFunction t_apply);
 
         SettingsScreen(const SettingsScreen& t_other) = delete;
         SettingsScreen(SettingsScreen&& t_other) noexcept = delete;
@@ -116,6 +119,11 @@ namespace sg::chess::ui
         void DrawAccounts();
 
         /**
+         * @brief Draws the path of Stockfish with its test, and the engine that is in use.
+         */
+        void DrawEngine();
+
+        /**
          * @brief Draws the list for the language.
          */
         void DrawLanguage();
@@ -131,8 +139,13 @@ namespace sg::chess::ui
 
         core::Settings& m_settings; ///< What the page changes
         std::vector<core::Language> m_languages; ///< The languages that there are, English first
+        std::string m_engineName; ///< The name of the engine that is running, e.g. "Stockfish 17"
         ApplyFunction m_apply; ///< Applies and saves the settings
         std::array<char, core::Settings::MAX_USERNAME_LENGTH + 1> m_chesscomUsername{}; ///< The text field
+        std::array<char, core::Settings::MAX_ENGINE_PATH_LENGTH + 1> m_enginePath{}; ///< The text field
+        engine::EngineCheckTask m_check; ///< The test of the path, while it runs
+        std::string m_checkedPath; ///< The text that the last test was started with
+        std::optional<engine::EngineCheck> m_checkResult; ///< The result of the last test
         int m_liveDepthText{ 0 }; ///< The number field for the depth of the live analysis
         int m_assessmentDepthText{ 0 }; ///< The number field for the depth of the analysis of a game
         std::string m_error; ///< What went wrong when the settings were saved, or empty

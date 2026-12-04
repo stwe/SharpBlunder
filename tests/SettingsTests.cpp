@@ -73,11 +73,13 @@ namespace
         settings.analysis.engineOnAtStart = false;
         settings.accounts.chesscom.username = "SteffenGo";
         settings.accounts.chesscom.period = sg::chess::core::Period::YEAR;
+        settings.engine.path = "/opt/stockfish/stockfish";
 
         const std::string text{ sg::chess::core::settings_to_json(settings) };
 
         // The file is for people, too: indented, with the version first.
-        CHECK(text == "{\n  \"version\": 1,\n  \"language\": \"de\",\n  \"analysis\": {\n"
+        CHECK(text == "{\n  \"version\": 1,\n  \"language\": \"de\",\n  \"engine\": {\n"
+                      "    \"path\": \"/opt/stockfish/stockfish\"\n  },\n  \"analysis\": {\n"
                       "    \"engineOnAtStart\": false,\n    \"maxDepth\": 22,\n    \"assessmentDepth\": 16\n  },\n"
                       "  \"accounts\": {\n    \"chesscom\": {\n"
                       "      \"username\": \"SteffenGo\",\n      \"period\": \"1y\"\n    }\n  }\n}\n");
@@ -254,6 +256,19 @@ namespace
         CHECK(text.find("\"You\"") != std::string::npos);
         CHECK(text.find("\"Me\"") == std::string::npos);
         CHECK(settings_from_json(text) == changed);
+
+        // The path of the engine: nothing if there is none, and a text that is no path is not kept.
+        CHECK(Settings{}.engine.path.empty());
+        CHECK(settings_from_json("{}")->engine.path.empty());
+        CHECK(settings_from_json(R"({"engine": {"path": "/usr/bin/stockfish"}})")->engine.path == "/usr/bin/stockfish");
+        CHECK(settings_from_json(R"({"engine": {"path": "  /opt/sf  "}})")->engine.path == "/opt/sf");
+        CHECK(settings_from_json(R"({"engine": {"path": "/opt/\nsf"}})")->engine.path.empty());
+        CHECK(settings_from_json(R"({"engine": {"path": 7}})")->engine.path.empty());
+        CHECK(settings_from_json(R"({"engine": 7})")->engine.path.empty());
+        CHECK(settings_from_json(R"({"engine": {"path": "/a"}})")->extra.empty());
+        CHECK(settings_from_json("{\"engine\": {\"path\": \"" + std::string(1025, 'a') + "\"}}")->engine.path.empty());
+        CHECK(settings_from_json("{\"engine\": {\"path\": \"/" + std::string(1023, 'a') + "\"}}")->engine.path.size()
+              == 1024);
 
         // The period of the list of games: 90 days if there is none, and also if it is not one of the known ones.
         CHECK(Settings{}.accounts.chesscom.period == sg::chess::core::Period::DAYS_90);

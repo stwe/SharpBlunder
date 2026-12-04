@@ -129,7 +129,7 @@ sg::chess::ui::App::App(const std::string& t_stockfish)
         core::tr_noop("Training"), core::tr_noop("Learn and repeat your opening repertoire.")));
     m_screens.Add(ScreenId::SETTINGS, std::make_unique<SettingsScreen>(
         m_settings, core::available_languages(std::filesystem::path{ ASSET_DIR } / TRANSLATIONS_DIR),
-        [this]() { return ApplySettings(); }));
+        m_engine.Name(), [this]() { return ApplySettings(); }));
 
     m_screens.SwitchTo(ScreenId::ANALYSIS);
 }
@@ -142,10 +142,7 @@ void sg::chess::ui::App::ApplyLanguage()
 {
     const std::filesystem::path directory{ std::filesystem::path{ ASSET_DIR } / TRANSLATIONS_DIR };
 
-    const std::string code{ core::resolve_language(m_settings.language, core::system_language(),
-                                                   core::available_languages(directory)) };
-
-    if (const auto problem{ core::set_language(code, directory) })
+    if (const auto problem{ core::apply_language(m_settings.language, directory) })
     {
         std::cerr << "Warning: " << *problem << '\n';
     }

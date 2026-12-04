@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <chrono>
 #include <cstdio>
 #include <string>
 #include <string_view>
@@ -43,6 +44,11 @@ namespace sg::chess::engine
     class Engine
     {
     public:
+        /**
+         * @brief How long the engine may take to answer "uci". Stockfish needs a few milliseconds.
+         */
+        static constexpr std::chrono::milliseconds DEFAULT_HANDSHAKE_TIMEOUT{ 5000 };
+
         //-------------------------------------------------
         // Ctors. / Dtor.
         //-------------------------------------------------
@@ -54,11 +60,18 @@ namespace sg::chess::engine
          * it to /usr/bin. If the name cannot be found, "/usr/games/stockfish" is tried as well. That is where the
          * Debian/Ubuntu package installs it, and /usr/games is not in the PATH of every user.
          *
+         * A program that starts but is no UCI engine (it waits for input and never says "uciok") is ended after
+         * t_handshakeTimeout, so a wrong path cannot make the program hang.
+         *
          * @param t_executable Name or path of the engine, e.g. "stockfish".
+         * @param t_tryDefaultPlaces False: only t_executable is tried. This is for checking a path that the user
+         *        typed: the other place must not hide a mistake.
+         * @param t_handshakeTimeout How long to wait for the answer of the engine to "uci".
          *
          * @throws std::runtime_error If the engine cannot be started or does not answer.
          */
-        explicit Engine(const std::string& t_executable);
+        explicit Engine(const std::string& t_executable, bool t_tryDefaultPlaces = true,
+                        std::chrono::milliseconds t_handshakeTimeout = DEFAULT_HANDSHAKE_TIMEOUT);
 
         Engine(const Engine& t_other) = delete;
         Engine(Engine&& t_other) noexcept = delete;

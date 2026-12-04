@@ -104,6 +104,7 @@ namespace
         Json known = Json::object();
         known["version"] = nullptr;
         known["language"] = nullptr;
+        known["engine"]["path"] = nullptr;
         known["analysis"]["engineOnAtStart"] = nullptr;
         known["analysis"]["maxDepth"] = nullptr;
         known["analysis"]["assessmentDepth"] = nullptr;
@@ -140,9 +141,9 @@ namespace
         return extra;
     }
 
-    // The name of an account: not longer than MAX_USERNAME_LENGTH and without control characters. White space at the
-    // start and at the end is not part of it.
-    std::string CleanUsername(const std::string& t_text)
+    // A text of one line: not longer than t_maxLength and without control characters. White space at the start and at
+    // the end is not part of it. A text that is not fine gives an empty one.
+    std::string CleanLine(const std::string& t_text, const std::size_t t_maxLength)
     {
         std::size_t first{ 0 };
         std::size_t last{ t_text.size() };
@@ -161,7 +162,19 @@ namespace
         const bool hasControl{ std::ranges::any_of(
             name, [](const char t_c) { return std::iscntrl(static_cast<unsigned char>(t_c)) != 0; }) };
 
-        return hasControl || name.size() > sg::chess::core::Settings::MAX_USERNAME_LENGTH ? std::string{} : name;
+        return hasControl || name.size() > t_maxLength ? std::string{} : name;
+    }
+
+    // The name of an account.
+    std::string CleanUsername(const std::string& t_text)
+    {
+        return CleanLine(t_text, sg::chess::core::Settings::MAX_USERNAME_LENGTH);
+    }
+
+    // The path of the engine.
+    std::string CleanEnginePath(const std::string& t_text)
+    {
+        return CleanLine(t_text, sg::chess::core::Settings::MAX_ENGINE_PATH_LENGTH);
     }
 } // namespace
 
@@ -271,6 +284,13 @@ std::optional<sg::chess::core::Settings> sg::chess::core::settings_from_json(con
         settings.language = language;
     }
 
+    if (const auto it{ document.find("engine") }; it != document.end() && it->is_object())
+    {
+        std::string path;
+        Read(*it, "path", path);
+        settings.engine.path = CleanEnginePath(path);
+    }
+
     if (const auto it{ document.find("analysis") }; it != document.end() && it->is_object())
     {
         Read(*it, "engineOnAtStart", settings.analysis.engineOnAtStart);
@@ -311,6 +331,7 @@ std::string sg::chess::core::settings_to_json(const Settings& t_settings)
 
     document["version"] = FORMAT_VERSION;
     document["language"] = IsLanguageCode(t_settings.language) ? t_settings.language : Settings::AUTO_LANGUAGE;
+    document["engine"]["path"] = CleanEnginePath(t_settings.engine.path);
     document["analysis"]["engineOnAtStart"] = t_settings.analysis.engineOnAtStart;
     document["analysis"]["maxDepth"] = Settings::Analysis::ClampLiveDepth(t_settings.analysis.maxDepth);
     document["analysis"]["assessmentDepth"] =

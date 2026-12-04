@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-03 21:40+0000\n"
+"POT-Creation-Date: 2026-12-04 23:34+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -323,6 +323,10 @@ msgstr "Kommentar bearbeiten..."
 msgid "Edit the details of the game"
 msgstr "Details der Partie bearbeiten"
 
+#: src/ui/EngineSetup.cpp src/ui/screens/SettingsScreen.cpp
+msgid "Empty: search for \"stockfish\""
+msgstr "Leer: nach „stockfish“ suchen"
+
 #: src/ui/EnginePanel.cpp src/ui/screens/SettingsScreen.cpp
 msgid "Engine"
 msgstr "Engine"
@@ -389,6 +393,10 @@ msgstr ""
 "Wie tief die Engine auf dem Analysebrett sucht. Dort hört sie auf. 0 "
 "bedeutet keine Grenze: Sie rechnet weiter, bis die Stellung verlassen wird."
 
+#: src/ui/screens/SettingsScreen.cpp
+msgid "In use"
+msgstr "In Benutzung"
+
 #: src/ui/screens/GameAnalysisScreen.cpp
 msgid "Inaccuracies"
 msgstr "Ungenauigkeiten"
@@ -410,9 +418,23 @@ msgid ""
 msgstr ""
 "Ungenauigkeit: {} ist etwas schwächer als {} (etwa {} % der Gewinnchancen)."
 
+#: src/ui/EngineSetup.cpp
+msgid ""
+"Install it (Arch/CachyOS: sudo pacman -S stockfish, Debian/Ubuntu: sudo apt "
+"install stockfish) or type the path of the program below. Without a path, "
+"the program is searched for again."
+msgstr ""
+"Stockfish installieren (Arch/CachyOS: sudo pacman -S stockfish, "
+"Debian/Ubuntu: sudo apt install stockfish) oder unten den Pfad des Programms"
+" eingeben. Ohne Pfad wird erneut danach gesucht."
+
 #: src/core/GameSummary.cpp
 msgid "Insufficient material"
 msgstr "Zu wenig Material"
+
+#: src/ui/EngineSetup.cpp
+msgid "It could not be started with \"{}\"."
+msgstr "Mit „{}“ ließ es sich nicht starten."
 
 #: src/ui/screens/SettingsScreen.cpp
 msgid "Language"
@@ -437,6 +459,10 @@ msgstr "Letztes Jahr"
 #: src/ui/App.cpp
 msgid "Learn and repeat your opening repertoire."
 msgstr "Lerne und wiederhole dein Eröffnungsrepertoire."
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Live analysis"
+msgstr "Live-Analyse"
 
 #: src/core/GameSummary.cpp src/ui/screens/MyGamesScreen.cpp
 msgid "Loss"
@@ -558,6 +584,10 @@ msgstr "Einfügen"
 msgid "Paste PGN from clipboard"
 msgstr "PGN aus der Zwischenablage einfügen"
 
+#: src/ui/EngineSetup.cpp src/ui/screens/SettingsScreen.cpp
+msgid "Path of Stockfish"
+msgstr "Pfad zu Stockfish"
+
 #: src/ui/GameDetails.cpp
 msgid "Place"
 msgstr "Ort"
@@ -573,6 +603,10 @@ msgstr "Stellung (FEN)"
 #: src/ui/GameDetails.cpp
 msgid "Presets"
 msgstr "Vorlagen"
+
+#: src/ui/EngineSetup.cpp
+msgid "Quit"
+msgstr "Beenden"
 
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Rapid"
@@ -662,6 +696,10 @@ msgstr "Aus FEN aufstellen..."
 msgid "Settings"
 msgstr "Einstellungen"
 
+#: src/ui/EngineSetup.cpp
+msgid "SharpBlunder needs the chess engine Stockfish."
+msgstr "SharpBlunder braucht die Schach-Engine Stockfish."
+
 #: src/ui/NotationPanel.cpp
 msgid "Show all comments"
 msgstr "Alle Kommentare anzeigen"
@@ -682,6 +720,10 @@ msgstr "Patt - Remis"
 msgid "Start new game"
 msgstr "Neue Partie beginnen"
 
+#: src/ui/EngineSetup.cpp
+msgid "Stockfish was not found"
+msgstr "Stockfish wurde nicht gefunden"
+
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Stopped."
 msgstr "Abgebrochen."
@@ -693,6 +735,10 @@ msgstr "Engine beim Start des Programms einschalten"
 #: src/ui/GameDetails.cpp
 msgid "Termination"
 msgstr "Endgrund"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Test"
+msgstr "Testen"
 
 #: src/ui/screens/GameAnalysisScreen.cpp
 msgid "The analysis could not be saved: {}"
@@ -737,6 +783,14 @@ msgstr ""
 "Die Seite „Meine Partien“ beginnt mit diesem Namen. Dort kann er geändert "
 "werden."
 
+#: src/ui/screens/SettingsScreen.cpp
+msgid ""
+"The path is used the next time the program starts. The command line and the "
+"environment variable STOCKFISH come first."
+msgstr ""
+"Der Pfad gilt ab dem nächsten Start des Programms. Die Kommandozeile und die"
+" Umgebungsvariable STOCKFISH haben Vorrang."
+
 #: src/ui/PgnMenu.cpp
 msgid ""
 "The position on the board as FEN. Write or paste another one to start a game"
@@ -765,6 +819,14 @@ msgstr "Keine Verbindung zu chess.com. Gespeicherte Partien werden angezeigt."
 msgid "Thinking..."
 msgstr "Denkt nach..."
 
+#: src/ui/EngineSetup.cpp src/ui/screens/SettingsScreen.cpp
+msgid ""
+"This did not work. The program was not found, it may not be run, or it is "
+"not a chess engine."
+msgstr ""
+"Das hat nicht funktioniert. Das Programm wurde nicht gefunden, darf nicht "
+"ausgeführt werden oder ist keine Schach-Engine."
+
 #: src/ui/screens/GameAnalysisScreen.cpp
 msgid ""
 "This is a variation. The tutor only writes about the moves of the game."
@@ -778,6 +840,10 @@ msgstr "Das ist kein möglicher Benutzername bei chess.com."
 #: src/ui/screens/SettingsScreen.cpp
 msgid "This takes effect the next time the program starts."
 msgstr "Das gilt ab dem nächsten Start des Programms."
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "This works: {}"
+msgstr "Das funktioniert: {}"
 
 #: src/ui/screens/AnalysisScreen.cpp
 msgid "Throw away the moves and start a new game?"
@@ -811,6 +877,10 @@ msgstr "Erneut versuchen"
 msgid "Try the better move"
 msgstr "Besseren Zug ausprobieren"
 
+#: src/ui/EngineSetup.cpp src/ui/screens/SettingsScreen.cpp
+msgid "Trying ..."
+msgstr "Wird versucht ..."
+
 #: src/ui/TutorPanel.cpp
 msgid "Tutor"
 msgstr "Tutor"
@@ -818,6 +888,10 @@ msgstr "Tutor"
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Use as default"
 msgstr "Als Standard übernehmen"
+
+#: src/ui/EngineSetup.cpp
+msgid "Use this path"
+msgstr "Diesen Pfad verwenden"
 
 #: src/ui/Icons.cpp
 msgid "Weak move: much worse than the best one."

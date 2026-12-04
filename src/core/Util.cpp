@@ -33,7 +33,7 @@ namespace
 // Utils
 //-------------------------------------------------
 
-std::string sg::chess::core::stockfish_path(const int t_argc, char** t_argv)
+std::string sg::chess::core::stockfish_path(const int t_argc, char** t_argv, const std::string& t_configured)
 {
     if (t_argc > 1 && *t_argv[1] != '\0')
     {
@@ -43,6 +43,11 @@ std::string sg::chess::core::stockfish_path(const int t_argc, char** t_argv)
     if (const char* env = std::getenv("STOCKFISH"); env && *env != '\0')
     {
         return env;
+    }
+
+    if (!t_configured.empty())
+    {
+        return t_configured;
     }
 
     return "stockfish";

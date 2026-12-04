@@ -42,6 +42,11 @@ namespace
     constexpr float MARGIN{ 24.0f };
 
     constexpr ImVec4 ERROR_COLOR{ 1.0f, 0.4f, 0.4f, 1.0f };
+    constexpr ImVec4 OK_COLOR{ 0.45f, 0.85f, 0.5f, 1.0f };
+
+    // The path of the engine is longer than a name, and the button to try it stands next to it.
+    constexpr float PATH_FIELD_WIDTH{ 380.0f };
+    constexpr float TEST_BUTTON_WIDTH{ 80.0f };
 
     // The label of a row: the text on the left, and the field starts at LABEL_WIDTH.
     void Label(const char* t_text)
@@ -57,9 +62,10 @@ namespace
 //-------------------------------------------------
 
 sg::chess::ui::SettingsScreen::SettingsScreen(core::Settings& t_settings, std::vector<core::Language> t_languages,
-                                              ApplyFunction t_apply)
+                                              std::string t_engineName, ApplyFunction t_apply)
     : m_settings(t_settings)
     , m_languages(std::move(t_languages))
+    , m_engineName(std::move(t_engineName))
     , m_apply(std::move(t_apply))
 {
 }
@@ -77,6 +83,11 @@ void sg::chess::ui::SettingsScreen::OnEnter()
 {
     m_liveDepthText = m_settings.analysis.maxDepth;
     m_assessmentDepthText = m_settings.analysis.assessmentDepth;
+
+    std::ranges::fill(m_enginePath, '\0');
+    std::strncpy(m_enginePath.data(), m_settings.engine.path.c_str(), m_enginePath.size() - 1);
+    m_checkResult.reset();
+    m_checkedPath.clear();
 
     std::ranges::fill(m_chesscomUsername, '\0');
     std::strncpy(m_chesscomUsername.data(), m_settings.accounts.chesscom.username.c_str(),
@@ -102,34 +113,54 @@ void sg::chess::ui::SettingsScreen::DrawGui()
         ImGui::SeparatorText(core::tr("Settings"));
         ImGui::Spacing();
 
-        ImGui::SeparatorText(core::tr("General"));
-        DrawLanguage();
-
-        ImGui::Spacing();
-        ImGui::SeparatorText(core::tr("Accounts"));
-        DrawAccounts();
-        ImGui::Spacing();
-        ImGui::SeparatorText(core::tr("Analysis"));
-
-        Label(core::tr("Engine"));
-        if (ImGui::Checkbox(core::tr("Switch the engine on when the program starts"),
-                            &m_settings.analysis.engineOnAtStart))
+        if (ImGui::BeginTabBar("##tabs"))
         {
-            Changed();
+            // The identity after "###" keeps the tab when the language changes.
+            if (ImGui::BeginTabItem(core::tr_id("General", "###general").c_str()))
+            {
+                ImGui::Spacing();
+                DrawLanguage();
+
+                ImGui::Spacing();
+                ImGui::SeparatorText(core::tr("Accounts"));
+                DrawAccounts();
+
+                ImGui::EndTabItem();
+            }
+
+            if (ImGui::BeginTabItem(core::tr_id("Engine", "###engine").c_str()))
+            {
+                ImGui::Spacing();
+                DrawEngine();
+
+                ImGui::Spacing();
+                ImGui::SeparatorText(core::tr("Analysis"));
+
+                Label(core::tr("Live analysis"));
+                if (ImGui::Checkbox(core::tr("Switch the engine on when the program starts"),
+                                    &m_settings.analysis.engineOnAtStart))
+                {
+                    Changed();
+                }
+
+                ImGui::SetCursorPosX(LABEL_WIDTH + MARGIN);
+                ImGui::TextDisabled("%s", core::tr("This takes effect the next time the program starts."));
+
+                DrawDepth(core::tr("Search depth"), "##liveDepth",
+                          core::tr("How deep the engine searches on the analysis board. It stops there. 0 means no "
+                                   "limit: it calculates until you leave the position."),
+                          m_settings.analysis.maxDepth, &core::Settings::Analysis::ClampLiveDepth, m_liveDepthText);
+                DrawDepth(core::tr("Game analysis depth"), "##assessmentDepth",
+                          core::tr("How deep the engine looks at each position when a game is analyzed. Higher is "
+                                   "slower and a little more exact."),
+                          m_settings.analysis.assessmentDepth, &core::Settings::Analysis::ClampAssessmentDepth,
+                          m_assessmentDepthText);
+
+                ImGui::EndTabItem();
+            }
+
+            ImGui::EndTabBar();
         }
-
-        ImGui::SetCursorPosX(LABEL_WIDTH + MARGIN);
-        ImGui::TextDisabled("%s", core::tr("This takes effect the next time the program starts."));
-
-        DrawDepth(core::tr("Search depth"), "##liveDepth",
-                  core::tr("How deep the engine searches on the analysis board. It stops there. 0 means no limit: "
-                           "it calculates until you leave the position."),
-                  m_settings.analysis.maxDepth, &core::Settings::Analysis::ClampLiveDepth, m_liveDepthText);
-        DrawDepth(core::tr("Game analysis depth"), "##assessmentDepth",
-                  core::tr("How deep the engine looks at each position when a game is analyzed. Higher is slower "
-                           "and a little more exact."),
-                  m_settings.analysis.assessmentDepth, &core::Settings::Analysis::ClampAssessmentDepth,
-                  m_assessmentDepthText);
 
         if (!m_error.empty())
         {
@@ -192,6 +223,73 @@ void sg::chess::ui::SettingsScreen::DrawDepth(const char* t_label, const char* t
     ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + HINT_WIDTH);
     ImGui::TextDisabled("%s", t_hint);
     ImGui::PopTextWrapPos();
+}
+
+void sg::chess::ui::SettingsScreen::DrawEngine()
+{
+    // The result of a test that has finished.
+    if (auto result{ m_check.Take() })
+    {
+        m_checkResult = std::move(result);
+    }
+
+    const bool busy{ m_check.IsBusy() };
+    const std::string text{ m_enginePath.data() };
+
+    Label(core::tr("Path of Stockfish"));
+    ImGui::SetNextItemWidth(PATH_FIELD_WIDTH);
+    ImGui::InputTextWithHint("##enginePath", core::tr("Empty: search for \"stockfish\""), m_enginePath.data(),
+                             m_enginePath.size());
+
+    // Saved when the field is left, not after every letter.
+    if (ImGui::IsItemDeactivatedAfterEdit())
+    {
+        m_settings.engine.path = m_enginePath.data();
+        Changed();
+    }
+
+    ImGui::SameLine();
+    ImGui::BeginDisabled(busy);
+
+    // A path that was typed must work as it is. Without one, the usual places are searched, as at the start.
+    if (ImGui::Button(core::tr("Test"), { TEST_BUTTON_WIDTH, 0.0f }))
+    {
+        m_checkedPath = text;
+        m_checkResult.reset();
+        m_check.Start(text.empty() ? "stockfish" : text, text.empty());
+    }
+
+    ImGui::EndDisabled();
+
+    ImGui::SetCursorPosX(LABEL_WIDTH + MARGIN);
+
+    if (busy)
+    {
+        ImGui::TextDisabled("%s", core::tr("Trying ..."));
+    }
+    else if (m_checkResult && m_checkedPath == text)
+    {
+        if (m_checkResult->ok)
+        {
+            ImGui::TextColored(OK_COLOR, "%s", core::tr_format("This works: {}", m_checkResult->name).c_str());
+        }
+        else
+        {
+            ImGui::TextColored(ERROR_COLOR, "%s",
+                               core::tr("This did not work. The program was not found, it may not be run, or it is "
+                                        "not a chess engine."));
+        }
+    }
+    else
+    {
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + HINT_WIDTH);
+        ImGui::TextDisabled("%s", core::tr("The path is used the next time the program starts. The command line "
+                                           "and the environment variable STOCKFISH come first."));
+        ImGui::PopTextWrapPos();
+    }
+
+    Label(core::tr("In use"));
+    ImGui::TextUnformatted(m_engineName.empty() ? "-" : m_engineName.c_str());
 }
 
 void sg::chess::ui::SettingsScreen::DrawAccounts()

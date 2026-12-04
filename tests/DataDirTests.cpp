@@ -120,8 +120,42 @@ namespace
     }
 } // namespace
 
+void TestStockfishPath()
+{
+    char program[]{ "SharpBlunder" };
+    char arg[]{ "/from/argument" };
+    char empty[]{ "" };
+    char* withArgument[]{ program, arg };
+    char* withEmptyArgument[]{ program, empty };
+    char* withoutArgument[]{ program };
+
+    unsetenv("STOCKFISH");
+
+    // Nothing said: the name, which is looked up in the PATH.
+    CHECK(sg::chess::core::stockfish_path(1, withoutArgument) == "stockfish");
+    CHECK(sg::chess::core::stockfish_path(0, nullptr) == "stockfish");
+
+    // The path of the settings is the next choice.
+    CHECK(sg::chess::core::stockfish_path(1, withoutArgument, "/from/settings") == "/from/settings");
+    CHECK(sg::chess::core::stockfish_path(2, withEmptyArgument, "/from/settings") == "/from/settings");
+    CHECK(sg::chess::core::stockfish_path(1, withoutArgument, "") == "stockfish");
+
+    // The environment is before the settings.
+    setenv("STOCKFISH", "/from/environment", 1);
+    CHECK(sg::chess::core::stockfish_path(1, withoutArgument, "/from/settings") == "/from/environment");
+    setenv("STOCKFISH", "", 1);
+    CHECK(sg::chess::core::stockfish_path(1, withoutArgument, "/from/settings") == "/from/settings");
+    setenv("STOCKFISH", "/from/environment", 1);
+
+    // The command line is before everything.
+    CHECK(sg::chess::core::stockfish_path(2, withArgument, "/from/settings") == "/from/argument");
+
+    unsetenv("STOCKFISH");
+}
+
 int main()
 {
+    TestStockfishPath();
     TestNewHome();
     TestOtherFoldersAreLeftAlone();
     TestTextFiles();
