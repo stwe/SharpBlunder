@@ -41,9 +41,28 @@ FetchContent_Declare(json
 )
 FetchContent_MakeAvailable(json)
 
+# spdlog for the log file (MIT). It formats with std::format (C++20), so its own copy of fmt is not used. It is
+# compiled as a static library. Its examples, tests and installation are not needed.
+set(SPDLOG_USE_STD_FORMAT ON CACHE INTERNAL "")
+set(SPDLOG_BUILD_EXAMPLE OFF CACHE INTERNAL "")
+set(SPDLOG_BUILD_TESTS OFF CACHE INTERNAL "")
+set(SPDLOG_BUILD_BENCH OFF CACHE INTERNAL "")
+set(SPDLOG_INSTALL OFF CACHE INTERNAL "")
+FetchContent_Declare(spdlog
+        GIT_REPOSITORY https://github.com/gabime/spdlog.git
+        GIT_TAG v1.15.3
+        GIT_SHALLOW ON
+)
+FetchContent_MakeAvailable(spdlog)
+
 # libcurl for HTTPS (SFML has no HTTPS). It has a license of its own, similar to MIT, and is linked dynamically.
 find_package(CURL REQUIRED)
 find_package(Threads REQUIRED)
+
+# SB_DEBUG_BUILD is set in the Debug configuration (cmake -DCMAKE_BUILD_TYPE=Debug). It switches on the asserts and
+# makes the log more talkative. It is set for all targets, the tests included, because each of them compiles the
+# sources it needs itself. Without a build type, or in Release, it is not set.
+add_compile_definitions($<$<CONFIG:Debug>:SB_DEBUG_BUILD>)
 
 add_executable(SharpBlunder
         src/main.cpp
@@ -59,6 +78,7 @@ add_executable(SharpBlunder
         src/core/GameState.cpp
         src/core/GameSummary.cpp
         src/core/I18n.cpp
+        src/core/Log.cpp
         src/core/Material.cpp
         src/core/Move.cpp
         src/core/MoveQuality.cpp
@@ -132,6 +152,7 @@ target_link_libraries(SharpBlunder PRIVATE
         ImGui-SFML::ImGui-SFML
         nlohmann_json::nlohmann_json
         CURL::libcurl
+        spdlog::spdlog
 )
 
 # Tests: they need neither a window nor Stockfish. Run them with "ctest" in the build directory.
@@ -363,6 +384,18 @@ target_include_directories(DataFilesTests PRIVATE src tests)
 target_compile_options(DataFilesTests PRIVATE -Wall -Wextra -Wpedantic)
 
 add_test(NAME DataFilesTests COMMAND DataFilesTests)
+
+add_executable(LogTests
+        tests/LogTests.cpp
+
+        src/core/Log.cpp
+)
+
+target_include_directories(LogTests PRIVATE src tests)
+target_compile_options(LogTests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(LogTests PRIVATE spdlog::spdlog Threads::Threads)
+
+add_test(NAME LogTests COMMAND LogTests)
 
 add_executable(PeriodTests
         tests/PeriodTests.cpp
