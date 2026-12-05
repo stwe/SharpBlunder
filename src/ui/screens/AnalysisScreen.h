@@ -91,6 +91,13 @@ namespace sg::chess::ui
          */
         void ShowPosition(const core::Position& t_position);
 
+        /**
+         * @brief Chooses the colours of the squares of the board.
+         *
+         * @param t_theme The theme.
+         */
+        void SetBoardTheme(core::BoardTheme t_theme) noexcept;
+
         //-------------------------------------------------
         // Screen
         //-------------------------------------------------

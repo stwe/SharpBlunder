@@ -116,6 +116,13 @@ namespace sg::chess::ui
          */
         void Open(core::GameSummary t_game);
 
+        /**
+         * @brief Chooses the colours of the squares of the board.
+         *
+         * @param t_theme The theme.
+         */
+        void SetBoardTheme(core::BoardTheme t_theme) noexcept;
+
         //-------------------------------------------------
         // Screen
         //-------------------------------------------------

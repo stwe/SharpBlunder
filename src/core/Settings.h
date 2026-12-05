@@ -22,6 +22,7 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include "core/BoardTheme.h"
 #include "core/Period.h"
 
 namespace sg::chess::core
@@ -160,6 +161,21 @@ namespace sg::chess::core
         };
 
         /**
+         * @brief How the program looks.
+         */
+        struct Appearance
+        {
+            BoardTheme boardTheme{ DEFAULT_BOARD_THEME }; ///< The colours of the squares of the board
+
+            /**
+             * @brief Compares the appearance.
+             *
+             * @return True if everything is the same.
+             */
+            [[nodiscard]] bool operator==(const Appearance&) const = default;
+        };
+
+        /**
          * @brief The longest user name that is kept. Names on chess.com are shorter. A longer text is a mistake.
          */
         static constexpr std::size_t MAX_USERNAME_LENGTH{ 50 };
@@ -175,6 +191,7 @@ namespace sg::chess::core
         static constexpr const char* AUTO_LANGUAGE{ "auto" };
 
         std::string language{ AUTO_LANGUAGE };  ///< "auto" or the code of a language, e.g. "en" or "de"
+        Appearance appearance;                  ///< How the program looks
         Engine engine;                          ///< The chess engine
         Analysis analysis;                      ///< The analysis page
         Accounts accounts;                      ///< The accounts on websites

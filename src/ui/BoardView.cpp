@@ -27,8 +27,7 @@
 
 namespace
 {
-    constexpr sf::Color LIGHT_SQUARE{ 240, 217, 181 };
-    constexpr sf::Color DARK_SQUARE{ 181, 136, 99 };
+    // The colours of the squares come from the theme, see SetTheme().
 
     constexpr sf::Color LAST_MOVE_COLOR{ 205, 210, 106, 150 };
     constexpr sf::Color SELECTED_COLOR{ 246, 246, 105, 170 };
@@ -63,6 +62,7 @@ sg::chess::ui::BoardView::BoardView(const sf::Vector2f t_origin, const float t_s
     , m_squareSize(t_squareSize)
     , m_pieces(t_pieces)
 {
+    SetTheme(core::DEFAULT_BOARD_THEME);
 }
 
 //-------------------------------------------------
@@ -147,6 +147,14 @@ void sg::chess::ui::BoardView::DrawCoordinates() const
     }
 }
 
+void sg::chess::ui::BoardView::SetTheme(const core::BoardTheme t_theme) noexcept
+{
+    const core::BoardColors colors{ core::board_colors(t_theme) };
+
+    m_lightSquare = sf::Color{ colors.light.r, colors.light.g, colors.light.b };
+    m_darkSquare = sf::Color{ colors.dark.r, colors.dark.g, colors.dark.b };
+}
+
 //-------------------------------------------------
 // Helper
 //-------------------------------------------------
@@ -172,7 +180,7 @@ void sg::chess::ui::BoardView::DrawSquares(sf::RenderTarget& t_target) const
         // a1 (file 0, rank 0) is a dark square
         const bool dark{ (core::file_of(index) + core::rank_of(index)) % 2 == 0 };
 
-        square.setFillColor(dark ? DARK_SQUARE : LIGHT_SQUARE);
+        square.setFillColor(dark ? m_darkSquare : m_lightSquare);
         square.setPosition(SquarePosition(index));
         t_target.draw(square);
     }

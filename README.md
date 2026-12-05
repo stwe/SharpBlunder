@@ -48,6 +48,8 @@ Working today:
 - The settings page (Einstellungen) changes the language at once and says whether the engine starts switched on. The
   settings are kept in `~/SharpBlunder/settings.json`, which can be edited by hand, too. A file that is broken is kept
   as `settings.json.bak` and the defaults are used
+- The colours of the board are chosen on the settings page: brown (the default), green, blue, gray or purple. A small
+  board shows each choice, and the board changes at once (`appearance.boardTheme` in `settings.json`)
 - English and German. The language is chosen on the settings page (`auto` follows the system). The chess notation is not translated: moves stay `Nc6` and PGN files always use English tags and values,
   so they work everywhere. Terms such as Remis, Matt and Patt are used in German
 - The page My Games (Meine Partien) fetches your games from chess.com with its public API and lists them: result,

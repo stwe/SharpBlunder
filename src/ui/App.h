@@ -38,6 +38,9 @@
 
 namespace sg::chess::ui
 {
+    class AnalysisScreen;
+    class GameAnalysisScreen;
+
     //-------------------------------------------------
     // App
     //-------------------------------------------------
@@ -94,6 +97,11 @@ namespace sg::chess::ui
         void ApplyLanguage();
 
         /**
+         * @brief Gives the colours of the board from the settings to the pages that have a board.
+         */
+        void ApplyBoardTheme();
+
+        /**
          * @brief Puts the settings to work and saves them. The settings page calls it after every change.
          *
          * @return std::nullopt if the file was saved, or what went wrong.
@@ -145,6 +153,8 @@ namespace sg::chess::ui
         engine::AnalysisWorker m_analysisWorker; ///< Analyzes a whole game with a Stockfish process of its own
         ScreenManager m_screens;         ///< All pages of the application
         NavigationBar m_navigation;      ///< The menu on the left
+        AnalysisScreen* m_analysisScreen{ nullptr };         ///< The analysis board, owned by m_screens
+        GameAnalysisScreen* m_gameAnalysisScreen{ nullptr }; ///< The page of a game, owned by m_screens
         sf::Clock m_clock;               ///< Measures the time of a frame
     };
 }

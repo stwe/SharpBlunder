@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-04 23:34+0000\n"
+"POT-Creation-Date: 2026-12-05 10:26+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -161,6 +161,10 @@ msgstr ""
 msgid "Analyzing the game ..."
 msgstr ""
 
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Appearance"
+msgstr ""
+
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Asking chess.com ..."
 msgstr ""
@@ -189,6 +193,10 @@ msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Blitz"
+msgstr ""
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Blue"
 msgstr ""
 
 #: src/core/Assessment.cpp
@@ -223,6 +231,14 @@ msgstr ""
 
 #: src/ui/screens/GameAnalysisScreen.cpp
 msgid "Blunders"
+msgstr ""
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Board colors"
+msgstr ""
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Brown"
 msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp
@@ -374,6 +390,14 @@ msgstr ""
 
 #: src/ui/Icons.cpp
 msgid "Good move: the best one or almost as good."
+msgstr ""
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Gray"
+msgstr ""
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Green"
 msgstr ""
 
 #: src/ui/EnginePanel.cpp
@@ -594,6 +618,10 @@ msgstr ""
 
 #: src/ui/GameDetails.cpp
 msgid "Presets"
+msgstr ""
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Purple"
 msgstr ""
 
 #: src/ui/EngineSetup.cpp

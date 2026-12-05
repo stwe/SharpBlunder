@@ -50,6 +50,7 @@ add_executable(SharpBlunder
 
         src/core/AnalysisJob.cpp
         src/core/Assessment.cpp
+        src/core/BoardTheme.cpp
         src/core/ChessComParser.cpp
         src/core/DrawRules.cpp
         src/core/GameAnalysis.cpp
@@ -316,6 +317,7 @@ add_executable(SettingsTests
         tests/SettingsTests.cpp
 
         src/core/Period.cpp
+        src/core/BoardTheme.cpp
         src/core/Settings.cpp
         src/core/Util.cpp
 )
@@ -338,6 +340,17 @@ target_compile_options(EngineTests PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(EngineTests PRIVATE Threads::Threads)
 
 add_test(NAME EngineTests COMMAND EngineTests)
+
+add_executable(BoardThemeTests
+        tests/BoardThemeTests.cpp
+
+        src/core/BoardTheme.cpp
+)
+
+target_include_directories(BoardThemeTests PRIVATE src tests)
+target_compile_options(BoardThemeTests PRIVATE -Wall -Wextra -Wpedantic)
+
+add_test(NAME BoardThemeTests COMMAND BoardThemeTests)
 
 add_executable(PeriodTests
         tests/PeriodTests.cpp
@@ -449,6 +462,7 @@ add_executable(AssessmentTests
         tests/AssessmentTests.cpp
 
         src/core/Assessment.cpp
+        src/core/BoardTheme.cpp
         src/core/I18n.cpp
         src/core/Score.cpp
 )
@@ -479,6 +493,7 @@ add_executable(AnalysisJobTests
 
         src/core/AnalysisJob.cpp
         src/core/Assessment.cpp
+        src/core/BoardTheme.cpp
         src/core/DrawRules.cpp
         src/core/GameAnalysis.cpp
         src/core/GameState.cpp
@@ -503,6 +518,7 @@ add_executable(AnalysisWorkerTests
 
         src/core/AnalysisJob.cpp
         src/core/Assessment.cpp
+        src/core/BoardTheme.cpp
         src/core/DrawRules.cpp
         src/core/GameAnalysis.cpp
         src/core/GameState.cpp
@@ -531,6 +547,7 @@ add_executable(StockfishEvaluatorTests
 
         src/core/AnalysisJob.cpp
         src/core/Assessment.cpp
+        src/core/BoardTheme.cpp
         src/core/DrawRules.cpp
         src/core/GameAnalysis.cpp
         src/core/GameState.cpp
@@ -560,6 +577,7 @@ add_executable(TutorTextTests
         tests/TutorTextTests.cpp
 
         src/core/Assessment.cpp
+        src/core/BoardTheme.cpp
         src/core/GameAnalysis.cpp
         src/core/I18n.cpp
         src/core/Move.cpp

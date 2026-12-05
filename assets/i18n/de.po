@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-04 23:34+0000\n"
+"POT-Creation-Date: 2026-12-05 10:26+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -155,6 +155,10 @@ msgstr "Partie analysieren"
 msgid "Analyzing the game ..."
 msgstr "Partie wird analysiert ..."
 
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Appearance"
+msgstr "Darstellung"
+
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Asking chess.com ..."
 msgstr "Frage chess.com ab ..."
@@ -184,6 +188,10 @@ msgstr "Schwarz am Zug"
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Blitz"
 msgstr "Blitz"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Blue"
+msgstr "Blau"
 
 #: src/core/Assessment.cpp
 msgid "Blunder"
@@ -220,6 +228,14 @@ msgstr "Grober Patzer! {} verpasst ein Matt in {}. Besser war {}."
 #: src/ui/screens/GameAnalysisScreen.cpp
 msgid "Blunders"
 msgstr "Grobe Patzer"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Board colors"
+msgstr "Brettfarben"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Brown"
+msgstr "Braun"
 
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Bullet"
@@ -372,6 +388,14 @@ msgstr ""
 #: src/ui/Icons.cpp
 msgid "Good move: the best one or almost as good."
 msgstr "Guter Zug: der beste oder fast so gut."
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Gray"
+msgstr "Grau"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Green"
+msgstr "Grün"
 
 #: src/ui/EnginePanel.cpp
 msgid "Hide the line"
@@ -603,6 +627,10 @@ msgstr "Stellung (FEN)"
 #: src/ui/GameDetails.cpp
 msgid "Presets"
 msgstr "Vorlagen"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Purple"
+msgstr "Violett"
 
 #: src/ui/EngineSetup.cpp
 msgid "Quit"

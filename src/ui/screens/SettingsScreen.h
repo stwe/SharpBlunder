@@ -129,6 +129,11 @@ namespace sg::chess::ui
         void DrawLanguage();
 
         /**
+         * @brief Draws the choice of the colours of the board: a small board for each theme, the chosen one framed.
+         */
+        void DrawBoardTheme();
+
+        /**
          * @brief Applies and saves the settings after a change, and keeps the error if there is one.
          */
         void Changed();

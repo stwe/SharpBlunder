@@ -102,6 +102,7 @@ sg::chess::ui::App::App(const std::string& t_stockfish)
 
     auto analysis{ std::make_unique<AnalysisScreen>(m_pieces, m_rules, m_analyzer, m_openings, m_settings.analysis) };
     AnalysisScreen* analysisScreen{ analysis.get() };
+    m_analysisScreen = analysisScreen;
     m_screens.Add(ScreenId::ANALYSIS, std::move(analysis));
 
     // The analysis of a game from the list has its own page. It is not in the menu: "My Games" stays marked, and a
@@ -115,6 +116,7 @@ sg::chess::ui::App::App(const std::string& t_stockfish)
             m_screens.SwitchTo(ScreenId::ANALYSIS);
         }) };
     GameAnalysisScreen* gameAnalysisScreen{ gameAnalysis.get() };
+    m_gameAnalysisScreen = gameAnalysisScreen;
     m_screens.Add(ScreenId::GAME_ANALYSIS, std::move(gameAnalysis));
 
     m_screens.Add(ScreenId::GAMES, std::make_unique<MyGamesScreen>(
@@ -130,6 +132,8 @@ sg::chess::ui::App::App(const std::string& t_stockfish)
     m_screens.Add(ScreenId::SETTINGS, std::make_unique<SettingsScreen>(
         m_settings, core::available_languages(std::filesystem::path{ ASSET_DIR } / TRANSLATIONS_DIR),
         m_engine.Name(), [this]() { return ApplySettings(); }));
+
+    ApplyBoardTheme();
 
     m_screens.SwitchTo(ScreenId::ANALYSIS);
 }
@@ -148,9 +152,16 @@ void sg::chess::ui::App::ApplyLanguage()
     }
 }
 
+void sg::chess::ui::App::ApplyBoardTheme()
+{
+    m_analysisScreen->SetBoardTheme(m_settings.appearance.boardTheme);
+    m_gameAnalysisScreen->SetBoardTheme(m_settings.appearance.boardTheme);
+}
+
 std::optional<std::string> sg::chess::ui::App::ApplySettings()
 {
     ApplyLanguage();
+    ApplyBoardTheme();
     m_analyzer.SetMaxDepth(m_settings.analysis.maxDepth);
 
     return core::save_settings(core::settings_path(), m_settings);

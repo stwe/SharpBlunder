@@ -105,6 +105,11 @@ sg::chess::ui::GameAnalysisScreen::GameAnalysisScreen(const PieceSet& t_pieces, 
 // The game
 //-------------------------------------------------
 
+void sg::chess::ui::GameAnalysisScreen::SetBoardTheme(const core::BoardTheme t_theme) noexcept
+{
+    m_board.Board().SetTheme(t_theme);
+}
+
 void sg::chess::ui::GameAnalysisScreen::Open(core::GameSummary t_game)
 {
     // What belonged to the game before is dropped. A running analysis is asked to stop: it belongs to the old game.

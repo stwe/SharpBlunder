@@ -44,7 +44,32 @@ namespace
     constexpr ImVec4 ERROR_COLOR{ 1.0f, 0.4f, 0.4f, 1.0f };
     constexpr ImVec4 OK_COLOR{ 0.45f, 0.85f, 0.5f, 1.0f };
 
+    // The name of a theme under its small board.
+    const char* ThemeName(const sg::chess::core::BoardTheme t_theme)
+    {
+        switch (t_theme)
+        {
+        case sg::chess::core::BoardTheme::BROWN:
+            return sg::chess::core::tr("Brown");
+        case sg::chess::core::BoardTheme::GREEN:
+            return sg::chess::core::tr("Green");
+        case sg::chess::core::BoardTheme::BLUE:
+            return sg::chess::core::tr("Blue");
+        case sg::chess::core::BoardTheme::GRAY:
+            return sg::chess::core::tr("Gray");
+        case sg::chess::core::BoardTheme::PURPLE:
+            return sg::chess::core::tr("Purple");
+        }
+
+        return "";
+    }
+
     // The path of the engine is longer than a name, and the button to try it stands next to it.
+    // The small boards of the choice of the colours: 2 x 2 squares.
+    constexpr float SWATCH_SIZE{ 56.0f };
+    constexpr float SWATCH_GAP{ 24.0f };
+    constexpr float SWATCH_FRAME{ 2.0f };
+
     constexpr float PATH_FIELD_WIDTH{ 380.0f };
     constexpr float TEST_BUTTON_WIDTH{ 80.0f };
 
@@ -120,6 +145,10 @@ void sg::chess::ui::SettingsScreen::DrawGui()
             {
                 ImGui::Spacing();
                 DrawLanguage();
+
+                ImGui::Spacing();
+                ImGui::SeparatorText(core::tr("Appearance"));
+                DrawBoardTheme();
 
                 ImGui::Spacing();
                 ImGui::SeparatorText(core::tr("Accounts"));
@@ -353,6 +382,70 @@ void sg::chess::ui::SettingsScreen::DrawLanguage()
         }
 
         ImGui::EndCombo();
+    }
+}
+
+void sg::chess::ui::SettingsScreen::DrawBoardTheme()
+{
+    Label(core::tr("Board colors"));
+
+    int index{ 0 };
+
+    for (const core::BoardTheme theme : core::ALL_BOARD_THEMES)
+    {
+        if (index > 0)
+        {
+            ImGui::SameLine(0.0f, SWATCH_GAP);
+        }
+
+        ImGui::PushID(index);
+        ImGui::BeginGroup();
+
+        const ImVec2 position{ ImGui::GetCursorScreenPos() };
+        const bool selected{ theme == m_settings.appearance.boardTheme };
+
+        if (ImGui::InvisibleButton("##theme", { SWATCH_SIZE, SWATCH_SIZE }))
+        {
+            m_settings.appearance.boardTheme = theme;
+            Changed();
+        }
+
+        // The squares as on the board: a1 (bottom left) is dark.
+        const core::BoardColors colors{ core::board_colors(theme) };
+        const ImU32 light{ IM_COL32(colors.light.r, colors.light.g, colors.light.b, 255) };
+        const ImU32 dark{ IM_COL32(colors.dark.r, colors.dark.g, colors.dark.b, 255) };
+        const float half{ SWATCH_SIZE / 2.0f };
+        ImDrawList* draw{ ImGui::GetWindowDrawList() };
+
+        for (int row{ 0 }; row < 2; ++row)
+        {
+            for (int column{ 0 }; column < 2; ++column)
+            {
+                const ImVec2 corner{ position.x + static_cast<float>(column) * half,
+                                     position.y + static_cast<float>(row) * half };
+
+                draw->AddRectFilled(corner, { corner.x + half, corner.y + half },
+                                    (row + column) % 2 == 1 ? dark : light);
+            }
+        }
+
+        if (selected)
+        {
+            draw->AddRect({ position.x - SWATCH_FRAME, position.y - SWATCH_FRAME },
+                          { position.x + SWATCH_SIZE + SWATCH_FRAME, position.y + SWATCH_SIZE + SWATCH_FRAME },
+                          IM_COL32(255, 255, 255, 255), 0.0f, 0, SWATCH_FRAME);
+        }
+        else if (ImGui::IsItemHovered())
+        {
+            draw->AddRect(position, { position.x + SWATCH_SIZE, position.y + SWATCH_SIZE },
+                          IM_COL32(180, 180, 180, 255), 0.0f, 0, 1.0f);
+        }
+
+        ImGui::TextUnformatted(ThemeName(theme));
+        ImGui::EndGroup();
+        ImGui::PopID();
+
+        ++index;
     }
 }
 

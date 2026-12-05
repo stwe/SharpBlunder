@@ -69,6 +69,11 @@ sg::chess::ui::AnalysisScreen::AnalysisScreen(const PieceSet& t_pieces, core::Ru
 // The game
 //-------------------------------------------------
 
+void sg::chess::ui::AnalysisScreen::SetBoardTheme(const core::BoardTheme t_theme) noexcept
+{
+    m_board.Board().SetTheme(t_theme);
+}
+
 void sg::chess::ui::AnalysisScreen::ShowPosition(const core::Position& t_position)
 {
     // A new game that starts at the position. What was on the board before is gone: the user asked for this.

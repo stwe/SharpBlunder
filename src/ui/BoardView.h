@@ -17,11 +17,13 @@
 
 #pragma once
 
+#include <SFML/Graphics/Color.hpp>
 #include <SFML/Graphics/Rect.hpp>
 #include <SFML/Graphics/RenderTarget.hpp>
 #include <SFML/System/Vector2.hpp>
 #include <array>
 #include <optional>
+#include "core/BoardTheme.h"
 #include "core/Move.h"
 #include "core/Piece.h"
 #include "core/Position.h"
@@ -83,6 +85,13 @@ namespace sg::chess::ui
          * @brief Turns the board around: Black is at the bottom afterwards (and the other way round).
          */
         void Flip() noexcept { m_flipped = !m_flipped; }
+
+        /**
+         * @brief Chooses the colours of the squares.
+         *
+         * @param t_theme The theme, see core::board_colors().
+         */
+        void SetTheme(core::BoardTheme t_theme) noexcept;
 
         /**
          * @brief Chooses which side is at the bottom.
@@ -228,5 +237,7 @@ namespace sg::chess::ui
         float m_squareSize;        ///< Edge length of one square in pixels
         const PieceSet& m_pieces;  ///< The piece images (not owned)
         bool m_flipped{ false };   ///< True: Black is at the bottom
+        sf::Color m_lightSquare;   ///< The colour of the light squares
+        sf::Color m_darkSquare;    ///< The colour of the dark squares
     };
 }

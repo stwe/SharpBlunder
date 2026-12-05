@@ -74,11 +74,13 @@ namespace
         settings.accounts.chesscom.username = "SteffenGo";
         settings.accounts.chesscom.period = sg::chess::core::Period::YEAR;
         settings.engine.path = "/opt/stockfish/stockfish";
+        settings.appearance.boardTheme = sg::chess::core::BoardTheme::GREEN;
 
         const std::string text{ sg::chess::core::settings_to_json(settings) };
 
         // The file is for people, too: indented, with the version first.
-        CHECK(text == "{\n  \"version\": 1,\n  \"language\": \"de\",\n  \"engine\": {\n"
+        CHECK(text == "{\n  \"version\": 1,\n  \"language\": \"de\",\n  \"appearance\": {\n"
+                      "    \"boardTheme\": \"green\"\n  },\n  \"engine\": {\n"
                       "    \"path\": \"/opt/stockfish/stockfish\"\n  },\n  \"analysis\": {\n"
                       "    \"engineOnAtStart\": false,\n    \"maxDepth\": 22,\n    \"assessmentDepth\": 16\n  },\n"
                       "  \"accounts\": {\n    \"chesscom\": {\n"
@@ -256,6 +258,19 @@ namespace
         CHECK(text.find("\"You\"") != std::string::npos);
         CHECK(text.find("\"Me\"") == std::string::npos);
         CHECK(settings_from_json(text) == changed);
+
+        // The colours of the board: brown if there is nothing, and also if the text is none of the themes.
+        CHECK(Settings{}.appearance.boardTheme == sg::chess::core::BoardTheme::BROWN);
+        CHECK(settings_from_json("{}")->appearance.boardTheme == sg::chess::core::BoardTheme::BROWN);
+        CHECK(settings_from_json(R"({"appearance": {"boardTheme": "blue"}})")->appearance.boardTheme
+              == sg::chess::core::BoardTheme::BLUE);
+        CHECK(settings_from_json(R"({"appearance": {"boardTheme": "pink"}})")->appearance.boardTheme
+              == sg::chess::core::BoardTheme::BROWN);
+        CHECK(settings_from_json(R"({"appearance": {"boardTheme": 3}})")->appearance.boardTheme
+              == sg::chess::core::BoardTheme::BROWN);
+        CHECK(settings_from_json(R"({"appearance": "green"})")->appearance.boardTheme
+              == sg::chess::core::BoardTheme::BROWN);
+        CHECK(settings_from_json(R"({"appearance": {"boardTheme": "gray"}})")->extra.empty());
 
         // The path of the engine: nothing if there is none, and a text that is no path is not kept.
         CHECK(Settings{}.engine.path.empty());

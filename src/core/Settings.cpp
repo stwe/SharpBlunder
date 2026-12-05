@@ -25,6 +25,7 @@
 #include <string_view>
 #include <system_error>
 #include <type_traits>
+#include "core/BoardTheme.h"
 #include "core/Period.h"
 #include "core/Settings.h"
 #include "core/Util.h"
@@ -104,6 +105,7 @@ namespace
         Json known = Json::object();
         known["version"] = nullptr;
         known["language"] = nullptr;
+        known["appearance"]["boardTheme"] = nullptr;
         known["engine"]["path"] = nullptr;
         known["analysis"]["engineOnAtStart"] = nullptr;
         known["analysis"]["maxDepth"] = nullptr;
@@ -284,6 +286,14 @@ std::optional<sg::chess::core::Settings> sg::chess::core::settings_from_json(con
         settings.language = language;
     }
 
+    if (const auto it{ document.find("appearance") }; it != document.end() && it->is_object())
+    {
+        // A text that is none of the themes (an old or a changed file) gives the default.
+        std::string theme;
+        Read(*it, "boardTheme", theme);
+        settings.appearance.boardTheme = board_theme_from_code(theme).value_or(DEFAULT_BOARD_THEME);
+    }
+
     if (const auto it{ document.find("engine") }; it != document.end() && it->is_object())
     {
         std::string path;
@@ -331,6 +341,7 @@ std::string sg::chess::core::settings_to_json(const Settings& t_settings)
 
     document["version"] = FORMAT_VERSION;
     document["language"] = IsLanguageCode(t_settings.language) ? t_settings.language : Settings::AUTO_LANGUAGE;
+    document["appearance"]["boardTheme"] = std::string{ board_theme_code(t_settings.appearance.boardTheme) };
     document["engine"]["path"] = CleanEnginePath(t_settings.engine.path);
     document["analysis"]["engineOnAtStart"] = t_settings.analysis.engineOnAtStart;
     document["analysis"]["maxDepth"] = Settings::Analysis::ClampLiveDepth(t_settings.analysis.maxDepth);
