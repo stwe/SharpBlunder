@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-05 10:26+0000\n"
+"POT-Creation-Date: 2026-12-05 10:33+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -127,9 +127,21 @@ msgstr "Einigung"
 msgid "All"
 msgstr "Alle"
 
+#: src/ui/screens/SettingsScreen.cpp
+msgid "All PGN files in the folder \"games\" are deleted. This cannot be undone."
+msgstr ""
+"Alle PGN-Dateien im Ordner „games“ werden gelöscht. Das lässt sich nicht "
+"rückgängig machen."
+
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "All games"
 msgstr "Alle Partien"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "All settings go back to their defaults. Games and analyses stay."
+msgstr ""
+"Alle Einstellungen gehen auf die Vorgaben zurück. Partien und Analysen "
+"bleiben erhalten."
 
 #: src/ui/NotationPanel.cpp
 msgid "Alternative to {}"
@@ -158,6 +170,10 @@ msgstr "Partie wird analysiert ..."
 #: src/ui/screens/SettingsScreen.cpp
 msgid "Appearance"
 msgstr "Darstellung"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Are you sure?"
+msgstr "Wirklich?"
 
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Asking chess.com ..."
@@ -243,7 +259,7 @@ msgstr "Bullet"
 
 #: src/ui/GameDetails.cpp src/ui/NotationPanel.cpp src/ui/PgnMenu.cpp
 #: src/ui/screens/AnalysisScreen.cpp src/ui/screens/GameAnalysisScreen.cpp
-#: src/ui/screens/MyGamesScreen.cpp
+#: src/ui/screens/MyGamesScreen.cpp src/ui/screens/SettingsScreen.cpp
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -254,6 +270,10 @@ msgstr "Matt"
 #: src/ui/GameBoard.cpp
 msgid "Checkmate - {} wins"
 msgstr "Matt - {} gewinnt"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Chess.com data"
+msgstr "Daten von chess.com"
 
 #: src/ui/screens/MyGamesScreen.cpp src/ui/screens/SettingsScreen.cpp
 msgid "Chess.com username"
@@ -307,9 +327,17 @@ msgstr "PGN in die Zwischenablage kopieren"
 msgid "Daily"
 msgstr "Tagesschach"
 
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Data"
+msgstr "Daten"
+
 #: src/ui/GameDetails.cpp src/ui/screens/MyGamesScreen.cpp
 msgid "Date"
 msgstr "Datum"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Delete"
+msgstr "Löschen"
 
 #: src/ui/NotationPanel.cpp
 msgid "Delete from here"
@@ -359,9 +387,29 @@ msgstr "Fehler"
 msgid "Event"
 msgstr "Turnier"
 
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Everything was reset. Files deleted: {}"
+msgstr "Alles wurde zurückgesetzt. Gelöschte Dateien: {}"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Factory reset"
+msgstr "Werkseinstellungen"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Files deleted: {}"
+msgstr "Gelöschte Dateien: {}"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Files that could not be deleted: {}"
+msgstr "Dateien, die nicht gelöscht werden konnten: {}"
+
 #: src/ui/screens/AnalysisScreen.cpp src/ui/screens/GameAnalysisScreen.cpp
 msgid "Flip"
 msgstr "Drehen"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Folder"
+msgstr "Ordner"
 
 #: src/ui/screens/GameAnalysisScreen.cpp
 msgid "Game analysis"
@@ -660,6 +708,18 @@ msgstr "Ersetzen"
 msgid "Replace the game?"
 msgstr "Partie ersetzen?"
 
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Reset everything"
+msgstr "Alles zurücksetzen"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Reset settings"
+msgstr "Einstellungen zurücksetzen"
+
 #: src/core/GameSummary.cpp
 msgid "Resignation"
 msgstr "Aufgabe"
@@ -692,6 +752,10 @@ msgstr "In Datei speichern..."
 msgid "Saved"
 msgstr "Gespeichert"
 
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Saved analyses"
+msgstr "Gespeicherte Analysen"
+
 #: src/ui/GameDetails.cpp
 msgid "Saved as {}"
 msgstr "Gespeichert als {}"
@@ -700,7 +764,7 @@ msgstr "Gespeichert als {}"
 msgid "Saved as {} ({})"
 msgstr "Gespeichert als {} ({})"
 
-#: src/ui/PgnMenu.cpp
+#: src/ui/PgnMenu.cpp src/ui/screens/SettingsScreen.cpp
 msgid "Saved games"
 msgstr "Gespeicherte Partien"
 
@@ -723,6 +787,21 @@ msgstr "Aus FEN aufstellen..."
 #: src/ui/screens/SettingsScreen.cpp
 msgid "Settings"
 msgstr "Einstellungen"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Settings, chess.com data and analyses are deleted. Saved games stay."
+msgstr ""
+"Einstellungen, chess.com-Daten und Analysen werden gelöscht. Gespeicherte "
+"Partien bleiben erhalten."
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid ""
+"Settings, chess.com data and saved analyses are deleted. The saved games "
+"stay. This cannot be undone."
+msgstr ""
+"Einstellungen, chess.com-Daten und gespeicherte Analysen werden gelöscht. "
+"Die gespeicherten Partien bleiben erhalten. Das lässt sich nicht rückgängig "
+"machen."
 
 #: src/ui/EngineSetup.cpp
 msgid "SharpBlunder needs the chess engine Stockfish."
@@ -757,6 +836,10 @@ msgid "Stopped."
 msgstr "Abgebrochen."
 
 #: src/ui/screens/SettingsScreen.cpp
+msgid "Stored data"
+msgstr "Gespeicherte Daten"
+
+#: src/ui/screens/SettingsScreen.cpp
 msgid "Switch the engine on when the program starts"
 msgstr "Engine beim Start des Programms einschalten"
 
@@ -767,6 +850,11 @@ msgstr "Endgrund"
 #: src/ui/screens/SettingsScreen.cpp
 msgid "Test"
 msgstr "Testen"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "The analyses of games. A game is analyzed again when it is opened."
+msgstr ""
+"Die Analysen von Partien. Eine Partie wird beim Öffnen erneut analysiert."
 
 #: src/ui/screens/GameAnalysisScreen.cpp
 msgid "The analysis could not be saved: {}"
@@ -806,6 +894,18 @@ msgstr ""
 "Die Partie auf dem Brett hat Züge. Durch die geöffnete Partie ersetzen?"
 
 #: src/ui/screens/SettingsScreen.cpp
+msgid ""
+"The games that were fetched from chess.com are deleted from this computer. "
+"They are fetched again when you reload the list."
+msgstr ""
+"Die von chess.com geladenen Partien werden von diesem Rechner gelöscht. Sie "
+"werden beim Neuladen der Liste erneut geholt."
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "The games that were fetched from chess.com. They are fetched again."
+msgstr "Die von chess.com geladenen Partien. Sie werden erneut geholt."
+
+#: src/ui/screens/SettingsScreen.cpp
 msgid "The page My Games starts with this name. You can change it there."
 msgstr ""
 "Die Seite „Meine Partien“ beginnt mit diesem Namen. Dort kann er geändert "
@@ -827,9 +927,21 @@ msgstr ""
 "Die Stellung auf dem Brett als FEN. Schreibe oder füge eine andere ein, um "
 "eine Partie daraus zu beginnen:"
 
+#: src/ui/screens/SettingsScreen.cpp
+msgid ""
+"The saved analyses are deleted. A game is analyzed again when it is opened, "
+"which takes a while."
+msgstr ""
+"Die gespeicherten Analysen werden gelöscht. Eine Partie wird beim Öffnen "
+"erneut analysiert, das dauert eine Weile."
+
 #: src/ui/screens/MyGamesScreen.cpp src/ui/screens/SettingsScreen.cpp
 msgid "The settings could not be saved: {}"
 msgstr "Die Einstellungen konnten nicht gespeichert werden: {}"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "The settings were reset."
+msgstr "Die Einstellungen wurden zurückgesetzt."
 
 #: src/ui/TutorPanel.cpp
 msgid "There is no comment yet. The tutor will write here."
@@ -949,6 +1061,12 @@ msgstr "DD.MM.YYYY"
 msgid "YYYY.MM.DD, e.g. 2026.11.24"
 msgstr "TT.MM.JJJJ, z. B. 24.11.2026"
 
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Your PGN files in the folder \"games\". They cannot be restored."
+msgstr ""
+"Die eigenen PGN-Dateien im Ordner „games“. Sie lassen sich nicht "
+"wiederherstellen."
+
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "chess.com does not know a user with this name."
 msgstr "chess.com kennt keinen Benutzer mit diesem Namen."
@@ -1004,6 +1122,14 @@ msgstr "Matt in {1} für {0}"
 #: src/ui/screens/GameAnalysisScreen.cpp
 msgid "{} / {}"
 msgstr "{} / {}"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "{} file, {}"
+msgstr "{} Datei, {}"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "{} files, {}"
+msgstr "{} Dateien, {}"
 
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "{} games"

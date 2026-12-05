@@ -102,6 +102,13 @@ namespace sg::chess::ui
         void OnEnter() override;
 
         /**
+         * @brief Lets go of what the page knows: the games, the state of the fetch, the name and the period from
+         *        the settings (as they are now). It is for the case that the stored games or the settings were
+         *        deleted. A fetch that is running is stopped. The next visit of the page fetches again.
+         */
+        void Forget();
+
+        /**
          * @brief Takes the result of the background work, and opens a game that the user has chosen.
          *
          * @param t_dt Time since the last frame. Not used.

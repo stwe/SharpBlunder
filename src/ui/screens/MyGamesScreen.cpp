@@ -251,6 +251,33 @@ void sg::chess::ui::MyGamesScreen::DrawGui()
 // Helper
 //-------------------------------------------------
 
+void sg::chess::ui::MyGamesScreen::Forget()
+{
+    if (m_syncer.IsRunning())
+    {
+        m_syncer.Cancel();
+    }
+
+    m_games.clear();
+    m_visible.clear();
+    m_visibleOutdated = true;
+    m_analyze.reset();
+    m_hasCover = false;
+    m_firstEnter = true;
+    m_loadedUser.clear();
+    m_message.clear();
+    m_messageIsError = false;
+
+    // The name and the period are the ones of the settings again (they may have been reset).
+    std::ranges::fill(m_username, '\0');
+    std::strncpy(m_username.data(), m_settings.accounts.chesscom.username.c_str(), m_username.size() - 1);
+    m_since = core::period_start(m_settings.accounts.chesscom.period, std::time(nullptr));
+    m_filter.since = m_since;
+    m_filter.timeClass.clear();
+    m_filter.text.clear();
+    std::ranges::fill(m_search, '\0');
+}
+
 void sg::chess::ui::MyGamesScreen::StartSync(const bool t_refreshAll)
 {
     const std::string name{ m_username.data() };

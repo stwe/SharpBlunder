@@ -18,11 +18,14 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
+#include "core/DataFiles.h"
 #include "core/I18n.h"
 #include "core/Settings.h"
 #include "engine/EngineCheck.h"
@@ -50,6 +53,12 @@ namespace sg::chess::ui
          */
         using ApplyFunction = std::function<std::optional<std::string>()>;
 
+        /**
+         * @brief Called after the chess.com data was deleted or the settings were reset, so that the pages that show
+         *        them can let go of what they have.
+         */
+        using ResetFunction = std::function<void()>;
+
         //-------------------------------------------------
         // Ctors. / Dtor.
         //-------------------------------------------------
@@ -60,10 +69,13 @@ namespace sg::chess::ui
          * @param t_settings The settings that the page changes. Not owned: they must outlive this page.
          * @param t_languages The languages that the user can choose from, see core::available_languages().
          * @param t_engineName The name of the engine that is running, to show it next to the path.
+         * @param t_dataDir The data folder of the program, see core::data_dir(). The page shows what is in it and
+         *        deletes on request.
          * @param t_apply Called after every change.
+         * @param t_onReset Called after the chess.com data was deleted or the settings were reset.
          */
         SettingsScreen(core::Settings& t_settings, std::vector<core::Language> t_languages, std::string t_engineName,
-                       ApplyFunction t_apply);
+                       std::filesystem::path t_dataDir, ApplyFunction t_apply, ResetFunction t_onReset);
 
         SettingsScreen(const SettingsScreen& t_other) = delete;
         SettingsScreen(SettingsScreen&& t_other) noexcept = delete;
@@ -94,6 +106,19 @@ namespace sg::chess::ui
         void DrawGui() override;
 
     private:
+        /**
+         * @brief What the user has asked for and has to confirm.
+         */
+        enum class Action : std::uint8_t
+        {
+            NONE, ///< Nothing
+            CLEAR_CACHE, ///< Delete the chess.com data
+            CLEAR_ANALYSES, ///< Delete the saved analyses
+            CLEAR_GAMES, ///< Delete the saved games
+            RESET_SETTINGS, ///< Set the settings back to the defaults
+            RESET_ALL ///< Settings, chess.com data and analyses (not the saved games)
+        };
+
         //-------------------------------------------------
         // Helper
         //-------------------------------------------------
@@ -129,6 +154,33 @@ namespace sg::chess::ui
         void DrawLanguage();
 
         /**
+         * @brief Draws the tab with the stored data: what there is, the buttons that delete it and the resets.
+         */
+        void DrawData();
+
+        /**
+         * @brief Draws the question before something is deleted. It is a popup that is opened by DrawData().
+         */
+        void DrawConfirmation();
+
+        /**
+         * @brief Does what the user has confirmed, and writes the message that the page shows.
+         *
+         * @param t_action What to do.
+         */
+        void Perform(Action t_action);
+
+        /**
+         * @brief Counts the files of every kind again.
+         */
+        void RefreshUsage();
+
+        /**
+         * @brief Puts the settings into the fields of the page (depths, engine path, user name).
+         */
+        void LoadFields();
+
+        /**
          * @brief Draws the choice of the colours of the board: a small board for each theme, the chosen one framed.
          */
         void DrawBoardTheme();
@@ -145,7 +197,9 @@ namespace sg::chess::ui
         core::Settings& m_settings; ///< What the page changes
         std::vector<core::Language> m_languages; ///< The languages that there are, English first
         std::string m_engineName; ///< The name of the engine that is running, e.g. "Stockfish 17"
+        std::filesystem::path m_dataDir; ///< The data folder of the program
         ApplyFunction m_apply; ///< Applies and saves the settings
+        ResetFunction m_onReset; ///< Tells the other pages that the data or the settings were reset
         std::array<char, core::Settings::MAX_USERNAME_LENGTH + 1> m_chesscomUsername{}; ///< The text field
         std::array<char, core::Settings::MAX_ENGINE_PATH_LENGTH + 1> m_enginePath{}; ///< The text field
         engine::EngineCheckTask m_check; ///< The test of the path, while it runs
@@ -154,5 +208,11 @@ namespace sg::chess::ui
         int m_liveDepthText{ 0 }; ///< The number field for the depth of the live analysis
         int m_assessmentDepthText{ 0 }; ///< The number field for the depth of the analysis of a game
         std::string m_error; ///< What went wrong when the settings were saved, or empty
+        std::array<core::DataUsage, core::ALL_DATA_KINDS.size()> m_usage{}; ///< What is stored, by kind
+        bool m_dataTabShown{ false }; ///< The tab "Data" was drawn in the last frame
+        Action m_pending{ Action::NONE }; ///< What waits for the answer of the question
+        bool m_openConfirmation{ false }; ///< The popup with the question has to be opened in this frame
+        std::string m_dataMessage; ///< What the last deleting did, or empty
+        bool m_dataMessageIsError{ false }; ///< Some files could not be deleted
     };
 }

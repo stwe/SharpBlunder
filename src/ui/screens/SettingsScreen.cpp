@@ -18,8 +18,10 @@
 #include <imgui.h>
 #include <algorithm>
 #include <cstring>
+#include <filesystem>
 #include <utility>
 #include "core/ChessComParser.h"
+#include "core/DataFiles.h"
 #include "core/I18n.h"
 #include "ui/Layout.h"
 #include "ui/screens/SettingsScreen.h"
@@ -64,11 +66,49 @@ namespace
         return "";
     }
 
+    // The name of a kind of data in the list.
+    const char* DataName(const sg::chess::core::DataKind t_kind)
+    {
+        switch (t_kind)
+        {
+        case sg::chess::core::DataKind::CHESSCOM_CACHE:
+            return sg::chess::core::tr("Chess.com data");
+        case sg::chess::core::DataKind::ANALYSES:
+            return sg::chess::core::tr("Saved analyses");
+        case sg::chess::core::DataKind::GAMES:
+            return sg::chess::core::tr("Saved games");
+        }
+
+        return "";
+    }
+
+    // What deleting a kind of data means, under its row.
+    const char* DataHint(const sg::chess::core::DataKind t_kind)
+    {
+        switch (t_kind)
+        {
+        case sg::chess::core::DataKind::CHESSCOM_CACHE:
+            return sg::chess::core::tr("The games that were fetched from chess.com. They are fetched again.");
+        case sg::chess::core::DataKind::ANALYSES:
+            return sg::chess::core::tr("The analyses of games. A game is analyzed again when it is opened.");
+        case sg::chess::core::DataKind::GAMES:
+            return sg::chess::core::tr("Your PGN files in the folder \"games\". They cannot be restored.");
+        }
+
+        return "";
+    }
+
     // The path of the engine is longer than a name, and the button to try it stands next to it.
     // The small boards of the choice of the colours: 2 x 2 squares.
     constexpr float SWATCH_SIZE{ 56.0f };
     constexpr float SWATCH_GAP{ 24.0f };
     constexpr float SWATCH_FRAME{ 2.0f };
+
+    // The tab "Data": where the button stands, how wide it is, and how wide the text of the question is.
+    constexpr float DELETE_BUTTON_X{ 250.0f };
+    constexpr float DELETE_BUTTON_WIDTH{ 170.0f };
+    constexpr float RESET_BUTTON_WIDTH{ 240.0f };
+    constexpr float QUESTION_WIDTH{ 440.0f };
 
     constexpr float PATH_FIELD_WIDTH{ 380.0f };
     constexpr float TEST_BUTTON_WIDTH{ 80.0f };
@@ -87,11 +127,14 @@ namespace
 //-------------------------------------------------
 
 sg::chess::ui::SettingsScreen::SettingsScreen(core::Settings& t_settings, std::vector<core::Language> t_languages,
-                                              std::string t_engineName, ApplyFunction t_apply)
+                                              std::string t_engineName, std::filesystem::path t_dataDir,
+                                              ApplyFunction t_apply, ResetFunction t_onReset)
     : m_settings(t_settings)
     , m_languages(std::move(t_languages))
     , m_engineName(std::move(t_engineName))
+    , m_dataDir(std::move(t_dataDir))
     , m_apply(std::move(t_apply))
+    , m_onReset(std::move(t_onReset))
 {
 }
 
@@ -105,6 +148,16 @@ std::string_view sg::chess::ui::SettingsScreen::Title() const noexcept
 }
 
 void sg::chess::ui::SettingsScreen::OnEnter()
+{
+    LoadFields();
+
+    m_dataTabShown = false;
+    m_pending = Action::NONE;
+    m_dataMessage.clear();
+    m_dataMessageIsError = false;
+}
+
+void sg::chess::ui::SettingsScreen::LoadFields()
 {
     m_liveDepthText = m_settings.analysis.maxDepth;
     m_assessmentDepthText = m_settings.analysis.assessmentDepth;
@@ -184,6 +237,25 @@ void sg::chess::ui::SettingsScreen::DrawGui()
                                    "slower and a little more exact."),
                           m_settings.analysis.assessmentDepth, &core::Settings::Analysis::ClampAssessmentDepth,
                           m_assessmentDepthText);
+
+                ImGui::EndTabItem();
+            }
+
+            // The files are counted when the tab is opened, not in every frame.
+            const bool wasShown{ m_dataTabShown };
+            m_dataTabShown = false;
+
+            if (ImGui::BeginTabItem(core::tr_id("Data", "###data").c_str()))
+            {
+                m_dataTabShown = true;
+
+                if (!wasShown)
+                {
+                    RefreshUsage();
+                }
+
+                ImGui::Spacing();
+                DrawData();
 
                 ImGui::EndTabItem();
             }
@@ -383,6 +455,229 @@ void sg::chess::ui::SettingsScreen::DrawLanguage()
 
         ImGui::EndCombo();
     }
+}
+
+void sg::chess::ui::SettingsScreen::RefreshUsage()
+{
+    for (std::size_t i{ 0 }; i < core::ALL_DATA_KINDS.size(); ++i)
+    {
+        m_usage[i] = core::data_usage(m_dataDir, core::ALL_DATA_KINDS[i]);
+    }
+}
+
+void sg::chess::ui::SettingsScreen::DrawData()
+{
+    Label(core::tr("Folder"));
+    ImGui::TextUnformatted(m_dataDir.string().c_str());
+
+    ImGui::Spacing();
+    ImGui::SeparatorText(core::tr("Stored data"));
+
+    // One row for each kind: what is there, and the button. The question is asked when a button is pressed.
+    for (std::size_t i{ 0 }; i < core::ALL_DATA_KINDS.size(); ++i)
+    {
+        const core::DataKind kind{ core::ALL_DATA_KINDS[i] };
+        const core::DataUsage& usage{ m_usage[i] };
+
+        ImGui::PushID(static_cast<int>(i));
+        Label(DataName(kind));
+
+        const std::string size{ core::format_bytes(usage.bytes) };
+        const std::string text{ usage.files == 1 ? core::tr_format("{} file, {}", usage.files, size)
+                                                 : core::tr_format("{} files, {}", usage.files, size) };
+        ImGui::TextUnformatted(text.c_str());
+
+        ImGui::SameLine(LABEL_WIDTH + DELETE_BUTTON_X);
+        ImGui::BeginDisabled(usage.files == 0);
+
+        if (ImGui::Button(core::tr("Delete"), { DELETE_BUTTON_WIDTH, 0.0f }))
+        {
+            m_pending = kind == core::DataKind::CHESSCOM_CACHE ? Action::CLEAR_CACHE
+                        : kind == core::DataKind::ANALYSES     ? Action::CLEAR_ANALYSES
+                                                               : Action::CLEAR_GAMES;
+            m_openConfirmation = true;
+        }
+
+        ImGui::EndDisabled();
+
+        ImGui::SetCursorPosX(LABEL_WIDTH + MARGIN);
+        ImGui::TextDisabled("%s", DataHint(kind));
+        ImGui::PopID();
+    }
+
+    ImGui::Spacing();
+    ImGui::SeparatorText(core::tr("Reset"));
+
+    Label(core::tr("Settings"));
+
+    if (ImGui::Button(core::tr("Reset settings"), { RESET_BUTTON_WIDTH, 0.0f }))
+    {
+        m_pending = Action::RESET_SETTINGS;
+        m_openConfirmation = true;
+    }
+
+    ImGui::SetCursorPosX(LABEL_WIDTH + MARGIN);
+    ImGui::TextDisabled("%s", core::tr("All settings go back to their defaults. Games and analyses stay."));
+
+    Label(core::tr("Factory reset"));
+
+    if (ImGui::Button(core::tr("Reset everything"), { RESET_BUTTON_WIDTH, 0.0f }))
+    {
+        m_pending = Action::RESET_ALL;
+        m_openConfirmation = true;
+    }
+
+    ImGui::SetCursorPosX(LABEL_WIDTH + MARGIN);
+    ImGui::TextDisabled("%s", core::tr("Settings, chess.com data and analyses are deleted. Saved games stay."));
+
+    if (!m_dataMessage.empty())
+    {
+        ImGui::Spacing();
+        ImGui::TextColored(m_dataMessageIsError ? ERROR_COLOR : OK_COLOR, "%s", m_dataMessage.c_str());
+    }
+
+    DrawConfirmation();
+}
+
+void sg::chess::ui::SettingsScreen::DrawConfirmation()
+{
+    // The popup belongs to the same place in the window as the button that opens it.
+    if (m_openConfirmation)
+    {
+        ImGui::OpenPopup("###confirm");
+        m_openConfirmation = false;
+    }
+
+    const ImVec2 center{ ImGui::GetMainViewport()->GetCenter() };
+    ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, { 0.5f, 0.5f });
+
+    if (!ImGui::BeginPopupModal(core::tr_id("Are you sure?", "###confirm").c_str(), nullptr,
+                                ImGuiWindowFlags_AlwaysAutoResize))
+    {
+        return;
+    }
+
+    const char* question{ "" };
+    const char* answer{ core::tr("Delete") };
+
+    switch (m_pending)
+    {
+    case Action::CLEAR_CACHE:
+        question = core::tr("The games that were fetched from chess.com are deleted from this computer. They are "
+                            "fetched again when you reload the list.");
+        break;
+    case Action::CLEAR_ANALYSES:
+        question = core::tr("The saved analyses are deleted. A game is analyzed again when it is opened, which takes "
+                            "a while.");
+        break;
+    case Action::CLEAR_GAMES:
+        question = core::tr("All PGN files in the folder \"games\" are deleted. This cannot be undone.");
+        break;
+    case Action::RESET_SETTINGS:
+        question = core::tr("All settings go back to their defaults. Games and analyses stay.");
+        answer = core::tr("Reset");
+        break;
+    case Action::RESET_ALL:
+        question = core::tr("Settings, chess.com data and saved analyses are deleted. The saved games stay. This "
+                            "cannot be undone.");
+        answer = core::tr("Reset");
+        break;
+    case Action::NONE:
+        break;
+    }
+
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + QUESTION_WIDTH);
+    ImGui::TextUnformatted(question);
+    ImGui::PopTextWrapPos();
+    ImGui::Spacing();
+
+    // The action is done here, after the answer. The page is not changed while rows of it are being drawn.
+    if (ImGui::Button(answer, { DELETE_BUTTON_WIDTH, 0.0f }))
+    {
+        const Action action{ m_pending };
+        m_pending = Action::NONE;
+        ImGui::CloseCurrentPopup();
+        Perform(action);
+    }
+
+    ImGui::SameLine();
+
+    if (ImGui::Button(core::tr("Cancel"), { DELETE_BUTTON_WIDTH, 0.0f }))
+    {
+        m_pending = Action::NONE;
+        ImGui::CloseCurrentPopup();
+    }
+
+    ImGui::EndPopup();
+}
+
+void sg::chess::ui::SettingsScreen::Perform(const Action t_action)
+{
+    core::ClearResult total;
+
+    const auto clear = [&](const core::DataKind t_kind)
+    {
+        const core::ClearResult result{ core::clear_data(m_dataDir, t_kind) };
+        total.removed += result.removed;
+        total.failed += result.failed;
+    };
+
+    switch (t_action)
+    {
+    case Action::CLEAR_CACHE:
+        clear(core::DataKind::CHESSCOM_CACHE);
+        break;
+    case Action::CLEAR_ANALYSES:
+        clear(core::DataKind::ANALYSES);
+        break;
+    case Action::CLEAR_GAMES:
+        clear(core::DataKind::GAMES);
+        break;
+    case Action::RESET_SETTINGS:
+    case Action::RESET_ALL:
+        if (t_action == Action::RESET_ALL)
+        {
+            clear(core::DataKind::CHESSCOM_CACHE);
+            clear(core::DataKind::ANALYSES);
+        }
+
+        // The settings are put back in memory and the file is written anew. Language, depths and the colours of the
+        // board follow at once (Changed() applies them).
+        m_settings = core::Settings{};
+        Changed();
+        LoadFields();
+        break;
+    case Action::NONE:
+        return;
+    }
+
+    // The pages that show the chess.com games or the settings let go of them.
+    if (t_action != Action::CLEAR_ANALYSES && t_action != Action::CLEAR_GAMES && m_onReset)
+    {
+        m_onReset();
+    }
+
+    if (t_action == Action::RESET_SETTINGS)
+    {
+        m_dataMessage = core::tr("The settings were reset.");
+    }
+    else if (t_action == Action::RESET_ALL)
+    {
+        m_dataMessage = core::tr_format("Everything was reset. Files deleted: {}", total.removed);
+    }
+    else
+    {
+        m_dataMessage = core::tr_format("Files deleted: {}", total.removed);
+    }
+
+    m_dataMessageIsError = total.failed > 0;
+
+    if (total.failed > 0)
+    {
+        m_dataMessage += " " + core::tr_format("Files that could not be deleted: {}", total.failed);
+    }
+
+    RefreshUsage();
 }
 
 void sg::chess::ui::SettingsScreen::DrawBoardTheme()

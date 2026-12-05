@@ -119,19 +119,22 @@ sg::chess::ui::App::App(const std::string& t_stockfish)
     m_gameAnalysisScreen = gameAnalysisScreen;
     m_screens.Add(ScreenId::GAME_ANALYSIS, std::move(gameAnalysis));
 
-    m_screens.Add(ScreenId::GAMES, std::make_unique<MyGamesScreen>(
+    auto myGames{ std::make_unique<MyGamesScreen>(
         m_settings, m_syncer,
         [this, gameAnalysisScreen](const core::GameSummary& t_game)
         {
             gameAnalysisScreen->Open(t_game);
             m_screens.SwitchTo(ScreenId::GAME_ANALYSIS);
         },
-        [this]() { return ApplySettings(); }));
+        [this]() { return ApplySettings(); }) };
+    MyGamesScreen* myGamesScreen{ myGames.get() };
+    m_screens.Add(ScreenId::GAMES, std::move(myGames));
     m_screens.Add(ScreenId::TRAINING, std::make_unique<PlaceholderScreen>(
         core::tr_noop("Training"), core::tr_noop("Learn and repeat your opening repertoire.")));
     m_screens.Add(ScreenId::SETTINGS, std::make_unique<SettingsScreen>(
         m_settings, core::available_languages(std::filesystem::path{ ASSET_DIR } / TRANSLATIONS_DIR),
-        m_engine.Name(), [this]() { return ApplySettings(); }));
+        m_engine.Name(), core::data_dir(), [this]() { return ApplySettings(); },
+        [myGamesScreen]() { myGamesScreen->Forget(); }));
 
     ApplyBoardTheme();
 

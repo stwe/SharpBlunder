@@ -52,6 +52,7 @@ add_executable(SharpBlunder
         src/core/Assessment.cpp
         src/core/BoardTheme.cpp
         src/core/ChessComParser.cpp
+        src/core/DataFiles.cpp
         src/core/DrawRules.cpp
         src/core/GameAnalysis.cpp
         src/core/GameList.cpp
@@ -351,6 +352,17 @@ target_include_directories(BoardThemeTests PRIVATE src tests)
 target_compile_options(BoardThemeTests PRIVATE -Wall -Wextra -Wpedantic)
 
 add_test(NAME BoardThemeTests COMMAND BoardThemeTests)
+
+add_executable(DataFilesTests
+        tests/DataFilesTests.cpp
+
+        src/core/DataFiles.cpp
+)
+
+target_include_directories(DataFilesTests PRIVATE src tests)
+target_compile_options(DataFilesTests PRIVATE -Wall -Wextra -Wpedantic)
+
+add_test(NAME DataFilesTests COMMAND DataFilesTests)
 
 add_executable(PeriodTests
         tests/PeriodTests.cpp

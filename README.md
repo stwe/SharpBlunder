@@ -50,6 +50,12 @@ Working today:
   as `settings.json.bak` and the defaults are used
 - The colours of the board are chosen on the settings page: brown (the default), green, blue, gray or purple. A small
   board shows each choice, and the board changes at once (`appearance.boardTheme` in `settings.json`)
+- The tab "Data" of the settings page shows what the program has stored in `~/SharpBlunder` (the answers of chess.com,
+  the saved analyses and the saved games) with the number of files and their size. Each kind can be deleted after a
+  question. The saved games (`games/*.pgn`) are your own files and cannot be restored, so they are asked about
+  alone. "Reset settings" sets the settings back to the defaults. "Factory reset" does that and also deletes the
+  chess.com data and the analyses, but never the saved games. Only files that the program makes itself are
+  deleted: other files in these folders stay, and links are not followed
 - English and German. The language is chosen on the settings page (`auto` follows the system). The chess notation is not translated: moves stay `Nc6` and PGN files always use English tags and values,
   so they work everywhere. Terms such as Remis, Matt and Patt are used in German
 - The page My Games (Meine Partien) fetches your games from chess.com with its public API and lists them: result,
