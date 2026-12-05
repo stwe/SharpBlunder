@@ -68,6 +68,7 @@ add_executable(SharpBlunder
         src/main.cpp
 
         src/core/AnalysisJob.cpp
+        src/core/Assert.cpp
         src/core/Assessment.cpp
         src/core/BoardTheme.cpp
         src/core/ChessComParser.cpp
@@ -384,6 +385,19 @@ target_include_directories(DataFilesTests PRIVATE src tests)
 target_compile_options(DataFilesTests PRIVATE -Wall -Wextra -Wpedantic)
 
 add_test(NAME DataFilesTests COMMAND DataFilesTests)
+
+add_executable(AssertTests
+        tests/AssertTests.cpp
+
+        src/core/Assert.cpp
+        src/core/Log.cpp
+)
+
+target_include_directories(AssertTests PRIVATE src tests)
+target_compile_options(AssertTests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(AssertTests PRIVATE spdlog::spdlog Threads::Threads)
+
+add_test(NAME AssertTests COMMAND AssertTests)
 
 add_executable(LogTests
         tests/LogTests.cpp
