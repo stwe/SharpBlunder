@@ -20,6 +20,7 @@
 #include <string>
 #include <utility>
 #include "core/I18n.h"
+#include "core/Log.h"
 #include "core/Pgn.h"
 #include "core/San.h"
 #include "core/TutorText.h"
@@ -134,11 +135,15 @@ void sg::chess::ui::GameAnalysisScreen::Open(core::GameSummary t_game)
     }
     catch (const std::exception& t_error)
     {
+        core::Log::Warn("Game page: the game {}/{} cannot be read: {}", m_summary.source, m_summary.id,
+                        t_error.what());
         m_error = t_error.what();
         m_phase = Phase::FAILED;
 
         return;
     }
+
+    core::Log::Info("Game page: opened the game {}/{}", m_summary.source, m_summary.id);
 
     m_board.Game().GoToStart();
     m_board.PositionChanged();

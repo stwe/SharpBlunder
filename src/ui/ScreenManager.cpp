@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <stdexcept>
+#include "core/Log.h"
 #include "ui/ScreenManager.h"
 
 //-------------------------------------------------
@@ -53,6 +54,7 @@ void sg::chess::ui::ScreenManager::SwitchTo(const ScreenId t_id)
     }
 
     m_current = index;
+    core::Log::Debug("Page: {}", m_entries[index].screen->Title());
     m_entries[index].screen->OnEnter();
 }
 

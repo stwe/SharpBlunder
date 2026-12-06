@@ -16,6 +16,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #include <utility>
+#include "core/Log.h"
 #include "net/GamesSyncer.h"
 
 //-------------------------------------------------
@@ -45,6 +46,8 @@ bool sg::chess::net::GamesSyncer::Start(const std::string& t_user, const std::in
 {
     if (m_running)
     {
+        core::Log::Debug("chess.com: a fetch is already running, the new request for '{}' is refused", t_user);
+
         return false;
     }
 
@@ -88,6 +91,11 @@ bool sg::chess::net::GamesSyncer::Start(const std::string& t_user, const std::in
 
 void sg::chess::net::GamesSyncer::Cancel()
 {
+    if (m_running)
+    {
+        core::Log::Debug("chess.com: cancel requested");
+    }
+
     m_cancel = true;
 }
 

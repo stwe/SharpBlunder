@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <stdexcept>
 #include <utility>
+#include "core/Log.h"
 #include "engine/Analyzer.h"
 
 //-------------------------------------------------
@@ -166,6 +167,7 @@ void sg::chess::engine::Analyzer::Send(const std::string_view t_command)
     }
     catch (const std::runtime_error&)
     {
+        core::Log::Warn("Analyzer: cannot write to the engine '{}', the live analysis stops", m_engine.Name());
         m_failed = true;
     }
 }
@@ -188,6 +190,7 @@ void sg::chess::engine::Analyzer::ReadLoop()
         }
     }
 
+    core::Log::Debug("Analyzer: the output of the engine '{}' has ended", m_engine.Name());
     m_failed = true;
 }
 

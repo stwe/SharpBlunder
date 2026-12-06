@@ -64,11 +64,21 @@ find_package(Threads REQUIRED)
 # sources it needs itself. Without a build type, or in Release, it is not set.
 add_compile_definitions($<$<CONFIG:Debug>:SB_DEBUG_BUILD>)
 
+# The log and the assertions. Everything that logs or asserts links this, the tests included. spdlog is used inside
+# of it only.
+add_library(SharpBlunderLog STATIC
+        src/core/Assert.cpp
+        src/core/Log.cpp
+)
+
+target_include_directories(SharpBlunderLog PUBLIC src)
+target_compile_options(SharpBlunderLog PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(SharpBlunderLog PUBLIC spdlog::spdlog Threads::Threads)
+
 add_executable(SharpBlunder
         src/main.cpp
 
         src/core/AnalysisJob.cpp
-        src/core/Assert.cpp
         src/core/Assessment.cpp
         src/core/BoardTheme.cpp
         src/core/ChessComParser.cpp
@@ -79,7 +89,6 @@ add_executable(SharpBlunder
         src/core/GameState.cpp
         src/core/GameSummary.cpp
         src/core/I18n.cpp
-        src/core/Log.cpp
         src/core/Material.cpp
         src/core/Move.cpp
         src/core/MoveQuality.cpp
@@ -153,7 +162,7 @@ target_link_libraries(SharpBlunder PRIVATE
         ImGui-SFML::ImGui-SFML
         nlohmann_json::nlohmann_json
         CURL::libcurl
-        spdlog::spdlog
+        SharpBlunderLog
 )
 
 # Tests: they need neither a window nor Stockfish. Run them with "ctest" in the build directory.
@@ -174,6 +183,7 @@ add_executable(SharpBlunderTests
 
 target_include_directories(SharpBlunderTests PRIVATE src tests)
 target_compile_options(SharpBlunderTests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(SharpBlunderTests PRIVATE SharpBlunderLog)
 
 add_test(NAME UciInfoTests COMMAND SharpBlunderTests)
 
@@ -190,6 +200,7 @@ add_executable(OpeningBookTests
 target_include_directories(OpeningBookTests PRIVATE src tests)
 target_compile_definitions(OpeningBookTests PRIVATE SHARPBLUNDER_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets")
 target_compile_options(OpeningBookTests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(OpeningBookTests PRIVATE SharpBlunderLog)
 
 add_test(NAME OpeningBookTests COMMAND OpeningBookTests)
 
@@ -206,6 +217,7 @@ add_executable(GameStateTests
 
 target_include_directories(GameStateTests PRIVATE src tests)
 target_compile_options(GameStateTests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(GameStateTests PRIVATE SharpBlunderLog)
 
 add_test(NAME GameStateTests COMMAND GameStateTests)
 
@@ -221,6 +233,7 @@ add_executable(SanTests
 
 target_include_directories(SanTests PRIVATE src tests)
 target_compile_options(SanTests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(SanTests PRIVATE SharpBlunderLog)
 
 add_test(NAME SanTests COMMAND SanTests)
 
@@ -240,6 +253,7 @@ add_executable(PgnTests
 
 target_include_directories(PgnTests PRIVATE src tests)
 target_compile_options(PgnTests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(PgnTests PRIVATE SharpBlunderLog)
 
 add_test(NAME PgnTests COMMAND PgnTests)
 
@@ -255,6 +269,7 @@ add_executable(PositionCheckTests
 
 target_include_directories(PositionCheckTests PRIVATE src tests)
 target_compile_options(PositionCheckTests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(PositionCheckTests PRIVATE SharpBlunderLog)
 
 add_test(NAME PositionCheckTests COMMAND PositionCheckTests)
 
@@ -272,6 +287,7 @@ add_executable(MaterialTests
 
 target_include_directories(MaterialTests PRIVATE src tests)
 target_compile_options(MaterialTests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(MaterialTests PRIVATE SharpBlunderLog)
 
 add_test(NAME MaterialTests COMMAND MaterialTests)
 
@@ -304,6 +320,7 @@ add_executable(PgnTagsTests
 
 target_include_directories(PgnTagsTests PRIVATE src tests)
 target_compile_options(PgnTagsTests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(PgnTagsTests PRIVATE SharpBlunderLog)
 
 add_test(NAME PgnTagsTests COMMAND PgnTagsTests)
 
@@ -322,6 +339,7 @@ add_executable(DrawRulesTests
 
 target_include_directories(DrawRulesTests PRIVATE src tests)
 target_compile_options(DrawRulesTests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(DrawRulesTests PRIVATE SharpBlunderLog)
 
 add_test(NAME DrawRulesTests COMMAND DrawRulesTests)
 
@@ -333,6 +351,7 @@ add_executable(DataDirTests
 
 target_include_directories(DataDirTests PRIVATE src tests)
 target_compile_options(DataDirTests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(DataDirTests PRIVATE SharpBlunderLog)
 
 add_test(NAME DataDirTests COMMAND DataDirTests)
 
@@ -347,7 +366,7 @@ add_executable(SettingsTests
 
 target_include_directories(SettingsTests PRIVATE src tests)
 target_compile_options(SettingsTests PRIVATE -Wall -Wextra -Wpedantic)
-target_link_libraries(SettingsTests PRIVATE nlohmann_json::nlohmann_json)
+target_link_libraries(SettingsTests PRIVATE nlohmann_json::nlohmann_json SharpBlunderLog)
 
 add_test(NAME SettingsTests COMMAND SettingsTests)
 
@@ -360,7 +379,7 @@ add_executable(EngineTests
 
 target_include_directories(EngineTests PRIVATE src tests)
 target_compile_options(EngineTests PRIVATE -Wall -Wextra -Wpedantic)
-target_link_libraries(EngineTests PRIVATE Threads::Threads)
+target_link_libraries(EngineTests PRIVATE Threads::Threads SharpBlunderLog)
 
 add_test(NAME EngineTests COMMAND EngineTests)
 
@@ -388,26 +407,21 @@ add_test(NAME DataFilesTests COMMAND DataFilesTests)
 
 add_executable(AssertTests
         tests/AssertTests.cpp
-
-        src/core/Assert.cpp
-        src/core/Log.cpp
 )
 
 target_include_directories(AssertTests PRIVATE src tests)
 target_compile_options(AssertTests PRIVATE -Wall -Wextra -Wpedantic)
-target_link_libraries(AssertTests PRIVATE spdlog::spdlog Threads::Threads)
+target_link_libraries(AssertTests PRIVATE SharpBlunderLog)
 
 add_test(NAME AssertTests COMMAND AssertTests)
 
 add_executable(LogTests
         tests/LogTests.cpp
-
-        src/core/Log.cpp
 )
 
 target_include_directories(LogTests PRIVATE src tests)
 target_compile_options(LogTests PRIVATE -Wall -Wextra -Wpedantic)
-target_link_libraries(LogTests PRIVATE spdlog::spdlog Threads::Threads)
+target_link_libraries(LogTests PRIVATE SharpBlunderLog)
 
 add_test(NAME LogTests COMMAND LogTests)
 
@@ -482,7 +496,7 @@ target_compile_definitions(ChessComClientTests PRIVATE
         SHARPBLUNDER_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/data"
 )
 target_compile_options(ChessComClientTests PRIVATE -Wall -Wextra -Wpedantic)
-target_link_libraries(ChessComClientTests PRIVATE nlohmann_json::nlohmann_json)
+target_link_libraries(ChessComClientTests PRIVATE nlohmann_json::nlohmann_json SharpBlunderLog)
 
 add_test(NAME ChessComClientTests COMMAND ChessComClientTests)
 
@@ -513,7 +527,7 @@ add_executable(GamesSyncerTests
 
 target_include_directories(GamesSyncerTests PRIVATE src tests)
 target_compile_options(GamesSyncerTests PRIVATE -Wall -Wextra -Wpedantic)
-target_link_libraries(GamesSyncerTests PRIVATE nlohmann_json::nlohmann_json Threads::Threads)
+target_link_libraries(GamesSyncerTests PRIVATE nlohmann_json::nlohmann_json Threads::Threads SharpBlunderLog)
 
 add_test(NAME GamesSyncerTests COMMAND GamesSyncerTests)
 
@@ -543,7 +557,7 @@ add_executable(GameAnalysisTests
 
 target_include_directories(GameAnalysisTests PRIVATE src tests)
 target_compile_options(GameAnalysisTests PRIVATE -Wall -Wextra -Wpedantic)
-target_link_libraries(GameAnalysisTests PRIVATE nlohmann_json::nlohmann_json)
+target_link_libraries(GameAnalysisTests PRIVATE nlohmann_json::nlohmann_json SharpBlunderLog)
 
 add_test(NAME GameAnalysisTests COMMAND GameAnalysisTests)
 
@@ -568,7 +582,7 @@ add_executable(AnalysisJobTests
 
 target_include_directories(AnalysisJobTests PRIVATE src tests)
 target_compile_options(AnalysisJobTests PRIVATE -Wall -Wextra -Wpedantic)
-target_link_libraries(AnalysisJobTests PRIVATE nlohmann_json::nlohmann_json)
+target_link_libraries(AnalysisJobTests PRIVATE nlohmann_json::nlohmann_json SharpBlunderLog)
 
 add_test(NAME AnalysisJobTests COMMAND AnalysisJobTests)
 
@@ -595,7 +609,7 @@ add_executable(AnalysisWorkerTests
 
 target_include_directories(AnalysisWorkerTests PRIVATE src tests)
 target_compile_options(AnalysisWorkerTests PRIVATE -Wall -Wextra -Wpedantic)
-target_link_libraries(AnalysisWorkerTests PRIVATE nlohmann_json::nlohmann_json Threads::Threads)
+target_link_libraries(AnalysisWorkerTests PRIVATE nlohmann_json::nlohmann_json Threads::Threads SharpBlunderLog)
 
 add_test(NAME AnalysisWorkerTests COMMAND AnalysisWorkerTests)
 
@@ -627,7 +641,7 @@ add_executable(StockfishEvaluatorTests
 
 target_include_directories(StockfishEvaluatorTests PRIVATE src tests)
 target_compile_options(StockfishEvaluatorTests PRIVATE -Wall -Wextra -Wpedantic)
-target_link_libraries(StockfishEvaluatorTests PRIVATE nlohmann_json::nlohmann_json Threads::Threads)
+target_link_libraries(StockfishEvaluatorTests PRIVATE nlohmann_json::nlohmann_json Threads::Threads SharpBlunderLog)
 
 add_test(NAME StockfishEvaluatorTests COMMAND StockfishEvaluatorTests)
 set_tests_properties(StockfishEvaluatorTests PROPERTIES SKIP_RETURN_CODE 77)
@@ -649,6 +663,6 @@ add_executable(TutorTextTests
 
 target_include_directories(TutorTextTests PRIVATE src tests)
 target_compile_options(TutorTextTests PRIVATE -Wall -Wextra -Wpedantic)
-target_link_libraries(TutorTextTests PRIVATE nlohmann_json::nlohmann_json)
+target_link_libraries(TutorTextTests PRIVATE nlohmann_json::nlohmann_json SharpBlunderLog)
 
 add_test(NAME TutorTextTests COMMAND TutorTextTests)

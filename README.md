@@ -91,7 +91,7 @@ Planned, not implemented yet:
 - OpenGL
 - libcurl with TLS support (for the connection to chess.com)
 - Stockfish
-- An internet connection for the first CMake run, which downloads Dear ImGui 1.91.8, ImGui-SFML 3.0 and nlohmann/json 3.11.3
+- An internet connection for the first CMake run, which downloads Dear ImGui 1.91.8, ImGui-SFML 3.0, nlohmann/json 3.11.3 and spdlog 1.15.3
 
 ## Building
 
@@ -128,6 +128,9 @@ cd SharpBlunder
 cmake -B build -DCMAKE_BUILD_TYPE=Release          # on Ubuntu add: -DCMAKE_CXX_COMPILER=g++-14
 cmake --build build -j
 ```
+
+For development, build with `-DCMAKE_BUILD_TYPE=Debug` instead. That sets `SB_DEBUG_BUILD`, which switches on the assertions
+and makes the log more talkative (see "Log file and debug build"). Without a build type, or with `Release`, it is not set.
 
 ## Running
 
@@ -167,6 +170,7 @@ assets/        piece images (pieces/cburnett), GUI font (fonts), opening names (
                each with its license
 src/core/      chess model without any graphics: Position, Move, Piece, SAN notation, GameState, RulesProvider,
                Score, OpeningBook, DrawRules, TimeControl, PgnTags, Settings, I18n, GameSummary, ChessComParser, GameList,
+               Log and Assert (the log file, and the checks of a debug build), DataFiles (the stored data and its removal),
                and for the analysis of a game: Assessment (judges the moves), GameAnalysis (the saved file),
                AnalysisJob (the main line of a game and the run over it), PositionEvaluator (interface), TutorText
 src/engine/    Stockfish as a child process (Engine), the rules from Stockfish (StockfishRules), the live
@@ -233,6 +237,41 @@ How the moves of a game are judged:
   evaluations. It is checked when it is read, and it is used again only if it is for the same game and at least as
   deep as the setting. You can delete the folder at any time.
 
+## Log file and debug build
+
+The program writes a log, so that a developer can see what it does with the outside world and why something failed.
+
+- **Where:** `~/SharpBlunder/logs/sharpblunder.log`. At 1 MB the file is renamed and a new one is begun, and the two
+  newest older files are kept. If the program is started from a terminal, the same lines also appear there, in colours.
+  If the file cannot be made (a folder that may not be written to), the program starts anyway and says so on the console.
+- **Level:** `info` in a normal build and `debug` in a debug build. The environment variable `SHARPBLUNDER_LOG` changes it
+  without another build: `trace`, `debug`, `info`, `warn`, `error`, `critical` or `off`, for example
+  `SHARPBLUNDER_LOG=debug ./SharpBlunder`. `trace` adds every line that goes to and comes from Stockfish.
+- **What is in it:**
+  - chess.com: every fetch with its result (number of games, months downloaded or taken from the cache, time), every
+    request with the HTTP status, the size and the time, "too many requests" with the waiting time, failed requests,
+    addresses in the list of archives that are ignored, and cache files that are broken.
+  - Files and folders: the data folder, the settings (read, saved, broken file kept as `.bak`), saved analyses, and
+    what the page "Data" deletes. Every failure to write or to make a folder.
+  - The engine: where Stockfish is looked for, that it started, a path that does not work, an engine that ends, and the
+    start, the end and the failure of the analysis of a game.
+  - The program itself: start and end, the language, and a change of page (level `debug`).
+- **What is not in it:** moves and positions of games, the content of PGN files and the answers of servers. A line is
+  always one line: control characters in a text (a line break in a user name, say) are replaced, and a very long text is
+  shortened.
+- **Privacy:** the file can contain the user name of chess.com and paths in your home folder. Look at it before you send
+  it to somebody.
+
+In the code, `core::Log` (`Log::Info("Fetched {} games", n)`) writes the lines. The format is the one of `std::format`,
+and a message below the level is not even formatted. The library behind it (spdlog) is used in `Log.cpp` only. The
+tests do not start the log, so they write no files.
+
+`SB_ASSERT(condition, "text")` checks what must be true in a correct program (an index inside the board, a node that
+belongs to the game). It exists in a debug build only: there a false condition is written to the log (level
+`critical`) and to the console, and the program ends with `abort()`, so a debugger stops at the place. In every other
+build the macro is empty and the condition is not evaluated, so it must have no side effect. Things that can happen in
+a working program (no network, a missing file, a name that a user typed) are no assertions: they are handled and logged.
+
 ## Translations
 
 Every text that the user sees is written in English in the source code, as `tr("Save")`. The translations are
@@ -273,5 +312,6 @@ It uses these third-party works, which keep their own licenses:
 | [Dear ImGui](https://github.com/ocornut/imgui)             | MIT                | downloaded by CMake                 |
 | [ImGui-SFML](https://github.com/SFML/imgui-sfml)           | MIT                | downloaded by CMake                 |
 | [nlohmann/json](https://github.com/nlohmann/json)          | MIT                | downloaded by CMake                 |
+| [spdlog](https://github.com/gabime/spdlog)                 | MIT                | downloaded by CMake                 |
 | [libcurl](https://curl.se/libcurl/)                        | curl (MIT-like)    | linked, installed on your system    |
 | [Stockfish](https://stockfishchess.org/)                   | GPL 3              | separate program, not included      |

@@ -20,6 +20,7 @@
 #include <memory>
 #include <string_view>
 #include "core/I18n.h"
+#include "core/Log.h"
 #include "core/Settings.h"
 #include "core/Util.h"
 #include "engine/StockfishEvaluator.h"
@@ -72,6 +73,13 @@ namespace
         {
             std::cerr << "Warning: " << loaded.problem << '\n';
         }
+
+        sg::chess::core::Log::Debug("Settings: language '{}', analysis depths {} and {}, board colours '{}', chess.com "
+                                    "period '{}'",
+                                    loaded.settings.language, loaded.settings.analysis.maxDepth,
+                                    loaded.settings.analysis.assessmentDepth,
+                                    sg::chess::core::board_theme_code(loaded.settings.appearance.boardTheme),
+                                    sg::chess::core::period_code(loaded.settings.accounts.chesscom.period));
 
         return std::move(loaded.settings);
     }
@@ -139,6 +147,8 @@ sg::chess::ui::App::App(const std::string& t_stockfish)
     ApplyBoardTheme();
 
     m_screens.SwitchTo(ScreenId::ANALYSIS);
+
+    core::Log::Info("App: ready (engine '{}', assets in {})", m_engine.Name(), ASSET_DIR);
 }
 
 //-------------------------------------------------
@@ -152,6 +162,11 @@ void sg::chess::ui::App::ApplyLanguage()
     if (const auto problem{ core::apply_language(m_settings.language, directory) })
     {
         std::cerr << "Warning: " << *problem << '\n';
+        core::Log::Warn("Language: {}", *problem);
+    }
+    else
+    {
+        core::Log::Info("Language: '{}' (setting '{}')", core::current_language(), m_settings.language);
     }
 }
 

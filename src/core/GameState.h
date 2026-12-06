@@ -21,6 +21,7 @@
 #include <optional>
 #include <string>
 #include <vector>
+#include "core/Assert.h"
 #include "core/Move.h"
 #include "core/Position.h"
 #include "core/PositionInfo.h"
@@ -141,7 +142,12 @@ namespace sg::chess::core
          *
          * @return The node.
          */
-        [[nodiscard]] const Node& At(const NodeId t_id) const noexcept { return m_nodes[t_id]; }
+        [[nodiscard]] const Node& At(const NodeId t_id) const noexcept
+        {
+            SB_ASSERT(t_id < m_nodes.size(), "the node id belongs to this game");
+
+            return m_nodes[t_id];
+        }
 
         /**
          * @brief Returns the number of nodes: the start position and all moves of the main line and the variations.

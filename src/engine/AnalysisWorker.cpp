@@ -15,7 +15,9 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+#include <chrono>
 #include <exception>
+#include "core/Log.h"
 #include "engine/AnalysisWorker.h"
 
 //-------------------------------------------------
@@ -63,9 +65,12 @@ bool sg::chess::engine::AnalysisWorker::Start(core::AnalysisJob t_job, const int
     m_cancel = false;
     m_running = true;
 
+    core::Log::Info("Analysis: started ({} positions, depth {})", t_job.steps.size(), t_depth);
+
     m_thread = std::thread{
         [this, job = std::move(t_job), t_depth]()
         {
+            const auto start{ std::chrono::steady_clock::now() };
             core::AnalysisOutcome outcome;
 
             try
@@ -98,6 +103,24 @@ bool sg::chess::engine::AnalysisWorker::Start(core::AnalysisJob t_job, const int
             {
                 outcome.analysis.reset();
                 outcome.error = "The analysis failed";
+            }
+
+            const auto milliseconds{ std::chrono::duration_cast<std::chrono::milliseconds>(
+                                         std::chrono::steady_clock::now() - start)
+                                         .count() };
+
+            if (!outcome.error.empty())
+            {
+                core::Log::Error("Analysis: failed after {} ms: {}", milliseconds, outcome.error);
+            }
+            else if (outcome.cancelled)
+            {
+                core::Log::Info("Analysis: cancelled after {} ms", milliseconds);
+            }
+            else
+            {
+                core::Log::Info("Analysis: finished in {} ms ({} positions, depth {})", milliseconds,
+                                outcome.analysis ? outcome.analysis->positions.size() : 0, t_depth);
             }
 
             {

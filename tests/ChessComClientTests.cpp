@@ -26,6 +26,7 @@
 #include <vector>
 #include "Check.h"
 #include "FakeHttpClient.h"
+#include "core/Log.h"
 #include "net/ChessComClient.h"
 
 namespace
@@ -457,6 +458,219 @@ namespace
         CHECK(second.http.Count(OCTOBER_URL) == 0);
     }
 
+    // The lines of the log that a function writes, at the level DEBUG. The log lives in a file of its own.
+    template <typename Function>
+    std::vector<std::string> LoggedBy(const std::string& t_name, const Function& t_function)
+    {
+        const fs::path file{ fs::temp_directory_path() / ("sharpblunder-test-chesscom-" + t_name + ".log") };
+        fs::remove(file);
+
+        sg::chess::core::Log::Options options;
+        options.file = file;
+        options.level = sg::chess::core::Log::Level::DEBUG;
+        CHECK(!sg::chess::core::Log::Init(options).has_value());
+
+        t_function();
+
+        sg::chess::core::Log::Shutdown();
+
+        std::vector<std::string> lines;
+        std::ifstream in{ file };
+
+        for (std::string line; std::getline(in, line);)
+        {
+            lines.push_back(line);
+        }
+
+        fs::remove(file);
+
+        return lines;
+    }
+
+    // True if a line with this level and this text is there. The level stands in brackets after the time.
+    bool Logged(const std::vector<std::string>& t_lines, const std::string& t_level, const std::string& t_text)
+    {
+        for (const std::string& line : t_lines)
+        {
+            if (line.contains("] [" + t_level + "] ") && line.contains(t_text))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    void TestLogNormal()
+    {
+        // A good fetch: the start, every request with its status, the cache, and the result in one line.
+        const auto lines{ LoggedBy("normal",
+                                   []()
+                                   {
+                                       Setup setup{ "lognormal" };
+                                       setup.AddNormal();
+                                       CHECK(setup.Fetch().games.size() == 8);
+                                   }) };
+
+        CHECK(Logged(lines, "info", "chess.com: fetching the games of 'SteffenGo' (all months)"));
+        CHECK(Logged(lines, "debug", "chess.com: GET " + ARCHIVES_URL + " -> HTTP 200, "));
+        CHECK(Logged(lines, "debug", "chess.com: GET " + NOVEMBER_URL + " -> HTTP 200, "));
+        CHECK(Logged(lines, "debug", "chess.com: GET " + OCTOBER_URL + " -> HTTP 200, "));
+        CHECK(Logged(lines, "debug", "Cache: wrote "));
+        CHECK(Logged(lines, "info", "chess.com: 8 games of 'SteffenGo' in "));
+        CHECK(Logged(lines, "info", "(2 months downloaded, 0 from the cache, 0 games of other variants and 0 unread"));
+
+        // Nothing is a warning or an error.
+        CHECK(!Logged(lines, "warning", ""));
+        CHECK(!Logged(lines, "error", ""));
+
+        // The same with a start time: the text says since when.
+        const auto since{ LoggedBy("since",
+                                   []()
+                                   {
+                                       Setup setup{ "logsince" };
+                                       setup.AddNormal();
+                                       CHECK(setup.Fetch("SteffenGo", 1794744000, nullptr, true).error
+                                             == net::FetchError::NONE);
+                                   }) };
+        CHECK(Logged(since, "info", "(since 2026-11-15, asking for every month again)"));
+    }
+
+    void TestLogCacheHit()
+    {
+        const auto lines{ LoggedBy("cache",
+                                   []()
+                                   {
+                                       Setup setup{ "logcache" };
+                                       setup.AddNormal();
+                                       CHECK(setup.Fetch().games.size() == 8);
+
+                                       // The second time the server is asked if anything has changed: 304.
+                                       setup.http.AddStatus(ARCHIVES_URL, 304);
+                                       setup.http.AddStatus(NOVEMBER_URL, 304);
+                                       setup.http.AddStatus(OCTOBER_URL, 304);
+                                       CHECK(setup.Fetch().games.size() == 8);
+                                   }) };
+
+        CHECK(Logged(lines, "debug", " (asking if it has changed) -> HTTP 304, 0 bytes"));
+        CHECK(Logged(lines, "info", "(0 months downloaded, 2 from the cache"));
+    }
+
+    void TestLogRateLimit()
+    {
+        const auto lines{ LoggedBy("rate",
+                                   []()
+                                   {
+                                       Setup setup{ "lograte" };
+                                       net::HttpResponse busy;
+                                       busy.status = 429;
+                                       busy.headers["retry-after"] = "7";
+                                       setup.http.Add(ARCHIVES_URL, busy);
+                                       setup.http.AddOk(ARCHIVES_URL, Archives(), "\"a1\"");
+                                       setup.http.AddOk(NOVEMBER_URL, November());
+                                       setup.http.AddOk(OCTOBER_URL, "{\"games\":[]}");
+                                       CHECK(setup.Fetch().error == net::FetchError::NONE);
+                                   }) };
+
+        CHECK(Logged(lines, "debug", " -> HTTP 429, "));
+        CHECK(Logged(lines, "warning", "HTTP 429 (too many requests), waiting 7 s, then try 2 of 3"));
+        CHECK(!Logged(lines, "error", ""));
+
+        // It stays: after the last try the program gives up, and says so as an error, twice (the request, the fetch).
+        const auto stays{ LoggedBy("ratestays",
+                                   []()
+                                   {
+                                       Setup setup{ "logratestays" };
+                                       setup.http.AddStatus(ARCHIVES_URL, 429);
+                                       CHECK(setup.Fetch().error == net::FetchError::RATE_LIMITED);
+                                   }) };
+
+        CHECK(Logged(stays, "warning", "waiting 5 s, then try 2 of 3"));
+        CHECK(Logged(stays, "warning", "waiting 5 s, then try 3 of 3"));
+        CHECK(Logged(stays, "error", "-> HTTP 429 again, giving up after 3 tries"));
+        CHECK(Logged(stays, "error", "fetching the games of 'SteffenGo' failed after "));
+    }
+
+    void TestLogErrors()
+    {
+        // No network, with games in the cache: the failed request is a warning, the result an error with the count.
+        const auto offline{ LoggedBy("offline",
+                                     []()
+                                     {
+                                         Setup setup{ "logoffline" };
+                                         setup.AddNormal();
+                                         CHECK(setup.Fetch().games.size() == 8);
+                                         setup.http.AddNetworkError(ARCHIVES_URL, "could not resolve host");
+                                         CHECK(setup.Fetch().error == net::FetchError::NETWORK);
+                                     }) };
+
+        CHECK(Logged(offline, "warning", "chess.com: GET " + ARCHIVES_URL + " failed after "));
+        CHECK(Logged(offline, "warning", ": could not resolve host"));
+        CHECK(Logged(offline, "error", "failed after "));
+        CHECK(Logged(offline, "error", "8 games are shown from the cache"));
+
+        // A user that does not exist is the answer of the server, not a fault of the program: a warning.
+        const auto unknown{ LoggedBy("unknown",
+                                     []()
+                                     {
+                                         Setup setup{ "logunknown" };
+                                         setup.http.AddStatus(ARCHIVES_URL, 404);
+                                         CHECK(setup.Fetch().error == net::FetchError::USER_NOT_FOUND);
+                                     }) };
+
+        CHECK(Logged(unknown, "debug", " -> HTTP 404, "));
+        CHECK(Logged(unknown, "warning", "chess.com: no games of 'SteffenGo': "));
+        CHECK(!Logged(unknown, "error", ""));
+
+        // A name that cannot be one: no request, and a warning.
+        const auto invalid{ LoggedBy("invalid",
+                                     []()
+                                     {
+                                         Setup setup{ "loginvalid" };
+                                         CHECK(setup.Fetch("bad name!").error == net::FetchError::INVALID_USERNAME);
+                                         CHECK(setup.http.Requests().empty());
+                                     }) };
+
+        CHECK(Logged(invalid, "warning", "chess.com: no games of 'bad name!'"));
+        CHECK(!Logged(invalid, "debug", "GET"));
+    }
+
+    void TestLogForeignAndBroken()
+    {
+        // Addresses that are not months of the user are ignored, and the log says how many and shows the first.
+        const auto foreign{ LoggedBy("foreign",
+                                     []()
+                                     {
+                                         Setup setup{ "logforeign" };
+                                         const std::string evil{
+                                             "https://evil.example/pub/player/steffengo/games/2026/09"
+                                         };
+                                         setup.http.AddOk(ARCHIVES_URL, "{\"archives\":[\"" + evil + "\",\"" + BASE
+                                                                            + "latest\",\"" + NOVEMBER_URL + "\"]}");
+                                         setup.http.AddOk(NOVEMBER_URL, November());
+                                         CHECK(setup.Fetch().error == net::FetchError::NONE);
+                                     }) };
+
+        CHECK(Logged(foreign, "warning", "chess.com: 2 addresses in the list of archives are not months of "));
+        CHECK(Logged(foreign, "warning", "the first is https://evil.example/pub/player/steffengo/games/2026/09"));
+
+        // A file in the cache that is broken is not used, and the log names the file.
+        const auto broken{ LoggedBy("broken",
+                                    []()
+                                    {
+                                        Setup setup{ "logbroken" };
+                                        setup.AddNormal();
+                                        CHECK(setup.Fetch().games.size() == 8);
+
+                                        std::ofstream{ setup.folder / "steffengo" / "2026-11.json" } << "not json";
+                                        setup.AddNormal();
+                                        CHECK(setup.Fetch().games.size() == 8);
+                                    }) };
+
+        CHECK(Logged(broken, "warning", "Cache: the file "));
+        CHECK(Logged(broken, "warning", "2026-11.json is broken and is not used"));
+    }
+
     void TestProgress()
     {
         Setup setup{ "progress" };
@@ -495,6 +709,11 @@ int main()
     TestVariants();
     TestCancel();
     TestProgress();
+    TestLogNormal();
+    TestLogCacheHit();
+    TestLogRateLimit();
+    TestLogErrors();
+    TestLogForeignAndBroken();
 
     if (sg::chess::tests::failures() != 0)
     {

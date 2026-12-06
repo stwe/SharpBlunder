@@ -20,6 +20,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include "core/Log.h"
 #include "engine/StockfishEvaluator.h"
 #include "engine/UciInfo.h"
 
@@ -93,6 +94,7 @@ sg::chess::core::EvaluationResult sg::chess::engine::StockfishEvaluator::Evaluat
     }
     catch (const std::runtime_error&)
     {
+        core::Log::Warn("Evaluator: cannot write to the engine '{}', it is not running any more", m_engine.Name());
         m_failed = true;
         result.error = "Cannot write to the engine";
 
@@ -116,6 +118,8 @@ sg::chess::core::EvaluationResult sg::chess::engine::StockfishEvaluator::Evaluat
             }
             catch (const std::runtime_error&)
             {
+                core::Log::Warn("Evaluator: cannot write to the engine '{}', it is not running any more",
+                                m_engine.Name());
                 m_failed = true;
                 result.error = "Cannot write to the engine";
 
@@ -136,6 +140,7 @@ sg::chess::core::EvaluationResult sg::chess::engine::StockfishEvaluator::Evaluat
 
             if (!last)
             {
+                core::Log::Warn("Evaluator: the engine sent no evaluation for {}", t_fen);
                 result.error = "The engine sent no evaluation";
 
                 return result;
@@ -154,6 +159,7 @@ sg::chess::core::EvaluationResult sg::chess::engine::StockfishEvaluator::Evaluat
         }
     }
 
+    core::Log::Warn("Evaluator: the engine '{}' stopped while it was working on {}", m_engine.Name(), t_fen);
     m_failed = true;
     result.error = "The engine has stopped";
 

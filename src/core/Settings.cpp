@@ -26,6 +26,7 @@
 #include <system_error>
 #include <type_traits>
 #include "core/BoardTheme.h"
+#include "core/Log.h"
 #include "core/Period.h"
 #include "core/Settings.h"
 #include "core/Util.h"
@@ -195,6 +196,8 @@ sg::chess::core::LoadedSettings sg::chess::core::load_settings(const std::filesy
 
     if (!std::filesystem::exists(t_path, ec))
     {
+        Log::Info("Settings: {} does not exist, the defaults are used", t_path.string());
+
         return {};
     }
 
@@ -205,6 +208,8 @@ sg::chess::core::LoadedSettings sg::chess::core::load_settings(const std::filesy
         std::ifstream file{ t_path, std::ios::binary };
         if (!std::filesystem::is_regular_file(t_path, ec) || !file)
         {
+            Log::Error("Settings: {} cannot be read, the defaults are used", t_path.string());
+
             return { {}, "The settings file cannot be read: " + t_path.string() };
         }
 
@@ -212,11 +217,15 @@ sg::chess::core::LoadedSettings sg::chess::core::load_settings(const std::filesy
     }
     catch (const std::ios_base::failure&)
     {
+        Log::Error("Settings: {} cannot be read, the defaults are used", t_path.string());
+
         return { {}, "The settings file cannot be read: " + t_path.string() };
     }
 
     if (auto settings{ settings_from_json(text) })
     {
+        Log::Debug("Settings: read {} ({} bytes)", t_path.string(), text.size());
+
         return { std::move(*settings), "" };
     }
 
@@ -224,6 +233,10 @@ sg::chess::core::LoadedSettings sg::chess::core::load_settings(const std::filesy
     std::filesystem::path backup{ t_path };
     backup += ".bak";
     std::filesystem::rename(t_path, backup, ec);
+
+    Log::Warn("Settings: {} is not valid JSON. {}. The defaults are used", t_path.string(),
+              ec ? "It could not be renamed to " + backup.filename().string() + ": " + ec.message()
+                 : "It was renamed to " + backup.filename().string());
 
     return { {}, "The settings file is not valid JSON. It was renamed to " + backup.filename().string() };
 }
@@ -249,6 +262,8 @@ std::optional<std::string> sg::chess::core::save_settings(const std::filesystem:
         if (!file)
         {
             std::filesystem::remove(temporary, ec);
+            Log::Error("Settings: cannot write {}", temporary.string());
+
             return "The settings cannot be written: " + temporary.string();
         }
     }
@@ -256,9 +271,13 @@ std::optional<std::string> sg::chess::core::save_settings(const std::filesystem:
     std::filesystem::rename(temporary, t_path, ec);
     if (ec)
     {
+        Log::Error("Settings: cannot replace {}: {}", t_path.string(), ec.message());
         std::filesystem::remove(temporary, ec);
+
         return "The settings file cannot be replaced: " + t_path.string();
     }
+
+    Log::Debug("Settings: saved {}", t_path.string());
 
     return std::nullopt;
 }

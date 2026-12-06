@@ -23,6 +23,7 @@
 #include "core/ChessComParser.h"
 #include "core/DataFiles.h"
 #include "core/I18n.h"
+#include "core/Log.h"
 #include "ui/Layout.h"
 #include "ui/screens/SettingsScreen.h"
 
@@ -650,6 +651,31 @@ void sg::chess::ui::SettingsScreen::Perform(const Action t_action)
     case Action::NONE:
         return;
     }
+
+    const char* what{ "" };
+
+    switch (t_action)
+    {
+    case Action::CLEAR_CACHE:
+        what = "chess.com data deleted";
+        break;
+    case Action::CLEAR_ANALYSES:
+        what = "saved analyses deleted";
+        break;
+    case Action::CLEAR_GAMES:
+        what = "saved games deleted";
+        break;
+    case Action::RESET_SETTINGS:
+        what = "settings reset";
+        break;
+    case Action::RESET_ALL:
+        what = "factory reset (settings, chess.com data and analyses)";
+        break;
+    case Action::NONE:
+        break;
+    }
+
+    core::Log::Info("Data: {}: {} files deleted, {} could not be deleted", what, total.removed, total.failed);
 
     // The pages that show the chess.com games or the settings let go of them.
     if (t_action != Action::CLEAR_ANALYSES && t_action != Action::CLEAR_GAMES && m_onReset)

@@ -24,6 +24,7 @@
 #include <sys/wait.h>
 #include <thread>
 #include <unistd.h>
+#include "core/Log.h"
 #include "engine/Engine.h"
 
 namespace
@@ -161,9 +162,13 @@ sg::chess::engine::Engine::Engine(const std::string& t_executable, const bool t_
                 m_name = line.substr(std::string_view{ "id name " }.size());
             }
         }
+
+        core::Log::Debug("Engine: '{}' started as '{}' (process {})", t_executable, m_name, m_pid);
     }
-    catch (const std::exception&)
+    catch (const std::exception& e)
     {
+        core::Log::Warn("Engine: '{}' cannot be started as a chess engine: {}", t_executable, e.what());
+
         Shutdown();
 
         throw std::runtime_error("Cannot start Stockfish ('" + t_executable +
@@ -183,6 +188,8 @@ sg::chess::engine::Engine::~Engine() noexcept
 
 void sg::chess::engine::Engine::Send(const std::string_view t_command) const
 {
+    core::Log::Trace("Engine: > {}", t_command);
+
     std::string line{ t_command };
     line += '\n';
 
@@ -198,6 +205,8 @@ void sg::chess::engine::Engine::Send(const std::string_view t_command) const
             {
                 continue;
             }
+
+            core::Log::Debug("Engine: cannot write to the process {}", m_pid);
 
             throw std::runtime_error("Cannot write to the engine");
         }
@@ -223,6 +232,8 @@ std::vector<std::string> sg::chess::engine::Engine::ReadUntil(const std::string_
         }
     }
 
+    core::Log::Debug("Engine: the process {} ended while the program waited for \"{}\"", m_pid, t_prefix);
+
     throw std::runtime_error("The engine ended unexpectedly");
 }
 
@@ -242,6 +253,8 @@ bool sg::chess::engine::Engine::ReadLine(std::string& t_line) const
                 t_line.pop_back();
             }
 
+            core::Log::Trace("Engine: < {}", t_line);
+
             return true;
         }
     }
@@ -257,6 +270,8 @@ void sg::chess::engine::Engine::Terminate() noexcept
 {
     if (m_pid > 0)
     {
+        core::Log::Debug("Engine: ending the process {}", m_pid);
+
         [[maybe_unused]] const ssize_t written{ write(m_writeFd, "quit\n", 5) };
 
         CloseIfOpen(m_writeFd);

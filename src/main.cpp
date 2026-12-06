@@ -18,13 +18,47 @@
 #include <csignal>
 #include <cstdlib>
 #include <exception>
+#include <filesystem>
 #include <iostream>
 #include <string>
+#include "core/Log.h"
 #include "core/Settings.h"
 #include "core/Util.h"
 #include "engine/EngineCheck.h"
 #include "ui/App.h"
 #include "ui/EngineSetup.h"
+
+namespace
+{
+    namespace core = sg::chess::core;
+
+    // The kind of build, for the first line of the log.
+#if defined(SB_DEBUG_BUILD)
+    constexpr const char* BUILD_NAME{ "debug" };
+#else
+    constexpr const char* BUILD_NAME{ "release" };
+#endif
+
+    // Starts the log: the file in the data folder, and the console if a terminal is there. The level is the one of the
+    // build (debug in a debug build, else info), and the environment variable SHARPBLUNDER_LOG can change it. If the
+    // file cannot be made, the program goes on and says so on the console.
+    void StartLog(const std::filesystem::path& t_dataDir)
+    {
+        core::Log::Options options;
+        options.file = core::Log::FilePath(t_dataDir);
+        options.level = core::Log::LevelFromEnvironment(core::Log::DefaultLevel());
+        options.console = core::Log::ConsoleIsTerminal();
+
+        if (const auto problem{ core::Log::Init(options) })
+        {
+            std::cerr << "Warning: " << *problem << '\n';
+        }
+
+        core::Log::Info("SharpBlunder starts ({} build, log level {}, log file {})", BUILD_NAME,
+                        core::Log::LevelName(options.level), options.file.string());
+        core::Log::Info("Data folder: {}", t_dataDir.string());
+    }
+} // namespace
 
 int main(const int argc, char** argv)
 {
@@ -32,28 +66,39 @@ int main(const int argc, char** argv)
     // The write then fails with an error, which the engine class reports as an exception.
     std::signal(SIGPIPE, SIG_IGN);
 
+    int result{ EXIT_SUCCESS };
+
     try
     {
+        StartLog(core::data_dir());
+
         // The path from the command line, the environment or the settings. If Stockfish cannot be started with it,
         // a small window asks for the path, and the answer is saved. Without a window the program could only end.
-        const auto loaded{ sg::chess::core::load_settings(sg::chess::core::settings_path()) };
+        const auto loaded{ core::load_settings(core::settings_path()) };
 
         if (!loaded.problem.empty())
         {
             std::cerr << "Warning: " << loaded.problem << '\n';
         }
 
-        std::string stockfish{ sg::chess::core::stockfish_path(argc, argv, loaded.settings.engine.path) };
+        std::string stockfish{ core::stockfish_path(argc, argv, loaded.settings.engine.path) };
+        core::Log::Info("Engine: Stockfish is looked for as '{}'", stockfish);
 
         if (!sg::chess::engine::check_engine(stockfish, true).ok)
         {
+            core::Log::Warn("Engine: Stockfish cannot be started with '{}', the user is asked for a path", stockfish);
+
             const auto chosen{ sg::chess::ui::run_engine_setup(stockfish, SHARPBLUNDER_ASSET_DIR) };
 
             if (!chosen)
             {
+                core::Log::Info("Engine: the user closed the window without a path, the program ends");
+                core::Log::Shutdown();
+
                 return EXIT_FAILURE;
             }
 
+            core::Log::Info("Engine: the user chose '{}'", *chosen);
             stockfish = *chosen;
         }
 
@@ -63,8 +108,12 @@ int main(const int argc, char** argv)
     catch (const std::exception& e)
     {
         std::cerr << "Fatal error: " << e.what() << '\n';
-        return EXIT_FAILURE;
+        core::Log::Critical("Fatal error: {}", e.what());
+        result = EXIT_FAILURE;
     }
 
-    return EXIT_SUCCESS;
+    core::Log::Info("SharpBlunder ends (exit code {})", result);
+    core::Log::Shutdown();
+
+    return result;
 }

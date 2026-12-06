@@ -21,6 +21,7 @@
 #include <iterator>
 #include <ranges>
 #include <system_error>
+#include "core/Log.h"
 #include "core/Util.h"
 
 namespace
@@ -66,7 +67,15 @@ std::filesystem::path sg::chess::core::data_dir_in(const std::filesystem::path& 
 
     // If the directory cannot be made, the program goes on: saving a file will then report the problem.
     std::error_code ec;
-    std::filesystem::create_directories(dir, ec);
+
+    if (std::filesystem::create_directories(dir, ec))
+    {
+        Log::Info("Data folder {} was made", dir.string());
+    }
+    else if (ec)
+    {
+        Log::Error("Data folder {} cannot be made: {}", dir.string(), ec.message());
+    }
 
     return dir;
 }
@@ -122,6 +131,7 @@ std::optional<std::string> sg::chess::core::write_text_file_atomic(const std::fi
         if (!file)
         {
             std::filesystem::remove(temporary, ec);
+            Log::Error("File: cannot write {}", temporary.string());
 
             return "The file cannot be written: " + temporary.string();
         }
@@ -131,6 +141,7 @@ std::optional<std::string> sg::chess::core::write_text_file_atomic(const std::fi
 
     if (ec)
     {
+        Log::Error("File: cannot replace {}: {}", t_path.string(), ec.message());
         std::filesystem::remove(temporary, ec);
 
         return "The file cannot be replaced: " + t_path.string();

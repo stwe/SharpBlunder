@@ -23,6 +23,7 @@
 #include <optional>
 #include <string>
 #include "core/I18n.h"
+#include "core/Log.h"
 #include "core/Settings.h"
 #include "core/Util.h"
 #include "engine/EngineCheck.h"
@@ -67,6 +68,7 @@ namespace
         if (!loaded.problem.empty())
         {
             std::cerr << "Warning: the path was not saved. " << loaded.problem << '\n';
+            core::Log::Warn("Engine setup: the path was not saved. {}", loaded.problem);
 
             return;
         }
@@ -76,6 +78,10 @@ namespace
         if (const auto problem{ core::save_settings(core::settings_path(), loaded.settings) })
         {
             std::cerr << "Warning: " << *problem << '\n';
+        }
+        else
+        {
+            core::Log::Info("Engine setup: the path '{}' was saved in the settings", t_path);
         }
     }
 
@@ -171,6 +177,8 @@ namespace
             }
             else
             {
+                core::Log::Warn("Engine setup: '{}' does not work as a chess engine",
+                                t_dialog.checkedPath.empty() ? "stockfish" : t_dialog.checkedPath);
                 t_dialog.failed = true;
             }
         }

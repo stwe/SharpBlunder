@@ -153,6 +153,21 @@ namespace sg::chess::net
                                         bool t_refreshAll = false);
 
     private:
+        /**
+         * @brief Does the work of Fetch(), without the log of the start and of the result.
+         *
+         * @param t_user The name of the user.
+         * @param t_since See Fetch().
+         * @param t_progress See Fetch().
+         * @param t_cancel See Fetch().
+         * @param t_refreshAll See Fetch().
+         *
+         * @return The games, and the error if there was one.
+         */
+        [[nodiscard]] FetchResult DoFetch(const std::string& t_user, std::int64_t t_since,
+                                          const ProgressFunction& t_progress, const std::atomic<bool>* t_cancel,
+                                          bool t_refreshAll);
+
         //-------------------------------------------------
         // Member
         //-------------------------------------------------

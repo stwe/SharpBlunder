@@ -22,6 +22,7 @@
 #include <nlohmann/json.hpp>
 #include <utility>
 #include "core/GameAnalysis.h"
+#include "core/Log.h"
 #include "core/Move.h"
 #include "core/Position.h"
 #include "core/Util.h"
@@ -290,11 +291,38 @@ std::optional<sg::chess::core::GameAnalysis> sg::chess::core::load_analysis(cons
 {
     const auto text{ read_text_file(t_path) };
 
-    return text ? analysis_from_json(*text) : std::nullopt;
+    if (!text)
+    {
+        Log::Debug("Analysis: there is no saved analysis at {}", t_path.string());
+
+        return std::nullopt;
+    }
+
+    auto analysis{ analysis_from_json(*text) };
+
+    if (analysis)
+    {
+        Log::Debug("Analysis: loaded {} (depth {}, {} positions)", t_path.string(), analysis->depth,
+                   analysis->positions.size());
+    }
+    else
+    {
+        Log::Warn("Analysis: {} is not a valid analysis and is not used", t_path.string());
+    }
+
+    return analysis;
 }
 
 std::optional<std::string> sg::chess::core::save_analysis(const std::filesystem::path& t_path,
                                                           const GameAnalysis& t_analysis)
 {
-    return write_text_file_atomic(t_path, analysis_to_json(t_analysis));
+    auto problem{ write_text_file_atomic(t_path, analysis_to_json(t_analysis)) };
+
+    if (!problem)
+    {
+        Log::Debug("Analysis: saved {} (depth {}, {} positions)", t_path.string(), t_analysis.depth,
+                   t_analysis.positions.size());
+    }
+
+    return problem;
 }

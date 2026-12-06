@@ -41,6 +41,8 @@ sg::chess::core::GameState::GameState(RulesProvider& t_rules, const Position& t_
 
 bool sg::chess::core::GameState::IsMainLine(const NodeId t_id) const noexcept
 {
+    SB_ASSERT(t_id < m_nodes.size(), "the node id belongs to this game");
+
     NodeId id{ t_id };
 
     while (m_nodes[id].parent)

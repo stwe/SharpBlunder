@@ -29,6 +29,7 @@
 #include <utility>
 #include "core/ChessComParser.h"
 #include "core/GameList.h"
+#include "core/Log.h"
 #include "net/ChessComClient.h"
 
 namespace
@@ -104,7 +105,15 @@ namespace
     void WriteFile(const fs::path& t_path, const std::string& t_text)
     {
         std::error_code ec;
-        fs::create_directories(t_path.parent_path(), ec);
+
+        if (fs::create_directories(t_path.parent_path(), ec))
+        {
+            core::Log::Debug("Cache: created the folder {}", t_path.parent_path().string());
+        }
+        else if (ec)
+        {
+            core::Log::Warn("Cache: cannot create the folder {}: {}", t_path.parent_path().string(), ec.message());
+        }
 
         fs::path temporary{ t_path };
         temporary += ".tmp";
@@ -116,6 +125,7 @@ namespace
 
             if (!file)
             {
+                core::Log::Warn("Cache: cannot write the file {}. The answer is not kept", temporary.string());
                 fs::remove(temporary, ec);
                 return;
             }
@@ -125,7 +135,12 @@ namespace
 
         if (ec)
         {
+            core::Log::Warn("Cache: cannot rename {} to {}: {}", temporary.string(), t_path.string(), ec.message());
             fs::remove(temporary, ec);
+        }
+        else
+        {
+            core::Log::Debug("Cache: wrote {} ({} bytes)", t_path.string(), t_text.size());
         }
     }
 
@@ -314,13 +329,43 @@ namespace
 
             for (int attempt{ 0 }; attempt <= options.maxRetries; ++attempt)
             {
+                const auto start{ std::chrono::steady_clock::now() };
                 response = http.Get(t_url, headers, cancel);
+                const auto milliseconds{ std::chrono::duration_cast<std::chrono::milliseconds>(
+                                             std::chrono::steady_clock::now() - start)
+                                             .count() };
+
+                // One line for every request: this is what a developer wants to see of the contact with chess.com.
+                const char* kind{ t_cached != nullptr ? " (asking if it has changed)" : "" };
+
+                if (response.cancelled)
+                {
+                    core::Log::Debug("chess.com: GET {} cancelled after {} ms", t_url, milliseconds);
+                }
+                else if (!response.Answered())
+                {
+                    core::Log::Warn("chess.com: GET {} failed after {} ms: {}", t_url, milliseconds,
+                                    response.error.empty() ? "no answer" : response.error);
+                }
+                else
+                {
+                    core::Log::Debug("chess.com: GET {}{} -> HTTP {}, {} bytes, {} ms", t_url, kind, response.status,
+                                     response.body.size(), milliseconds);
+                }
 
                 if (response.status != HTTP_TOO_MANY_REQUESTS || attempt == options.maxRetries)
                 {
+                    if (response.status == HTTP_TOO_MANY_REQUESTS)
+                    {
+                        core::Log::Error("chess.com: GET {} -> HTTP 429 again, giving up after {} tries", t_url,
+                                         attempt + 1);
+                    }
+
                     break;
                 }
 
+                core::Log::Warn("chess.com: HTTP 429 (too many requests), waiting {} s, then try {} of {}",
+                                RetrySeconds(response), attempt + 2, options.maxRetries + 1);
                 options.sleep(RetrySeconds(response) * 1000, cancel);
 
                 if (cancel != nullptr && cancel->load())
@@ -370,6 +415,50 @@ sg::chess::net::FetchResult sg::chess::net::ChessComClient::Fetch(const std::str
                                                                   const std::atomic<bool>* t_cancel,
                                                                   const bool t_refreshAll)
 {
+    const auto start{ std::chrono::steady_clock::now() };
+
+    core::Log::Info("chess.com: fetching the games of '{}' ({}{})", t_user,
+                    t_since > 0 ? "since " + core::format_game_date(t_since) : std::string{ "all months" },
+                    t_refreshAll ? ", asking for every month again" : "");
+
+    FetchResult result{ DoFetch(t_user, t_since, t_progress, t_cancel, t_refreshAll) };
+
+    const auto milliseconds{ std::chrono::duration_cast<std::chrono::milliseconds>(
+                                 std::chrono::steady_clock::now() - start)
+                                 .count() };
+
+    // One line at the end: what came out, and why not if it failed. The games of the cache are shown in that case.
+    switch (result.error)
+    {
+    case FetchError::NONE:
+        core::Log::Info("chess.com: {} games of '{}' in {} ms ({} months downloaded, {} from the cache, {} games of "
+                        "other variants and {} unreadable games skipped)",
+                        result.games.size(), t_user, milliseconds, result.monthsDownloaded, result.monthsFromCache,
+                        result.skippedVariants, result.skippedBroken);
+        break;
+    case FetchError::CANCELLED:
+        core::Log::Info("chess.com: fetching the games of '{}' was cancelled after {} ms", t_user, milliseconds);
+        break;
+    case FetchError::INVALID_USERNAME:
+    case FetchError::USER_NOT_FOUND:
+        core::Log::Warn("chess.com: no games of '{}': {}", t_user, result.message);
+        break;
+    default:
+        core::Log::Error("chess.com: fetching the games of '{}' failed after {} ms: {}. {} games are shown from the "
+                         "cache",
+                         t_user, milliseconds, result.message, result.games.size());
+        break;
+    }
+
+    return result;
+}
+
+sg::chess::net::FetchResult sg::chess::net::ChessComClient::DoFetch(const std::string& t_user,
+                                                                    const std::int64_t t_since,
+                                                                    const ProgressFunction& t_progress,
+                                                                    const std::atomic<bool>* t_cancel,
+                                                                    const bool t_refreshAll)
+{
     FetchResult result;
 
     if (!core::is_valid_chesscom_username(t_user))
@@ -409,6 +498,12 @@ sg::chess::net::FetchResult sg::chess::net::ChessComClient::Fetch(const std::str
 
         if (!cachedList)
         {
+            if (cached)
+            {
+                core::Log::Warn("Cache: the list of archives in {} is broken and is not used",
+                                (directory / "archives.json").string());
+            }
+
             cached.reset();
         }
 
@@ -463,17 +558,35 @@ sg::chess::net::FetchResult sg::chess::net::ChessComClient::Fetch(const std::str
     //-------------------------------------------------
 
     std::vector<int> months;
+    std::size_t ignored{ 0 };
+    std::string firstIgnored;
 
     for (const std::string& archive : archives)
     {
  // Only addresses of this user's games are followed: the list comes from a server, so it is not trusted.
+        std::optional<int> index;
+
         if (archive.starts_with(prefix))
         {
-            if (const auto index{ MonthIndexOf(archive.substr(prefix.size())) })
-            {
-                months.push_back(*index);
-            }
+            index = MonthIndexOf(archive.substr(prefix.size()));
         }
+
+        if (index)
+        {
+            months.push_back(*index);
+        }
+        else
+        {
+            firstIgnored = ignored == 0 ? archive : firstIgnored;
+            ++ignored;
+        }
+    }
+
+    if (ignored > 0)
+    {
+        core::Log::Warn("chess.com: {} addresses in the list of archives are not months of '{}' and are ignored, "
+                        "the first is {}",
+                        ignored, user, firstIgnored);
     }
 
     std::ranges::sort(months, std::greater<>{});
@@ -512,6 +625,12 @@ sg::chess::net::FetchResult sg::chess::net::ChessComClient::Fetch(const std::str
 
         if (!cachedMonth)
         {
+            if (cached)
+            {
+                core::Log::Warn("Cache: the file {} is broken and is not used",
+                                (directory / (name + ".json")).string());
+            }
+
             cached.reset();
         }
 
