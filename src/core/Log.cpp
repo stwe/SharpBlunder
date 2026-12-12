@@ -31,33 +31,31 @@
 
 namespace
 {
-    using sg::chess::core::Log;
-
     // The logger lives from Init() to Shutdown(). The pointer is what the threads use, the owner keeps it alive.
     std::shared_ptr<spdlog::logger> g_owner;
     std::atomic<spdlog::logger*> g_logger{ nullptr };
-    std::atomic<int> g_level{ static_cast<int>(Log::Level::OFF) };
+    std::atomic<int> g_level{ static_cast<int>(sg::chess::core::Log::Level::OFF) };
 
     // One line: time with milliseconds, level, thread, text.
     constexpr const char* PATTERN{ "[%Y-%m-%d %H:%M:%S.%e] [%l] [%t] %v" };
 
-    spdlog::level::level_enum ToSpdlog(const Log::Level t_level)
+    spdlog::level::level_enum ToSpdlog(const sg::chess::core::Log::Level t_level)
     {
         switch (t_level)
         {
-        case Log::Level::TRACE:
+        case sg::chess::core::Log::Level::TRACE:
             return spdlog::level::trace;
-        case Log::Level::DEBUG:
+        case sg::chess::core::Log::Level::DEBUG:
             return spdlog::level::debug;
-        case Log::Level::INFO:
+        case sg::chess::core::Log::Level::INFO:
             return spdlog::level::info;
-        case Log::Level::WARN:
+        case sg::chess::core::Log::Level::WARN:
             return spdlog::level::warn;
-        case Log::Level::ERROR:
+        case sg::chess::core::Log::Level::ERROR:
             return spdlog::level::err;
-        case Log::Level::CRITICAL:
+        case sg::chess::core::Log::Level::CRITICAL:
             return spdlog::level::critical;
-        case Log::Level::OFF:
+        case sg::chess::core::Log::Level::OFF:
             return spdlog::level::off;
         }
 

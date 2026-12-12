@@ -29,20 +29,15 @@
 
 namespace
 {
-    using sg::chess::core::GameState;
-    using sg::chess::core::Move;
-    using sg::chess::core::PgnHeaders;
-    using sg::chess::tests::FakeRules;
-
-    Move Uci(const char* t_uci)
+    sg::chess::core::Move Uci(const char* t_uci)
     {
-        return *Move::FromUci(t_uci);
+        return *sg::chess::core::Move::FromUci(t_uci);
     }
 
     // Everything that PGN can say about the moves, as text: the same text means the same game.
-    std::string Dump(const GameState& t_game, const GameState::NodeId t_id)
+    std::string Dump(const sg::chess::core::GameState& t_game, const sg::chess::core::GameState::NodeId t_id)
     {
-        const GameState::Node& node{ t_game.At(t_id) };
+        const sg::chess::core::GameState::Node& node{ t_game.At(t_id) };
 
         std::string text{ node.san + "{" + node.note.comment + "|" + node.note.commands + "|" };
         for (const int nag : node.note.nags)
@@ -52,7 +47,7 @@ namespace
 
         text += "|" + node.lineComment + "}";
 
-        for (const GameState::NodeId child : node.children)
+        for (const sg::chess::core::GameState::NodeId child : node.children)
         {
             text += "(" + Dump(t_game, child) + ")";
         }
@@ -61,7 +56,7 @@ namespace
     }
 
     // A game with a main line, two variations, one of them nested, and annotations of every kind.
-    void BuildGame(GameState& t_game)
+    void BuildGame(sg::chess::core::GameState& t_game)
     {
         // 1. e4 e5 2. Nf3 Nc6
         for (const char* move : { "e2e4", "e7e5", "g1f3", "b8c6" })
@@ -72,16 +67,16 @@ namespace
         // 1. d4 d5 with the alternative 1... Nf6
         t_game.GoToStart();
         CHECK(t_game.Play(Uci("d2d4")));
-        const GameState::NodeId d4{ t_game.CurrentId() };
+        const sg::chess::core::GameState::NodeId d4{ t_game.CurrentId() };
         CHECK(t_game.Play(Uci("d7d5")));
         t_game.GoBack();
         CHECK(t_game.Play(Uci("g8f6")));
-        const GameState::NodeId nf6{ t_game.CurrentId() };
+        const sg::chess::core::GameState::NodeId nf6{ t_game.CurrentId() };
 
         // 1... c5 after 1. e4
         t_game.GoTo(1);
         CHECK(t_game.Play(Uci("c7c5")));
-        const GameState::NodeId c5{ t_game.CurrentId() };
+        const sg::chess::core::GameState::NodeId c5{ t_game.CurrentId() };
 
         t_game.SetAnnotation(0, { "A test game.", "", {} });
         t_game.SetAnnotation(1, { "The king's pawn.", "[%clk 0:03:00]", { 1 } });
@@ -92,9 +87,9 @@ namespace
         t_game.GoToStart();
     }
 
-    PgnHeaders TestHeaders()
+    sg::chess::core::PgnHeaders TestHeaders()
     {
-        PgnHeaders headers{ PgnHeaders::MakeDefault("2026.11.20") };
+        sg::chess::core::PgnHeaders headers{ sg::chess::core::PgnHeaders::MakeDefault("2026.11.20") };
         headers.Set("White", "Me");
         headers.Set("Result", "1-0");
         headers.Set("Annotator", "stwe");
@@ -104,8 +99,8 @@ namespace
 
     void TestWrite()
     {
-        FakeRules rules;
-        GameState game{ rules };
+        sg::chess::tests::FakeRules rules;
+        sg::chess::core::GameState game{ rules };
         BuildGame(game);
 
         const std::string expected{
@@ -148,8 +143,8 @@ namespace
 
     void TestRoundTrip()
     {
-        FakeRules rules;
-        GameState game{ rules };
+        sg::chess::tests::FakeRules rules;
+        sg::chess::core::GameState game{ rules };
         BuildGame(game);
 
         const std::string text{ sg::chess::core::pgn_write(game, TestHeaders()) };
@@ -172,7 +167,7 @@ namespace
 
     void TestReadLichessStyle()
     {
-        FakeRules rules;
+        sg::chess::tests::FakeRules rules;
 
         const std::string text{
             "[Event \"Rated Blitz game\"]\n"
@@ -191,7 +186,7 @@ namespace
         };
 
         const auto read{ sg::chess::core::pgn_read(text, rules) };
-        const GameState& game{ read.game };
+        const sg::chess::core::GameState& game{ read.game };
 
         CHECK(read.headers.Get("Event") == "Rated Blitz game");
         CHECK(read.headers.Get("Site") == "https://lichess.org/abcd1234");
@@ -212,16 +207,16 @@ namespace
 
     void TestReadVariations()
     {
-        FakeRules rules;
+        sg::chess::tests::FakeRules rules;
 
         // A comment before the first move of a variation is the comment on the variation.
         const auto read{ sg::chess::core::pgn_read(
             "1. e4 ( { The queen's pawn. [%clk 0:01:00] } 1. d4 { Calm. } d5 $2 ) e5 { Main. } 2. Nf3 *", rules) };
-        const GameState& game{ read.game };
+        const sg::chess::core::GameState& game{ read.game };
 
         CHECK(game.At(0).children.size() == 2);
 
-        const GameState::Node& d4{ game.At(game.At(0).children[1]) };
+        const sg::chess::core::GameState::Node& d4{ game.At(game.At(0).children[1]) };
         CHECK(d4.san == "d4");
         CHECK(d4.lineComment == "The queen's pawn.");
         CHECK(d4.note.commands == "[%clk 0:01:00]");
@@ -236,7 +231,7 @@ namespace
 
     void TestSetupFen()
     {
-        FakeRules rules;
+        sg::chess::tests::FakeRules rules;
 
         const std::string fen{ sg::chess::tests::AFTER_E4 };
         const auto read{ sg::chess::core::pgn_read(
@@ -258,7 +253,7 @@ namespace
 
     void TestOddFiles()
     {
-        FakeRules rules;
+        sg::chess::tests::FakeRules rules;
 
         // A byte order mark, a line for programs and a game without tags.
         const auto read{ sg::chess::core::pgn_read("\xEF\xBB\xBF% for programs only\n1. e4 e5 1/2-1/2", rules) };
@@ -274,7 +269,7 @@ namespace
     // The text of the error, or an empty text if the PGN was read without an error.
     std::string ErrorOf(const std::string& t_pgn)
     {
-        FakeRules rules;
+        sg::chess::tests::FakeRules rules;
 
         try
         {
@@ -290,25 +285,23 @@ namespace
 
     void TestPlayers()
     {
-        using sg::chess::core::Color;
-
-        PgnHeaders headers{ PgnHeaders::MakeDefault("2026.11.20") };
+        sg::chess::core::PgnHeaders headers{ sg::chess::core::PgnHeaders::MakeDefault("2026.11.20") };
 
         // Nothing known: the sides are named by their color, and there is no rating.
-        CHECK(headers.PlayerName(Color::WHITE) == "White");
-        CHECK(headers.PlayerName(Color::BLACK) == "Black");
-        CHECK(headers.PlayerRating(Color::WHITE).empty());
+        CHECK(headers.PlayerName(sg::chess::core::Color::WHITE) == "White");
+        CHECK(headers.PlayerName(sg::chess::core::Color::BLACK) == "Black");
+        CHECK(headers.PlayerRating(sg::chess::core::Color::WHITE).empty());
 
         headers.Set("White", "  Carlsen, Magnus ");
         headers.Set("WhiteElo", "2882");
         headers.Set("BlackElo", "?");
-        CHECK(headers.PlayerName(Color::WHITE) == "Carlsen, Magnus");
-        CHECK(headers.PlayerRating(Color::WHITE) == "2882");
-        CHECK(headers.PlayerRating(Color::BLACK).empty());
+        CHECK(headers.PlayerName(sg::chess::core::Color::WHITE) == "Carlsen, Magnus");
+        CHECK(headers.PlayerRating(sg::chess::core::Color::WHITE) == "2882");
+        CHECK(headers.PlayerRating(sg::chess::core::Color::BLACK).empty());
 
         headers.Remove("WhiteElo");
         headers.Remove("Nothing");
-        CHECK(headers.PlayerRating(Color::WHITE).empty());
+        CHECK(headers.PlayerRating(sg::chess::core::Color::WHITE).empty());
         CHECK(headers.Get("WhiteElo").empty());
     }
 
@@ -324,12 +317,12 @@ namespace
 
     void TestStandardTags()
     {
-        FakeRules rules;
-        GameState game{ rules };
+        sg::chess::tests::FakeRules rules;
+        sg::chess::core::GameState game{ rules };
         CHECK(game.Play(Uci("e2e4")));
 
         // The tags of the standard that are not in the seven tag roster, with a time control in seconds.
-        PgnHeaders headers{ PgnHeaders::MakeDefault("2026.11.24") };
+        sg::chess::core::PgnHeaders headers{ sg::chess::core::PgnHeaders::MakeDefault("2026.11.24") };
         headers.Set("TimeControl", "900+10");
         headers.Set("ECO", "B90");
         headers.Set("Opening", "Sicilian Defense");
@@ -348,7 +341,7 @@ namespace
         CHECK(text.find("[Result") < text.find("[TimeControl"));
 
         // They come back from the file.
-        FakeRules readRules;
+        sg::chess::tests::FakeRules readRules;
         const auto read{ sg::chess::core::pgn_read(text, readRules) };
         CHECK(read.headers.Get("TimeControl") == "900+10");
         CHECK(read.headers.Get("ECO") == "B90");

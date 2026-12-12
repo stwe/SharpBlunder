@@ -23,26 +23,19 @@
 
 namespace
 {
-    using sg::chess::core::Color;
-    using sg::chess::core::Move;
-    using sg::chess::core::PieceType;
-    using sg::chess::core::Position;
-
     void TestPoints()
     {
-        using sg::chess::core::piece_points;
-
-        CHECK(piece_points(PieceType::PAWN) == 1);
-        CHECK(piece_points(PieceType::KNIGHT) == 3);
-        CHECK(piece_points(PieceType::BISHOP) == 3);
-        CHECK(piece_points(PieceType::ROOK) == 5);
-        CHECK(piece_points(PieceType::QUEEN) == 9);
-        CHECK(piece_points(PieceType::KING) == 0);
+        CHECK(sg::chess::core::piece_points(sg::chess::core::PieceType::PAWN) == 1);
+        CHECK(sg::chess::core::piece_points(sg::chess::core::PieceType::KNIGHT) == 3);
+        CHECK(sg::chess::core::piece_points(sg::chess::core::PieceType::BISHOP) == 3);
+        CHECK(sg::chess::core::piece_points(sg::chess::core::PieceType::ROOK) == 5);
+        CHECK(sg::chess::core::piece_points(sg::chess::core::PieceType::QUEEN) == 9);
+        CHECK(sg::chess::core::piece_points(sg::chess::core::PieceType::KING) == 0);
 
         sg::chess::core::Material material;
-        material.byWhite.count[static_cast<std::size_t>(PieceType::QUEEN)] = 1;
-        material.byWhite.count[static_cast<std::size_t>(PieceType::PAWN)] = 2;
-        material.byBlack.count[static_cast<std::size_t>(PieceType::ROOK)] = 1;
+        material.byWhite.count[static_cast<std::size_t>(sg::chess::core::PieceType::QUEEN)] = 1;
+        material.byWhite.count[static_cast<std::size_t>(sg::chess::core::PieceType::PAWN)] = 2;
+        material.byBlack.count[static_cast<std::size_t>(sg::chess::core::PieceType::ROOK)] = 1;
 
         CHECK(material.byWhite.Points() == 11);
         CHECK(material.byBlack.Points() == 5);
@@ -52,13 +45,14 @@ namespace
     // The piece that a move captures, as text ("bP" for a Black pawn), or "none".
     std::string Captured(const char* t_fen, const char* t_uci)
     {
-        const auto piece{ sg::chess::core::captured_piece(Position::FromFen(t_fen), *Move::FromUci(t_uci)) };
+        const auto piece{ sg::chess::core::captured_piece(sg::chess::core::Position::FromFen(t_fen),
+                                                          *sg::chess::core::Move::FromUci(t_uci)) };
         if (!piece)
         {
             return "none";
         }
 
-        return std::string{ piece->color == Color::WHITE ? "w" : "b" } +
+        return std::string{ piece->color == sg::chess::core::Color::WHITE ? "w" : "b" } +
                std::string{ sg::chess::core::PIECE_LETTERS[static_cast<std::size_t>(piece->type)] };
     }
 

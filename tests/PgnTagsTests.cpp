@@ -25,9 +25,6 @@
 
 namespace
 {
-    using sg::chess::core::Opening;
-    using sg::chess::core::PgnHeaders;
-
     std::string Date(const char* t_text)
     {
         return sg::chess::core::normalize_date(t_text).value_or("<error>");
@@ -83,28 +80,30 @@ namespace
 
     void TestOpeningTags()
     {
-        PgnHeaders headers{ PgnHeaders::MakeDefault("2026.11.24") };
+        sg::chess::core::PgnHeaders headers{ sg::chess::core::PgnHeaders::MakeDefault("2026.11.24") };
 
         sg::chess::core::set_opening_tags(headers,
-                                          Opening{ "B90", "Sicilian Defense: Najdorf Variation, English Attack" });
+                                          sg::chess::core::Opening{ "B90",
+                                                                    "Sicilian Defense: Najdorf Variation, English "
+                                                                    "Attack" });
         CHECK(headers.Get("ECO") == "B90");
         CHECK(headers.Get("Opening") == "Sicilian Defense");
         CHECK(headers.Get("Variation") == "Najdorf Variation");
         CHECK(headers.Get("SubVariation") == "English Attack");
 
         // Old values do not stay.
-        sg::chess::core::set_opening_tags(headers, Opening{ "C60", "Ruy Lopez" });
+        sg::chess::core::set_opening_tags(headers, sg::chess::core::Opening{ "C60", "Ruy Lopez" });
         CHECK(headers.Get("ECO") == "C60");
         CHECK(headers.Get("Opening") == "Ruy Lopez");
         CHECK(headers.Get("Variation").empty());
         CHECK(headers.Get("SubVariation").empty());
 
-        sg::chess::core::set_opening_tags(headers, Opening{ "C65", "Ruy Lopez: Berlin Defense" });
+        sg::chess::core::set_opening_tags(headers, sg::chess::core::Opening{ "C65", "Ruy Lopez: Berlin Defense" });
         CHECK(headers.Get("Opening") == "Ruy Lopez");
         CHECK(headers.Get("Variation") == "Berlin Defense");
 
         // A broken ECO code is left out.
-        sg::chess::core::set_opening_tags(headers, Opening{ "??", "Ruy Lopez" });
+        sg::chess::core::set_opening_tags(headers, sg::chess::core::Opening{ "??", "Ruy Lopez" });
         CHECK(headers.Get("ECO").empty());
 
         sg::chess::core::clear_opening_tags(headers);

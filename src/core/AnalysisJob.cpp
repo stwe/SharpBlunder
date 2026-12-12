@@ -24,8 +24,6 @@
 
 namespace
 {
-    namespace core = sg::chess::core;
-
     // The first four fields of a FEN say what a position is: pieces, side to move, castling rights, en passant. The
     // two counters are not part of it, so a position that comes again is the same.
     constexpr int KEY_FIELDS{ 4 };
@@ -50,23 +48,21 @@ namespace
     }
 
     // What is known about a position without asking the engine.
-    std::optional<core::PositionEval> FixedEvaluation(const core::PositionInfo& t_info)
+    std::optional<sg::chess::core::PositionEval> FixedEvaluation(const sg::chess::core::PositionInfo& t_info)
     {
-        using core::Color;
-        using core::PositionEval;
-        using core::Score;
-
         if (t_info.IsCheckmate())
         {
             // The side to move is mated: the other side has won.
-            const Color winner{ t_info.position.SideToMove() == Color::WHITE ? Color::BLACK : Color::WHITE };
+            const sg::chess::core::Color winner{ t_info.position.SideToMove() == sg::chess::core::Color::WHITE
+                                                 ? sg::chess::core::Color::BLACK : sg::chess::core::Color::WHITE };
 
-            return PositionEval{ core::checkmate_score(winner), "", 0 };
+            return sg::chess::core::PositionEval{ sg::chess::core::checkmate_score(winner), "", 0 };
         }
 
-        if (t_info.IsStalemate() || core::is_insufficient_material(t_info.position))
+        if (t_info.IsStalemate() || sg::chess::core::is_insufficient_material(t_info.position))
         {
-            return PositionEval{ Score{ Score::Kind::CENTIPAWNS, 0 }, "", 0 };
+            return sg::chess::core::PositionEval{ sg::chess::core::Score{ sg::chess::core::Score::Kind::CENTIPAWNS, 0 },
+                                                  "", 0 };
         }
 
         return std::nullopt;
@@ -132,7 +128,7 @@ sg::chess::core::AnalysisOutcome sg::chess::core::run_analysis(const AnalysisJob
     analysis.createdAt = static_cast<std::int64_t>(std::time(nullptr));
 
     const int total{ static_cast<int>(t_job.steps.size()) };
-    std::map<std::string, PositionEval> seen;
+    std::map<std::string, sg::chess::core::PositionEval> seen;
 
     if (t_progress)
     {

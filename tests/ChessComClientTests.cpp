@@ -31,10 +31,6 @@
 
 namespace
 {
-    namespace fs = std::filesystem;
-    namespace net = sg::chess::net;
-    using sg::chess::tests::FakeHttpClient;
-
     const std::string BASE{ "https://api.chess.com/pub/player/steffengo/games/" };
     const std::string ARCHIVES_URL{ BASE + "archives" };
     const std::string NOVEMBER_URL{ BASE + "2026/11" };
@@ -44,7 +40,7 @@ namespace
     constexpr std::time_t NOVEMBER_26{ 1795651200 };
     constexpr std::time_t FEBRUARY_15{ 1802649600 };
 
-    std::string ReadFileText(const fs::path& t_path)
+    std::string ReadFileText(const std::filesystem::path& t_path)
     {
         std::ifstream file{ t_path, std::ios::binary };
 
@@ -54,7 +50,7 @@ namespace
     // The recorded answer of chess.com for November (opponents are made anonymous), see tests/data.
     std::string November()
     {
-        return ReadFileText(fs::path{ SHARPBLUNDER_TEST_DATA_DIR } / "chesscom_2026-11.json");
+        return ReadFileText(std::filesystem::path{ SHARPBLUNDER_TEST_DATA_DIR } / "chesscom_2026-11.json");
     }
 
     std::string Archives()
@@ -63,12 +59,13 @@ namespace
     }
 
     // A new empty folder for the cache of a test.
-    fs::path MakeFolder(const std::string& t_name)
+    std::filesystem::path MakeFolder(const std::string& t_name)
     {
-        const fs::path folder{ fs::temp_directory_path() / ("sharpblunder-client-" + t_name) };
+        const std::filesystem::path folder{ std::filesystem::temp_directory_path() / ("sharpblunder-client-"
+                                                                                      + t_name) };
 
-        fs::remove_all(folder);
-        fs::create_directories(folder);
+        std::filesystem::remove_all(folder);
+        std::filesystem::create_directories(folder);
 
         return folder;
     }
@@ -76,11 +73,11 @@ namespace
     // The client of a test: no waiting (the waits are recorded), and a clock that the test sets.
     struct Setup
     {
-        FakeHttpClient http;
+        sg::chess::tests::FakeHttpClient http;
         std::vector<int> waits;
         std::time_t now{ NOVEMBER_26 };
-        fs::path folder;
-        net::ClientOptions options;
+        std::filesystem::path folder;
+        sg::chess::net::ClientOptions options;
 
         explicit Setup(const std::string& t_name)
             : folder(MakeFolder(t_name))
@@ -92,14 +89,14 @@ namespace
 
         ~Setup()
         {
-            fs::remove_all(folder);
+            std::filesystem::remove_all(folder);
         }
 
         // Fetches with a new client, as the program does after a restart. The cache is on disk.
-        net::FetchResult Fetch(const std::string& t_user = "SteffenGo", const std::int64_t t_since = 0,
-                               const std::atomic<bool>* t_cancel = nullptr, const bool t_refreshAll = false)
+        sg::chess::net::FetchResult Fetch(const std::string& t_user = "SteffenGo", const std::int64_t t_since = 0,
+                                          const std::atomic<bool>* t_cancel = nullptr, const bool t_refreshAll = false)
         {
-            net::ChessComClient client{ http, folder, options };
+            sg::chess::net::ChessComClient client{ http, folder, options };
 
             return client.Fetch(t_user, t_since, {}, t_cancel, t_refreshAll);
         }
@@ -119,7 +116,7 @@ namespace
 
         const auto result{ setup.Fetch() };
 
-        CHECK(result.error == net::FetchError::NONE);
+        CHECK(result.error == sg::chess::net::FetchError::NONE);
         CHECK(result.games.size() == 8);
         CHECK(result.monthsDownloaded == 2);
         CHECK(result.monthsFromCache == 0);
@@ -143,11 +140,11 @@ namespace
         }
 
         // The cache folder is named after the user in lower case.
-        CHECK(fs::exists(setup.folder / "steffengo" / "archives.json"));
-        CHECK(fs::exists(setup.folder / "steffengo" / "2026-11.json"));
-        CHECK(fs::exists(setup.folder / "steffengo" / "2026-11.meta.json"));
+        CHECK(std::filesystem::exists(setup.folder / "steffengo" / "archives.json"));
+        CHECK(std::filesystem::exists(setup.folder / "steffengo" / "2026-11.json"));
+        CHECK(std::filesystem::exists(setup.folder / "steffengo" / "2026-11.meta.json"));
         CHECK(ReadFileText(setup.folder / "steffengo" / "2026-11.json") == November());
-        CHECK(!fs::exists(setup.folder / "steffengo" / "2026-11.json.tmp"));
+        CHECK(!std::filesystem::exists(setup.folder / "steffengo" / "2026-11.json.tmp"));
     }
 
     void TestCacheAndEtag()
@@ -163,7 +160,7 @@ namespace
 
         // Both months are young, so they are asked again, with the ETag of the first answer.
         const auto second{ setup.Fetch() };
-        CHECK(second.error == net::FetchError::NONE);
+        CHECK(second.error == sg::chess::net::FetchError::NONE);
         CHECK(second.games.size() == 8);
         CHECK(second.monthsDownloaded == 0);
         CHECK(second.monthsFromCache == 2);
@@ -215,7 +212,7 @@ namespace
 
         // A start in November: only the month of November is asked for. October has nothing from this time on.
         const auto result{ setup.Fetch("SteffenGo", 1794744000) };  // 2026-11-15 12:00 UTC
-        CHECK(result.error == net::FetchError::NONE);
+        CHECK(result.error == sg::chess::net::FetchError::NONE);
         CHECK(result.games.size() == 8);
         CHECK(setup.http.Count(OCTOBER_URL) == 0);
         CHECK(setup.http.Count(NOVEMBER_URL) == 1);
@@ -227,18 +224,18 @@ namespace
         // A start in October: both months.
         const auto all{ setup.Fetch("SteffenGo", 1793487600) };  // 2026-10-31 23:00 UTC
         CHECK(setup.http.Count(OCTOBER_URL) == 1);
-        CHECK(all.error == net::FetchError::NONE);
+        CHECK(all.error == sg::chess::net::FetchError::NONE);
 
         // A start before everything, and 0: everything.
-        CHECK(setup.Fetch("SteffenGo", 1).error == net::FetchError::NONE);
+        CHECK(setup.Fetch("SteffenGo", 1).error == sg::chess::net::FetchError::NONE);
         CHECK(setup.http.Count(OCTOBER_URL) == 2);
-        CHECK(setup.Fetch("SteffenGo", 0).error == net::FetchError::NONE);
+        CHECK(setup.Fetch("SteffenGo", 0).error == sg::chess::net::FetchError::NONE);
         CHECK(setup.http.Count(OCTOBER_URL) == 3);
 
         // A start after the newest month: nothing is fetched, and that is no error.
         const int novemberBefore{ setup.http.Count(NOVEMBER_URL) };
         const auto none{ setup.Fetch("SteffenGo", 1830000000) };  // 2027-12
-        CHECK(none.error == net::FetchError::NONE);
+        CHECK(none.error == sg::chess::net::FetchError::NONE);
         CHECK(none.games.empty());
         CHECK(setup.http.Count(NOVEMBER_URL) == novemberBefore);
     }
@@ -249,7 +246,7 @@ namespace
         setup.http.AddStatus(ARCHIVES_URL, 404);
 
         const auto result{ setup.Fetch() };
-        CHECK(result.error == net::FetchError::USER_NOT_FOUND);
+        CHECK(result.error == sg::chess::net::FetchError::USER_NOT_FOUND);
         CHECK(result.games.empty());
         CHECK(setup.http.Requests().size() == 1);
         CHECK(!result.message.empty());
@@ -262,7 +259,7 @@ namespace
         // Nothing that could change the address is sent to the server.
         for (const char* name : { "", "a/b", "../x", "a b", "a?b" })
         {
-            CHECK(setup.Fetch(name).error == net::FetchError::INVALID_USERNAME);
+            CHECK(setup.Fetch(name).error == sg::chess::net::FetchError::INVALID_USERNAME);
         }
 
         CHECK(setup.http.Requests().empty());
@@ -273,7 +270,7 @@ namespace
         Setup setup{ "rate" };
 
         // Two times "too many requests", then it works. The wait of the server is honored.
-        net::HttpResponse busy;
+        sg::chess::net::HttpResponse busy;
         busy.status = 429;
         busy.headers["retry-after"] = "7";
         setup.http.Add(ARCHIVES_URL, busy);
@@ -283,7 +280,7 @@ namespace
         setup.http.AddOk(OCTOBER_URL, "{\"games\":[]}");
 
         const auto result{ setup.Fetch() };
-        CHECK(result.error == net::FetchError::NONE);
+        CHECK(result.error == sg::chess::net::FetchError::NONE);
         CHECK(result.games.size() == 8);
         CHECK(setup.waits == (std::vector<int>{ 7000, 7000 }));
         CHECK(setup.http.Count(ARCHIVES_URL) == 3);
@@ -296,7 +293,7 @@ namespace
 
         // Without Retry-After: the default wait. After the third try, it gives up.
         const auto result{ setup.Fetch() };
-        CHECK(result.error == net::FetchError::RATE_LIMITED);
+        CHECK(result.error == sg::chess::net::FetchError::RATE_LIMITED);
         CHECK(result.games.empty());
         CHECK(setup.http.Count(ARCHIVES_URL) == 3);
         CHECK(setup.waits == (std::vector<int>{ 5000, 5000 }));
@@ -311,7 +308,7 @@ namespace
         // The network is gone: the games come from the cache, and the error is reported.
         setup.http.AddNetworkError(ARCHIVES_URL, "could not resolve host");
         const auto result{ setup.Fetch() };
-        CHECK(result.error == net::FetchError::NETWORK);
+        CHECK(result.error == sg::chess::net::FetchError::NETWORK);
         CHECK(result.games.size() == 8);
         CHECK(result.monthsFromCache == 2);
         CHECK(result.message.find("could not resolve host") != std::string::npos);
@@ -326,7 +323,7 @@ namespace
         setup.http.AddNetworkError(ARCHIVES_URL, "timeout");
 
         const auto result{ setup.Fetch() };
-        CHECK(result.error == net::FetchError::NETWORK);
+        CHECK(result.error == sg::chess::net::FetchError::NETWORK);
         CHECK(result.games.empty());
     }
 
@@ -339,7 +336,7 @@ namespace
 
         // The month that was fetched is kept. The error is reported.
         const auto result{ setup.Fetch() };
-        CHECK(result.error == net::FetchError::SERVER);
+        CHECK(result.error == sg::chess::net::FetchError::SERVER);
         CHECK(result.games.size() == 8);
         CHECK(result.monthsDownloaded == 1);
     }
@@ -353,16 +350,16 @@ namespace
 
         // A broken month is not put into the cache. The next month is still fetched.
         const auto result{ setup.Fetch() };
-        CHECK(result.error == net::FetchError::BAD_RESPONSE);
+        CHECK(result.error == sg::chess::net::FetchError::BAD_RESPONSE);
         CHECK(result.games.empty());
-        CHECK(!fs::exists(setup.folder / "steffengo" / "2026-11.json"));
-        CHECK(fs::exists(setup.folder / "steffengo" / "2026-10.json"));
+        CHECK(!std::filesystem::exists(setup.folder / "steffengo" / "2026-11.json"));
+        CHECK(std::filesystem::exists(setup.folder / "steffengo" / "2026-10.json"));
 
         // A broken list of archives.
         Setup other{ "brokenlist" };
         other.http.AddOk(ARCHIVES_URL, "<html>maintenance</html>");
-        CHECK(other.Fetch().error == net::FetchError::BAD_RESPONSE);
-        CHECK(!fs::exists(other.folder / "steffengo" / "archives.json"));
+        CHECK(other.Fetch().error == sg::chess::net::FetchError::BAD_RESPONSE);
+        CHECK(!std::filesystem::exists(other.folder / "steffengo" / "archives.json"));
     }
 
     void TestBrokenCache()
@@ -375,7 +372,7 @@ namespace
         std::ofstream{ setup.folder / "steffengo" / "2026-11.json", std::ios::trunc } << "{\"games\":[";
         setup.http.AddOk(NOVEMBER_URL, November(), "\"n9\"");
         const auto result{ setup.Fetch() };
-        CHECK(result.error == net::FetchError::NONE);
+        CHECK(result.error == sg::chess::net::FetchError::NONE);
         CHECK(result.games.size() == 8);
 
         // The last request for November was made without an ETag.
@@ -403,7 +400,7 @@ namespace
 
         // Addresses of other hosts, other users or of a form that is not a month are not asked for.
         const auto result{ setup.Fetch() };
-        CHECK(result.error == net::FetchError::NONE);
+        CHECK(result.error == sg::chess::net::FetchError::NONE);
         CHECK(setup.http.Requests().size() == 2);
         CHECK(setup.http.Count(evil) == 0);
         CHECK(setup.http.Count(other) == 0);
@@ -418,7 +415,7 @@ namespace
 
         // A month that is in the list but gone is no error.
         const auto result{ setup.Fetch() };
-        CHECK(result.error == net::FetchError::NONE);
+        CHECK(result.error == sg::chess::net::FetchError::NONE);
         CHECK(result.games.size() == 8);
     }
 
@@ -430,7 +427,7 @@ namespace
                          "{\"games\":[{\"rules\":\"chess960\",\"pgn\":\"x\",\"uuid\":\"1\"},{\"x\":1}]}");
 
         const auto result{ setup.Fetch() };
-        CHECK(result.error == net::FetchError::NONE);
+        CHECK(result.error == sg::chess::net::FetchError::NONE);
         CHECK(result.games.empty());
         CHECK(result.skippedVariants == 1);
         CHECK(result.skippedBroken == 1);
@@ -443,17 +440,18 @@ namespace
 
         std::atomic<bool> cancel{ true };
         const auto result{ setup.Fetch("SteffenGo", 0, &cancel) };
-        CHECK(result.error == net::FetchError::CANCELLED);
+        CHECK(result.error == sg::chess::net::FetchError::CANCELLED);
         CHECK(result.games.empty());
 
         // Cancelled between two months: what is there is returned.
         Setup second{ "cancel2" };
         second.AddNormal();
         std::atomic<bool> stop{ false };
-        net::ChessComClient client{ second.http, second.folder, second.options };
+        sg::chess::net::ChessComClient client{ second.http, second.folder, second.options };
         const auto partial{ client.Fetch(
-            "SteffenGo", 0, [&](const net::FetchProgress& t_progress) { stop = t_progress.done == 1; }, &stop) };
-        CHECK(partial.error == net::FetchError::CANCELLED);
+            "SteffenGo", 0, [&](const sg::chess::net::FetchProgress& t_progress) { stop = t_progress.done
+                                                                                   == 1; }, &stop) };
+        CHECK(partial.error == sg::chess::net::FetchError::CANCELLED);
         CHECK(partial.games.size() == 8);
         CHECK(second.http.Count(OCTOBER_URL) == 0);
     }
@@ -462,8 +460,9 @@ namespace
     template <typename Function>
     std::vector<std::string> LoggedBy(const std::string& t_name, const Function& t_function)
     {
-        const fs::path file{ fs::temp_directory_path() / ("sharpblunder-test-chesscom-" + t_name + ".log") };
-        fs::remove(file);
+        const std::filesystem::path file{ std::filesystem::temp_directory_path() / ("sharpblunder-test-chesscom-"
+                                                                                    + t_name + ".log") };
+        std::filesystem::remove(file);
 
         sg::chess::core::Log::Options options;
         options.file = file;
@@ -482,7 +481,7 @@ namespace
             lines.push_back(line);
         }
 
-        fs::remove(file);
+        std::filesystem::remove(file);
 
         return lines;
     }
@@ -531,7 +530,7 @@ namespace
                                        Setup setup{ "logsince" };
                                        setup.AddNormal();
                                        CHECK(setup.Fetch("SteffenGo", 1794744000, nullptr, true).error
-                                             == net::FetchError::NONE);
+                                             == sg::chess::net::FetchError::NONE);
                                    }) };
         CHECK(Logged(since, "info", "(since 2026-11-15, asking for every month again)"));
     }
@@ -562,14 +561,14 @@ namespace
                                    []()
                                    {
                                        Setup setup{ "lograte" };
-                                       net::HttpResponse busy;
+                                       sg::chess::net::HttpResponse busy;
                                        busy.status = 429;
                                        busy.headers["retry-after"] = "7";
                                        setup.http.Add(ARCHIVES_URL, busy);
                                        setup.http.AddOk(ARCHIVES_URL, Archives(), "\"a1\"");
                                        setup.http.AddOk(NOVEMBER_URL, November());
                                        setup.http.AddOk(OCTOBER_URL, "{\"games\":[]}");
-                                       CHECK(setup.Fetch().error == net::FetchError::NONE);
+                                       CHECK(setup.Fetch().error == sg::chess::net::FetchError::NONE);
                                    }) };
 
         CHECK(Logged(lines, "debug", " -> HTTP 429, "));
@@ -582,7 +581,7 @@ namespace
                                    {
                                        Setup setup{ "logratestays" };
                                        setup.http.AddStatus(ARCHIVES_URL, 429);
-                                       CHECK(setup.Fetch().error == net::FetchError::RATE_LIMITED);
+                                       CHECK(setup.Fetch().error == sg::chess::net::FetchError::RATE_LIMITED);
                                    }) };
 
         CHECK(Logged(stays, "warning", "waiting 5 s, then try 2 of 3"));
@@ -601,7 +600,7 @@ namespace
                                          setup.AddNormal();
                                          CHECK(setup.Fetch().games.size() == 8);
                                          setup.http.AddNetworkError(ARCHIVES_URL, "could not resolve host");
-                                         CHECK(setup.Fetch().error == net::FetchError::NETWORK);
+                                         CHECK(setup.Fetch().error == sg::chess::net::FetchError::NETWORK);
                                      }) };
 
         CHECK(Logged(offline, "warning", "chess.com: GET " + ARCHIVES_URL + " failed after "));
@@ -615,7 +614,7 @@ namespace
                                      {
                                          Setup setup{ "logunknown" };
                                          setup.http.AddStatus(ARCHIVES_URL, 404);
-                                         CHECK(setup.Fetch().error == net::FetchError::USER_NOT_FOUND);
+                                         CHECK(setup.Fetch().error == sg::chess::net::FetchError::USER_NOT_FOUND);
                                      }) };
 
         CHECK(Logged(unknown, "debug", " -> HTTP 404, "));
@@ -627,7 +626,8 @@ namespace
                                      []()
                                      {
                                          Setup setup{ "loginvalid" };
-                                         CHECK(setup.Fetch("bad name!").error == net::FetchError::INVALID_USERNAME);
+                                         CHECK(setup.Fetch("bad name!").error
+                                               == sg::chess::net::FetchError::INVALID_USERNAME);
                                          CHECK(setup.http.Requests().empty());
                                      }) };
 
@@ -648,7 +648,7 @@ namespace
                                          setup.http.AddOk(ARCHIVES_URL, "{\"archives\":[\"" + evil + "\",\"" + BASE
                                                                             + "latest\",\"" + NOVEMBER_URL + "\"]}");
                                          setup.http.AddOk(NOVEMBER_URL, November());
-                                         CHECK(setup.Fetch().error == net::FetchError::NONE);
+                                         CHECK(setup.Fetch().error == sg::chess::net::FetchError::NONE);
                                      }) };
 
         CHECK(Logged(foreign, "warning", "chess.com: 2 addresses in the list of archives are not months of "));
@@ -676,12 +676,13 @@ namespace
         Setup setup{ "progress" };
         setup.AddNormal();
 
-        std::vector<net::FetchProgress> steps;
-        net::ChessComClient client{ setup.http, setup.folder, setup.options };
+        std::vector<sg::chess::net::FetchProgress> steps;
+        sg::chess::net::ChessComClient client{ setup.http, setup.folder, setup.options };
         const auto result{ client.Fetch(
-            "SteffenGo", 0, [&](const net::FetchProgress& t_progress) { steps.push_back(t_progress); }, nullptr) };
+            "SteffenGo", 0,
+            [&](const sg::chess::net::FetchProgress& t_progress) { steps.push_back(t_progress); }, nullptr) };
 
-        CHECK(result.error == net::FetchError::NONE);
+        CHECK(result.error == sg::chess::net::FetchError::NONE);
         CHECK(steps.size() == 3);
         CHECK(steps[0].done == 0 && steps[0].total == 2 && steps[0].month == "2026-11");
         CHECK(steps[1].done == 1 && steps[1].month == "2026-10");

@@ -26,8 +26,6 @@
 
 namespace
 {
-    namespace core = sg::chess::core;
-
     // The engine says "bestmove e2e4 ponder e7e5". The move is the second word. "(none)" means that there is no move.
     std::string BestMoveOf(const std::string& t_line)
     {
@@ -36,7 +34,7 @@ namespace
         const std::size_t end{ t_line.find(' ', start) };
         const std::string word{ t_line.substr(start, end == std::string::npos ? std::string::npos : end - start) };
 
-        return word == "(none)" || !core::Move::FromUci(word) ? std::string{} : word;
+        return word == "(none)" || !sg::chess::core::Move::FromUci(word) ? std::string{} : word;
     }
 
     // The second field of a FEN says whose turn it is.
@@ -71,7 +69,7 @@ sg::chess::core::EvaluationResult sg::chess::engine::StockfishEvaluator::Evaluat
                                                                                   const int t_depth,
                                                                                   const std::atomic<bool>* t_cancel)
 {
-    core::EvaluationResult result;
+    sg::chess::core::EvaluationResult result;
 
     if (t_cancel != nullptr && t_cancel->load())
     {
@@ -94,7 +92,8 @@ sg::chess::core::EvaluationResult sg::chess::engine::StockfishEvaluator::Evaluat
     }
     catch (const std::runtime_error&)
     {
-        core::Log::Warn("Evaluator: cannot write to the engine '{}', it is not running any more", m_engine.Name());
+        sg::chess::core::Log::Warn("Evaluator: cannot write to the engine '{}', it is not running any more",
+                                   m_engine.Name());
         m_failed = true;
         result.error = "Cannot write to the engine";
 
@@ -118,8 +117,8 @@ sg::chess::core::EvaluationResult sg::chess::engine::StockfishEvaluator::Evaluat
             }
             catch (const std::runtime_error&)
             {
-                core::Log::Warn("Evaluator: cannot write to the engine '{}', it is not running any more",
-                                m_engine.Name());
+                sg::chess::core::Log::Warn("Evaluator: cannot write to the engine '{}', it is not running any more",
+                                           m_engine.Name());
                 m_failed = true;
                 result.error = "Cannot write to the engine";
 
@@ -140,15 +139,16 @@ sg::chess::core::EvaluationResult sg::chess::engine::StockfishEvaluator::Evaluat
 
             if (!last)
             {
-                core::Log::Warn("Evaluator: the engine sent no evaluation for {}", t_fen);
+                sg::chess::core::Log::Warn("Evaluator: the engine sent no evaluation for {}", t_fen);
                 result.error = "The engine sent no evaluation";
 
                 return result;
             }
 
             // The score is from the point of view of the side to move. The analysis uses White's point of view.
-            result.eval = core::PositionEval{ last->score.FromSideToMove(IsWhiteToMove(t_fen)), BestMoveOf(line),
-                                              last->depth };
+            result.eval = sg::chess::core::PositionEval{ last->score.FromSideToMove(IsWhiteToMove(t_fen)),
+                                                         BestMoveOf(line),
+                                                         last->depth };
 
             return result;
         }
@@ -159,7 +159,7 @@ sg::chess::core::EvaluationResult sg::chess::engine::StockfishEvaluator::Evaluat
         }
     }
 
-    core::Log::Warn("Evaluator: the engine '{}' stopped while it was working on {}", m_engine.Name(), t_fen);
+    sg::chess::core::Log::Warn("Evaluator: the engine '{}' stopped while it was working on {}", m_engine.Name(), t_fen);
     m_failed = true;
     result.error = "The engine has stopped";
 

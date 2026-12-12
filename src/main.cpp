@@ -30,8 +30,6 @@
 
 namespace
 {
-    namespace core = sg::chess::core;
-
     // The kind of build, for the first line of the log.
 #if defined(SB_DEBUG_BUILD)
     constexpr const char* BUILD_NAME{ "debug" };
@@ -44,19 +42,19 @@ namespace
     // file cannot be made, the program goes on and says so on the console.
     void StartLog(const std::filesystem::path& t_dataDir)
     {
-        core::Log::Options options;
-        options.file = core::Log::FilePath(t_dataDir);
-        options.level = core::Log::LevelFromEnvironment(core::Log::DefaultLevel());
-        options.console = core::Log::ConsoleIsTerminal();
+        sg::chess::core::Log::Options options;
+        options.file = sg::chess::core::Log::FilePath(t_dataDir);
+        options.level = sg::chess::core::Log::LevelFromEnvironment(sg::chess::core::Log::DefaultLevel());
+        options.console = sg::chess::core::Log::ConsoleIsTerminal();
 
-        if (const auto problem{ core::Log::Init(options) })
+        if (const auto problem{ sg::chess::core::Log::Init(options) })
         {
             std::cerr << "Warning: " << *problem << '\n';
         }
 
-        core::Log::Info("SharpBlunder starts ({} build, log level {}, log file {})", BUILD_NAME,
-                        core::Log::LevelName(options.level), options.file.string());
-        core::Log::Info("Data folder: {}", t_dataDir.string());
+        sg::chess::core::Log::Info("SharpBlunder starts ({} build, log level {}, log file {})", BUILD_NAME,
+                                   sg::chess::core::Log::LevelName(options.level), options.file.string());
+        sg::chess::core::Log::Info("Data folder: {}", t_dataDir.string());
     }
 } // namespace
 
@@ -70,35 +68,36 @@ int main(const int argc, char** argv)
 
     try
     {
-        StartLog(core::data_dir());
+        StartLog(sg::chess::core::data_dir());
 
         // The path from the command line, the environment or the settings. If Stockfish cannot be started with it,
         // a small window asks for the path, and the answer is saved. Without a window the program could only end.
-        const auto loaded{ core::load_settings(core::settings_path()) };
+        const auto loaded{ sg::chess::core::load_settings(sg::chess::core::settings_path()) };
 
         if (!loaded.problem.empty())
         {
             std::cerr << "Warning: " << loaded.problem << '\n';
         }
 
-        std::string stockfish{ core::stockfish_path(argc, argv, loaded.settings.engine.path) };
-        core::Log::Info("Engine: Stockfish is looked for as '{}'", stockfish);
+        std::string stockfish{ sg::chess::core::stockfish_path(argc, argv, loaded.settings.engine.path) };
+        sg::chess::core::Log::Info("Engine: Stockfish is looked for as '{}'", stockfish);
 
         if (!sg::chess::engine::check_engine(stockfish, true).ok)
         {
-            core::Log::Warn("Engine: Stockfish cannot be started with '{}', the user is asked for a path", stockfish);
+            sg::chess::core::Log::Warn("Engine: Stockfish cannot be started with '{}', the user is asked for a path",
+                                       stockfish);
 
             const auto chosen{ sg::chess::ui::run_engine_setup(stockfish, SHARPBLUNDER_ASSET_DIR) };
 
             if (!chosen)
             {
-                core::Log::Info("Engine: the user closed the window without a path, the program ends");
-                core::Log::Shutdown();
+                sg::chess::core::Log::Info("Engine: the user closed the window without a path, the program ends");
+                sg::chess::core::Log::Shutdown();
 
                 return EXIT_FAILURE;
             }
 
-            core::Log::Info("Engine: the user chose '{}'", *chosen);
+            sg::chess::core::Log::Info("Engine: the user chose '{}'", *chosen);
             stockfish = *chosen;
         }
 
@@ -108,12 +107,12 @@ int main(const int argc, char** argv)
     catch (const std::exception& e)
     {
         std::cerr << "Fatal error: " << e.what() << '\n';
-        core::Log::Critical("Fatal error: {}", e.what());
+        sg::chess::core::Log::Critical("Fatal error: {}", e.what());
         result = EXIT_FAILURE;
     }
 
-    core::Log::Info("SharpBlunder ends (exit code {})", result);
-    core::Log::Shutdown();
+    sg::chess::core::Log::Info("SharpBlunder ends (exit code {})", result);
+    sg::chess::core::Log::Shutdown();
 
     return result;
 }

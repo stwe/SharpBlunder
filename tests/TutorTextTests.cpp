@@ -24,26 +24,23 @@
 
 namespace
 {
-    namespace core = sg::chess::core;
-    using core::Color;
-    using core::Score;
-
-    Score Cp(const int t_value)
+    sg::chess::core::Score Cp(const int t_value)
     {
-        return Score{ Score::Kind::CENTIPAWNS, t_value };
+        return sg::chess::core::Score{ sg::chess::core::Score::Kind::CENTIPAWNS, t_value };
     }
 
-    Score Mate(const int t_moves)
+    sg::chess::core::Score Mate(const int t_moves)
     {
-        return Score{ Score::Kind::MATE, t_moves };
+        return sg::chess::core::Score{ sg::chess::core::Score::Kind::MATE, t_moves };
     }
 
     // An analysis of a game with the given scores of the positions (the first one is the start position), the moves
     // that were played, and the best move of every position.
-    core::GameAnalysis Make(const std::vector<Score>& t_scores, const std::vector<std::string>& t_moves,
-                            const std::vector<std::string>& t_best)
+    sg::chess::core::GameAnalysis Make(const std::vector<sg::chess::core::Score>& t_scores,
+                                       const std::vector<std::string>& t_moves,
+                                       const std::vector<std::string>& t_best)
     {
-        core::GameAnalysis analysis;
+        sg::chess::core::GameAnalysis analysis;
         analysis.startFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
         analysis.moves = t_moves;
 
@@ -55,11 +52,12 @@ namespace
         return analysis;
     }
 
-    std::string Comment(const core::GameAnalysis& t_analysis, const int t_ply, const std::string& t_better = "")
+    std::string Comment(const sg::chess::core::GameAnalysis& t_analysis, const int t_ply,
+                        const std::string& t_better = "")
     {
-        const auto assessment{ core::assess_game(t_analysis.Scores(), Color::WHITE) };
+        const auto assessment{ sg::chess::core::assess_game(t_analysis.Scores(), sg::chess::core::Color::WHITE) };
 
-        return core::tutor_comment(t_analysis, assessment, t_ply, "1.e4", t_better);
+        return sg::chess::core::tutor_comment(t_analysis, assessment, t_ply, "1.e4", t_better);
     }
 
     void TestGoodMoves()
@@ -72,8 +70,8 @@ namespace
 
         // A good move has no "better" move in the text, even if one is given.
         CHECK(Comment(analysis, 2, "1...c5") == "1.e4 is a good move.");
-        CHECK(core::has_better_move(analysis, 2));
-        CHECK(!core::has_better_move(analysis, 1));
+        CHECK(sg::chess::core::has_better_move(analysis, 2));
+        CHECK(!sg::chess::core::has_better_move(analysis, 1));
     }
 
     void TestJudgedMoves()
@@ -126,12 +124,12 @@ namespace
         CHECK(Comment(analysis, -1).empty());
         CHECK(Comment(analysis, 100).empty());
 
-        CHECK(!core::has_better_move(analysis, 0));
-        CHECK(!core::has_better_move(analysis, 2));
+        CHECK(!sg::chess::core::has_better_move(analysis, 0));
+        CHECK(!sg::chess::core::has_better_move(analysis, 2));
 
         // No best move of the engine for the position: nothing better is known.
         const auto none{ Make({ Cp(0), Cp(20) }, { "e2e4" }, { "", "" }) };
-        CHECK(!core::has_better_move(none, 1));
+        CHECK(!sg::chess::core::has_better_move(none, 1));
     }
 } // namespace
 

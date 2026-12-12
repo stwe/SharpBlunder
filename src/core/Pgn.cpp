@@ -27,9 +27,6 @@
 
 namespace
 {
-    using Annotation = sg::chess::core::GameState::Annotation;
-    using sg::chess::core::GameState;
-
     constexpr std::size_t LINE_WIDTH{ 80 };
     constexpr std::string_view WHITESPACE{ " \t\r\n" };
     constexpr std::string_view NO_DATE{ "????.??.??" };
@@ -147,7 +144,8 @@ namespace
     }
 
     // Writes the moves of a line, with their variations. The line starts with t_first.
-    void EmitLine(const GameState& t_game, const GameState::NodeId t_first, const bool t_nested,
+    void EmitLine(const sg::chess::core::GameState& t_game, const sg::chess::core::GameState::NodeId t_first,
+                  const bool t_nested,
                   std::vector<std::string>& t_tokens)
     {
         if (t_nested)
@@ -161,15 +159,15 @@ namespace
             }
         }
 
-        std::optional<GameState::NodeId> id{ t_first };
+        std::optional<sg::chess::core::GameState::NodeId> id{ t_first };
 
         // Black's move gets a number at the start of a line and after a comment or a variation.
         bool forceNumber{ true };
 
         while (id)
         {
-            const GameState::Node& node{ t_game.At(*id) };
-            const GameState::Node& parent{ t_game.At(*node.parent) };
+            const sg::chess::core::GameState::Node& node{ t_game.At(*id) };
+            const sg::chess::core::GameState::Node& parent{ t_game.At(*node.parent) };
             const bool whiteMoves{ parent.info.position.SideToMove() == sg::chess::core::Color::WHITE };
 
             if (whiteMoves || forceNumber)
@@ -376,7 +374,8 @@ namespace
     class MoveReader
     {
     public:
-        MoveReader(const std::string_view t_text, GameState& t_game, sg::chess::core::PgnHeaders& t_headers)
+        MoveReader(const std::string_view t_text, sg::chess::core::GameState& t_game,
+                   sg::chess::core::PgnHeaders& t_headers)
             : m_text(t_text)
             , m_game(t_game)
             , m_headers(t_headers)
@@ -469,7 +468,7 @@ namespace
                 return;
             }
 
-            Annotation note{ m_game.Current().note };
+            sg::chess::core::GameState::Annotation note{ m_game.Current().note };
             note.comment += (note.comment.empty() || split.text.empty() ? "" : "\n") + split.text;
             note.commands += (note.commands.empty() || split.commands.empty() ? "" : " ") + split.commands;
             m_game.SetAnnotation(m_game.CurrentId(), std::move(note));
@@ -523,7 +522,7 @@ namespace
 
         void AddGlyph(const int t_nag)
         {
-            Annotation note{ m_game.Current().note };
+            sg::chess::core::GameState::Annotation note{ m_game.Current().note };
             note.nags.push_back(t_nag);
             m_game.SetAnnotation(m_game.CurrentId(), std::move(note));
         }
@@ -595,7 +594,7 @@ namespace
             {
                 m_game.SetLineComment(m_game.CurrentId(), m_pendingLine);
 
-                Annotation note{ m_game.Current().note };
+                sg::chess::core::GameState::Annotation note{ m_game.Current().note };
                 note.commands += (note.commands.empty() || m_pendingCommands.empty() ? "" : " ") + m_pendingCommands;
                 m_game.SetAnnotation(m_game.CurrentId(), std::move(note));
             }
@@ -611,11 +610,12 @@ namespace
         }
 
         std::string_view m_text;
-        GameState& m_game;
+        sg::chess::core::GameState& m_game;
         sg::chess::core::PgnHeaders& m_headers;
         std::size_t m_pos{ 0 };
 
-        std::vector<GameState::NodeId> m_resume;  // for every open variation: the move it is an alternative to
+        // For every open variation: the move it is an alternative to.
+        std::vector<sg::chess::core::GameState::NodeId> m_resume;
         bool m_lineHasMove{ false };              // the current line has a move already
         std::string m_pendingLine;                // the comment of a variation, until its first move is read
         std::string m_pendingCommands;            // the commands that came with it
@@ -690,7 +690,7 @@ std::string sg::chess::core::PgnHeaders::PlayerRating(const Color t_color) const
 // Writing and reading
 //-------------------------------------------------
 
-std::string sg::chess::core::pgn_write(const GameState& t_game, const PgnHeaders& t_headers)
+std::string sg::chess::core::pgn_write(const sg::chess::core::GameState& t_game, const PgnHeaders& t_headers)
 {
     std::string text;
 
@@ -728,7 +728,7 @@ std::string sg::chess::core::pgn_write(const GameState& t_game, const PgnHeaders
 
     std::vector<std::string> tokens;
 
-    const GameState::Node& start{ t_game.At(0) };
+    const sg::chess::core::GameState::Node& start{ t_game.At(0) };
     if (!start.note.comment.empty() || !start.note.commands.empty())
     {
         tokens.push_back(BraceComment(start.note.comment, start.note.commands));
@@ -769,7 +769,7 @@ sg::chess::core::PgnGame sg::chess::core::pgn_read(const std::string_view t_text
         }
     }
 
-    PgnGame result{ std::move(headers), GameState(t_rules, start) };
+    PgnGame result{ std::move(headers), sg::chess::core::GameState(t_rules, start) };
 
     MoveReader reader{ t_text, result.game, result.headers };
     reader.Read(movesStart);

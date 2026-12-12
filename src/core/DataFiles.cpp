@@ -22,10 +22,6 @@
 
 namespace
 {
-    namespace fs = std::filesystem;
-
-    using sg::chess::core::DataKind;
-
     // The folders of the kinds, directly in the data folder.
     constexpr std::string_view CHESSCOM_DIR{ "chesscom" };
     constexpr std::string_view ANALYSIS_DIR{ "analysis" };
@@ -93,28 +89,29 @@ namespace
     }
 
     // True for a real file. A link is not one: it is not followed, so what it points to is never touched.
-    bool IsFile(const fs::directory_entry& t_entry)
+    bool IsFile(const std::filesystem::directory_entry& t_entry)
     {
         std::error_code ec;
 
-        return t_entry.symlink_status(ec).type() == fs::file_type::regular;
+        return t_entry.symlink_status(ec).type() == std::filesystem::file_type::regular;
     }
 
     // True for a real folder (and not for a link to one).
-    bool IsFolder(const fs::directory_entry& t_entry)
+    bool IsFolder(const std::filesystem::directory_entry& t_entry)
     {
         std::error_code ec;
 
-        return t_entry.symlink_status(ec).type() == fs::file_type::directory;
+        return t_entry.symlink_status(ec).type() == std::filesystem::file_type::directory;
     }
 
     // The folders one level below a folder, sorted.
-    std::vector<fs::path> SubFolders(const fs::path& t_folder)
+    std::vector<std::filesystem::path> SubFolders(const std::filesystem::path& t_folder)
     {
-        std::vector<fs::path> folders;
+        std::vector<std::filesystem::path> folders;
         std::error_code ec;
 
-        for (fs::directory_iterator it{ t_folder, ec }; !ec && it != fs::directory_iterator{}; it.increment(ec))
+        for (std::filesystem::directory_iterator it{ t_folder, ec };
+             !ec && it != std::filesystem::directory_iterator{}; it.increment(ec))
         {
             if (IsFolder(*it))
             {
@@ -129,11 +126,13 @@ namespace
 
     // The files directly in a folder whose names are accepted.
     template <typename Accept>
-    void AddFiles(const fs::path& t_folder, const Accept& t_accept, std::vector<fs::path>& t_out)
+    void AddFiles(const std::filesystem::path& t_folder, const Accept& t_accept,
+                  std::vector<std::filesystem::path>& t_out)
     {
         std::error_code ec;
 
-        for (fs::directory_iterator it{ t_folder, ec }; !ec && it != fs::directory_iterator{}; it.increment(ec))
+        for (std::filesystem::directory_iterator it{ t_folder, ec };
+             !ec && it != std::filesystem::directory_iterator{}; it.increment(ec))
         {
             if (IsFile(*it) && t_accept(it->path().filename().string()))
             {
@@ -144,29 +143,29 @@ namespace
 } // namespace
 
 std::vector<std::filesystem::path> sg::chess::core::data_files(const std::filesystem::path& t_dataDir,
-                                                               const DataKind t_kind)
+                                                               const sg::chess::core::DataKind t_kind)
 {
-    std::vector<fs::path> files;
+    std::vector<std::filesystem::path> files;
 
     switch (t_kind)
     {
-    case DataKind::CHESSCOM_CACHE:
+    case sg::chess::core::DataKind::CHESSCOM_CACHE:
         // chesscom/<user>/<file>
-        for (const fs::path& user : SubFolders(t_dataDir / CHESSCOM_DIR))
+        for (const std::filesystem::path& user : SubFolders(t_dataDir / CHESSCOM_DIR))
         {
             AddFiles(user, IsChessComCacheName, files);
         }
 
         break;
-    case DataKind::ANALYSES:
+    case sg::chess::core::DataKind::ANALYSES:
         // analysis/<source>/<id>.json
-        for (const fs::path& source : SubFolders(t_dataDir / ANALYSIS_DIR))
+        for (const std::filesystem::path& source : SubFolders(t_dataDir / ANALYSIS_DIR))
         {
             AddFiles(source, IsAnalysisName, files);
         }
 
         break;
-    case DataKind::GAMES:
+    case sg::chess::core::DataKind::GAMES:
         // games/<name>.pgn
         AddFiles(t_dataDir / GAMES_DIR, IsGameName, files);
         break;
@@ -177,14 +176,15 @@ std::vector<std::filesystem::path> sg::chess::core::data_files(const std::filesy
     return files;
 }
 
-sg::chess::core::DataUsage sg::chess::core::data_usage(const std::filesystem::path& t_dataDir, const DataKind t_kind)
+sg::chess::core::DataUsage sg::chess::core::data_usage(const std::filesystem::path& t_dataDir,
+                                                       const sg::chess::core::DataKind t_kind)
 {
     DataUsage usage;
 
-    for (const fs::path& file : data_files(t_dataDir, t_kind))
+    for (const std::filesystem::path& file : data_files(t_dataDir, t_kind))
     {
         std::error_code ec;
-        const std::uintmax_t size{ fs::file_size(file, ec) };
+        const std::uintmax_t size{ std::filesystem::file_size(file, ec) };
 
         ++usage.files;
         usage.bytes += ec ? 0 : size;
@@ -194,15 +194,15 @@ sg::chess::core::DataUsage sg::chess::core::data_usage(const std::filesystem::pa
 }
 
 sg::chess::core::ClearResult sg::chess::core::clear_data(const std::filesystem::path& t_dataDir,
-                                                         const DataKind t_kind)
+                                                         const sg::chess::core::DataKind t_kind)
 {
     ClearResult result;
 
-    for (const fs::path& file : data_files(t_dataDir, t_kind))
+    for (const std::filesystem::path& file : data_files(t_dataDir, t_kind))
     {
         std::error_code ec;
 
-        if (fs::remove(file, ec) && !ec)
+        if (std::filesystem::remove(file, ec) && !ec)
         {
             ++result.removed;
         }
@@ -213,14 +213,15 @@ sg::chess::core::ClearResult sg::chess::core::clear_data(const std::filesystem::
     }
 
     // A folder of a user or of a source that has nothing left is removed. One that holds something else stays.
-    const fs::path top{ t_kind == DataKind::CHESSCOM_CACHE ? CHESSCOM_DIR : ANALYSIS_DIR };
+    const std::filesystem::path top{ t_kind == sg::chess::core::DataKind::CHESSCOM_CACHE ? CHESSCOM_DIR
+                                     : ANALYSIS_DIR };
 
-    if (t_kind != DataKind::GAMES)
+    if (t_kind != sg::chess::core::DataKind::GAMES)
     {
-        for (const fs::path& folder : SubFolders(t_dataDir / top))
+        for (const std::filesystem::path& folder : SubFolders(t_dataDir / top))
         {
             std::error_code ec;
-            fs::remove(folder, ec); // fails for a folder that is not empty, which is what is wanted
+            std::filesystem::remove(folder, ec); // fails for a folder that is not empty, which is what is wanted
         }
     }
 

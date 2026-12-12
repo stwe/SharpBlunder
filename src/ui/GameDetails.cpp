@@ -43,19 +43,18 @@ namespace
     };
 
     // The words are marked for translation with tr_noop and translated where they are shown.
-    using sg::chess::core::tr_noop;
 
     constexpr std::array<TimeControlPreset, 10> PRESETS{ {
-        { "1+0", tr_noop("1 min  (Bullet)") },
-        { "2+1", tr_noop("2 min + 1 s  (Bullet)") },
-        { "3+0", tr_noop("3 min  (Blitz)") },
-        { "3+2", tr_noop("3 min + 2 s  (Blitz)") },
-        { "5+0", tr_noop("5 min  (Blitz)") },
-        { "5+3", tr_noop("5 min + 3 s  (Blitz)") },
-        { "10+0", tr_noop("10 min  (Rapid)") },
-        { "15+10", tr_noop("15 min + 10 s  (Rapid)") },
-        { "30+0", tr_noop("30 min  (Classical)") },
-        { "90+30", tr_noop("90 min + 30 s  (Classical)") },
+        { "1+0", sg::chess::core::tr_noop("1 min  (Bullet)") },
+        { "2+1", sg::chess::core::tr_noop("2 min + 1 s  (Bullet)") },
+        { "3+0", sg::chess::core::tr_noop("3 min  (Blitz)") },
+        { "3+2", sg::chess::core::tr_noop("3 min + 2 s  (Blitz)") },
+        { "5+0", sg::chess::core::tr_noop("5 min  (Blitz)") },
+        { "5+3", sg::chess::core::tr_noop("5 min + 3 s  (Blitz)") },
+        { "10+0", sg::chess::core::tr_noop("10 min  (Rapid)") },
+        { "15+10", sg::chess::core::tr_noop("15 min + 10 s  (Rapid)") },
+        { "30+0", sg::chess::core::tr_noop("30 min  (Classical)") },
+        { "90+30", sg::chess::core::tr_noop("90 min + 30 s  (Classical)") },
     } };
 
     // What a result looks like in the PGN file, and what the list in the window says.
@@ -66,10 +65,10 @@ namespace
     };
 
     constexpr std::array<ResultOption, 4> RESULTS{ {
-        { "*", tr_noop("* (unknown, or the game is not finished)") },
-        { "1-0", tr_noop("1-0 (White won)") },
-        { "0-1", tr_noop("0-1 (Black won)") },
-        { "1/2-1/2", tr_noop("1/2-1/2 (draw)") },
+        { "*", sg::chess::core::tr_noop("* (unknown, or the game is not finished)") },
+        { "1-0", sg::chess::core::tr_noop("1-0 (White won)") },
+        { "0-1", sg::chess::core::tr_noop("0-1 (Black won)") },
+        { "1/2-1/2", sg::chess::core::tr_noop("1/2-1/2 (draw)") },
     } };
 
     // PGN writes "?" and "????.??.??" for what is not known. The window shows an empty field instead.
@@ -139,17 +138,17 @@ namespace
 // Control
 //-------------------------------------------------
 
-void sg::chess::ui::GameDetails::Open(const core::PgnHeaders& t_headers)
+void sg::chess::ui::GameDetails::Open(const sg::chess::core::PgnHeaders& t_headers)
 {
     Fill(m_white, Shown(t_headers.Get("White")));
-    Fill(m_whiteRating, t_headers.PlayerRating(core::Color::WHITE));
+    Fill(m_whiteRating, t_headers.PlayerRating(sg::chess::core::Color::WHITE));
     Fill(m_black, Shown(t_headers.Get("Black")));
-    Fill(m_blackRating, t_headers.PlayerRating(core::Color::BLACK));
+    Fill(m_blackRating, t_headers.PlayerRating(sg::chess::core::Color::BLACK));
     Fill(m_event, Shown(t_headers.Get("Event")));
     Fill(m_site, Shown(t_headers.Get("Site")));
     Fill(m_round, Shown(t_headers.Get("Round")));
     Fill(m_date, Shown(t_headers.Get("Date")));
-    Fill(m_timeControl, core::time_control_for_input(Shown(t_headers.Get("TimeControl"))));
+    Fill(m_timeControl, sg::chess::core::time_control_for_input(Shown(t_headers.Get("TimeControl"))));
     Fill(m_termination, Shown(t_headers.Get("Termination")));
 
     const std::string result{ t_headers.Get("Result") };
@@ -170,7 +169,7 @@ void sg::chess::ui::GameDetails::Open(const core::PgnHeaders& t_headers)
 // Frame steps
 //-------------------------------------------------
 
-bool sg::chess::ui::GameDetails::Draw(core::PgnHeaders& t_headers)
+bool sg::chess::ui::GameDetails::Draw(sg::chess::core::PgnHeaders& t_headers)
 {
     bool saved{ false };
 
@@ -185,7 +184,7 @@ bool sg::chess::ui::GameDetails::Draw(core::PgnHeaders& t_headers)
     ImGui::SetNextWindowPos(ImVec2(displaySize.x / 2.0f, displaySize.y / 2.0f), ImGuiCond_Appearing,
                             ImVec2(0.5f, 0.5f));
 
-    if (!ImGui::BeginPopupModal(core::tr_id("Game details", POPUP).c_str(), nullptr,
+    if (!ImGui::BeginPopupModal(sg::chess::core::tr_id("Game details", POPUP).c_str(), nullptr,
                                 ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove))
     {
         return false;
@@ -198,34 +197,36 @@ bool sg::chess::ui::GameDetails::Draw(core::PgnHeaders& t_headers)
 
         const float nameWidth{ FIELD_WIDTH - RATING_FIELD_WIDTH - ImGui::GetStyle().ItemSpacing.x };
 
-        Row(core::tr("White"), [&]
+        Row(sg::chess::core::tr("White"), [&]
         {
             ImGui::SetNextItemWidth(nameWidth);
-            ImGui::InputTextWithHint("##white", core::tr("Name"), m_white.data(), m_white.size());
+            ImGui::InputTextWithHint("##white", sg::chess::core::tr("Name"), m_white.data(), m_white.size());
             ImGui::SameLine();
             ImGui::SetNextItemWidth(RATING_FIELD_WIDTH);
-            ImGui::InputTextWithHint("##whiteElo", core::tr("Rating"), m_whiteRating.data(), m_whiteRating.size(),
+            ImGui::InputTextWithHint("##whiteElo", sg::chess::core::tr("Rating"), m_whiteRating.data(),
+                                     m_whiteRating.size(),
                                      ImGuiInputTextFlags_CharsDecimal);
         });
 
-        Row(core::tr("Black"), [&]
+        Row(sg::chess::core::tr("Black"), [&]
         {
             ImGui::SetNextItemWidth(nameWidth);
-            ImGui::InputTextWithHint("##black", core::tr("Name"), m_black.data(), m_black.size());
+            ImGui::InputTextWithHint("##black", sg::chess::core::tr("Name"), m_black.data(), m_black.size());
             ImGui::SameLine();
             ImGui::SetNextItemWidth(RATING_FIELD_WIDTH);
-            ImGui::InputTextWithHint("##blackElo", core::tr("Rating"), m_blackRating.data(), m_blackRating.size(),
+            ImGui::InputTextWithHint("##blackElo", sg::chess::core::tr("Rating"), m_blackRating.data(),
+                                     m_blackRating.size(),
                                      ImGuiInputTextFlags_CharsDecimal);
         });
 
-        Row(core::tr("Result"), [&]
+        Row(sg::chess::core::tr("Result"), [&]
         {
             ImGui::SetNextItemWidth(FIELD_WIDTH);
-            if (ImGui::BeginCombo("##result", core::tr(RESULTS[static_cast<std::size_t>(m_result)].label)))
+            if (ImGui::BeginCombo("##result", sg::chess::core::tr(RESULTS[static_cast<std::size_t>(m_result)].label)))
             {
                 for (std::size_t i{ 0 }; i < RESULTS.size(); ++i)
                 {
-                    if (ImGui::Selectable(core::tr(RESULTS[i].label), static_cast<int>(i) == m_result))
+                    if (ImGui::Selectable(sg::chess::core::tr(RESULTS[i].label), static_cast<int>(i) == m_result))
                     {
                         m_result = static_cast<int>(i);
                     }
@@ -235,52 +236,57 @@ bool sg::chess::ui::GameDetails::Draw(core::PgnHeaders& t_headers)
             }
         });
 
-        Row(core::tr("Event"), [&]
+        Row(sg::chess::core::tr("Event"), [&]
         {
             ImGui::SetNextItemWidth(FIELD_WIDTH);
-            ImGui::InputTextWithHint("##event", core::tr("e.g. a tournament"), m_event.data(), m_event.size());
+            ImGui::InputTextWithHint("##event", sg::chess::core::tr("e.g. a tournament"), m_event.data(),
+                                     m_event.size());
         });
 
-        Row(core::tr("Place"), [&]
+        Row(sg::chess::core::tr("Place"), [&]
         {
             ImGui::SetNextItemWidth(FIELD_WIDTH);
-            ImGui::InputTextWithHint("##site", core::tr("e.g. a city, or a website"), m_site.data(), m_site.size());
+            ImGui::InputTextWithHint("##site", sg::chess::core::tr("e.g. a city, or a website"), m_site.data(),
+                                     m_site.size());
         });
 
-        Row(core::tr("Round"), [&]
+        Row(sg::chess::core::tr("Round"), [&]
         {
             ImGui::SetNextItemWidth(RATING_FIELD_WIDTH);
             ImGui::InputText("##round", m_round.data(), m_round.size());
         });
 
-        Row(core::tr("Date"), [&]
+        Row(sg::chess::core::tr("Date"), [&]
         {
             ImGui::SetNextItemWidth(FIELD_WIDTH);
-            ImGui::InputTextWithHint("##date", core::tr("YYYY.MM.DD, e.g. 2026.11.24"), m_date.data(), m_date.size(),
+            ImGui::InputTextWithHint("##date", sg::chess::core::tr("YYYY.MM.DD, e.g. 2026.11.24"), m_date.data(),
+                                     m_date.size(),
                                      ImGuiInputTextFlags_AutoSelectAll);
 
             const std::string date{ Text(m_date) };
-            if (!date.empty() && !core::normalize_date(date))
+            if (!date.empty() && !sg::chess::core::normalize_date(date))
             {
-                ImGui::TextColored(ERROR_COLOR, "%s", core::tr("Not a date. Use year.month.day, e.g. 2026.11.24"));
+                ImGui::TextColored(ERROR_COLOR, "%s",
+                                   sg::chess::core::tr("Not a date. Use year.month.day, e.g. 2026.11.24"));
             }
         });
 
-        Row(core::tr("Time control"), [&]
+        Row(sg::chess::core::tr("Time control"), [&]
         {
             ImGui::SetNextItemWidth(FIELD_WIDTH - PRESET_WIDTH - ImGui::GetStyle().ItemSpacing.x);
-            ImGui::InputTextWithHint("##time", core::tr("e.g. 15+10 or 5 min + 3 s"), m_timeControl.data(),
+            ImGui::InputTextWithHint("##time", sg::chess::core::tr("e.g. 15+10 or 5 min + 3 s"), m_timeControl.data(),
                                      m_timeControl.size(), ImGuiInputTextFlags_AutoSelectAll);
 
             ImGui::SameLine();
             ImGui::SetNextItemWidth(PRESET_WIDTH);
-            if (ImGui::BeginCombo("##presets", core::tr("Presets")))
+            if (ImGui::BeginCombo("##presets", sg::chess::core::tr("Presets")))
             {
                 for (const TimeControlPreset& preset : PRESETS)
                 {
-                    if (ImGui::Selectable(core::tr(preset.label)))
+                    if (ImGui::Selectable(sg::chess::core::tr(preset.label)))
                     {
-                        Fill(m_timeControl, core::time_control_for_input(*core::time_control_from_input(preset.text)));
+                        Fill(m_timeControl, sg::chess::core::time_control_for_input(
+                                                *sg::chess::core::time_control_from_input(preset.text)));
                     }
                 }
 
@@ -291,23 +297,26 @@ bool sg::chess::ui::GameDetails::Draw(core::PgnHeaders& t_headers)
             const std::string text{ Text(m_timeControl) };
             if (text.empty())
             {
-                ImGui::TextDisabled("%s", core::tr("15+10 means 15 minutes plus 10 seconds per move"));
+                ImGui::TextDisabled("%s", sg::chess::core::tr("15+10 means 15 minutes plus 10 seconds per move"));
             }
-            else if (const auto value{ core::time_control_from_input(text) })
+            else if (const auto value{ sg::chess::core::time_control_from_input(text) })
             {
-                const auto control{ core::time_control_from_pgn(*value) };
-                const std::string hint{ control ? core::tr_format("Saved as {} ({})", *value,
-                                                                  core::describe_time_control(*control))
-                                                : core::tr_format("Saved as {}", *value) };
+                const auto control{ sg::chess::core::time_control_from_pgn(*value) };
+                const std::string hint{
+                    control ? sg::chess::core::tr_format("Saved as {} ({})", *value,
+                                                         sg::chess::core::describe_time_control(*control))
+                            : sg::chess::core::tr_format("Saved as {}", *value)
+                };
                 ImGui::TextDisabled("%s", hint.c_str());
             }
             else
             {
-                ImGui::TextColored(ERROR_COLOR, "%s", core::tr("Not understood. Try 15+10, 5 min + 3 s or 90 s"));
+                ImGui::TextColored(ERROR_COLOR, "%s",
+                                   sg::chess::core::tr("Not understood. Try 15+10, 5 min + 3 s or 90 s"));
             }
         });
 
-        Row(core::tr("Opening"), [&]
+        Row(sg::chess::core::tr("Opening"), [&]
         {
             // The opening is set from the moves. It is shown here so that it is clear what the file will say.
             const std::string eco{ t_headers.Get("ECO") };
@@ -321,13 +330,14 @@ bool sg::chess::ui::GameDetails::Draw(core::PgnHeaders& t_headers)
             }
 
             const std::string text{ (eco.empty() ? "" : eco + " ") + opening };
-            ImGui::TextDisabled("%s", text.empty() ? core::tr("not known") : text.c_str());
+            ImGui::TextDisabled("%s", text.empty() ? sg::chess::core::tr("not known") : text.c_str());
         });
 
-        Row(core::tr("Termination"), [&]
+        Row(sg::chess::core::tr("Termination"), [&]
         {
             ImGui::SetNextItemWidth(FIELD_WIDTH);
-            ImGui::InputTextWithHint("##termination", core::tr("how it ended, e.g. White won by resignation"),
+            ImGui::InputTextWithHint("##termination",
+                                     sg::chess::core::tr("how it ended, e.g. White won by resignation"),
                                      m_termination.data(), m_termination.size());
         });
 
@@ -339,13 +349,14 @@ bool sg::chess::ui::GameDetails::Draw(core::PgnHeaders& t_headers)
     const std::string dateText{ Text(m_date) };
     const std::string timeText{ Text(m_timeControl) };
     const std::optional<std::string> date{ dateText.empty() ? std::optional<std::string>{ "????.??.??" }
-                                                           : core::normalize_date(dateText) };
-    const std::optional<std::string> timeControl{ timeText.empty() ? std::optional<std::string>{ "" }
-                                                                   : core::time_control_from_input(timeText) };
+                                                            : sg::chess::core::normalize_date(dateText) };
+    const std::optional<std::string> timeControl{
+        timeText.empty() ? std::optional<std::string>{ "" } : sg::chess::core::time_control_from_input(timeText)
+    };
 
     // A date or a time that is not understood is not written to the file.
     ImGui::BeginDisabled(!date || !timeControl);
-    if (ImGui::Button(core::tr("Save")))
+    if (ImGui::Button(sg::chess::core::tr("Save")))
     {
         SetRoster(t_headers, "White", Text(m_white), "?");
         SetRoster(t_headers, "Black", Text(m_black), "?");
@@ -367,7 +378,7 @@ bool sg::chess::ui::GameDetails::Draw(core::PgnHeaders& t_headers)
 
     ImGui::SameLine();
 
-    if (ImGui::Button(core::tr("Cancel")) || ImGui::IsKeyPressed(ImGuiKey_Escape))
+    if (ImGui::Button(sg::chess::core::tr("Cancel")) || ImGui::IsKeyPressed(ImGuiKey_Escape))
     {
         ImGui::CloseCurrentPopup();
     }

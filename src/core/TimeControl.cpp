@@ -26,8 +26,6 @@
 
 namespace
 {
-    using sg::chess::core::TimeControl;
-
     constexpr double SECONDS_PER_MINUTE{ 60.0 };
     constexpr double SECONDS_PER_HOUR{ 3600.0 };
 
@@ -242,7 +240,8 @@ std::optional<sg::chess::core::TimeControl> sg::chess::core::parse_time_control(
         }
     }
 
-    const TimeControl control{ static_cast<int>(std::lround(*base)), static_cast<int>(std::lround(increment)) };
+    const sg::chess::core::TimeControl control{ static_cast<int>(std::lround(*base)),
+                                                static_cast<int>(std::lround(increment)) };
 
     // "0" says nothing, and "0+5" is fine (a game that is played on the increment alone).
     if (control.baseSeconds == 0 && control.incrementSeconds == 0)
@@ -253,7 +252,7 @@ std::optional<sg::chess::core::TimeControl> sg::chess::core::parse_time_control(
     return control;
 }
 
-std::string sg::chess::core::time_control_to_pgn(const TimeControl& t_control)
+std::string sg::chess::core::time_control_to_pgn(const sg::chess::core::TimeControl& t_control)
 {
     std::string value{ std::to_string(t_control.baseSeconds) };
 
@@ -274,7 +273,7 @@ std::optional<sg::chess::core::TimeControl> sg::chess::core::time_control_from_p
 
     const std::size_t plus{ t_value.find('+') };
 
-    TimeControl control;
+    sg::chess::core::TimeControl control;
     control.baseSeconds = *ReadWholeSeconds(t_value.substr(0, plus));
 
     if (plus != std::string_view::npos)
@@ -285,7 +284,7 @@ std::optional<sg::chess::core::TimeControl> sg::chess::core::time_control_from_p
     return control;
 }
 
-std::string sg::chess::core::describe_time_control(const TimeControl& t_control)
+std::string sg::chess::core::describe_time_control(const sg::chess::core::TimeControl& t_control)
 {
     std::string text{ Amount(t_control.baseSeconds) };
 

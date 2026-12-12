@@ -26,14 +26,9 @@
 
 namespace
 {
-    namespace fs = std::filesystem;
-
-    using sg::chess::core::Catalog;
-    using sg::chess::core::Language;
-
-    void WriteFile(const fs::path& t_path, const std::string& t_text)
+    void WriteFile(const std::filesystem::path& t_path, const std::string& t_text)
     {
-        fs::create_directories(t_path.parent_path());
+        std::filesystem::create_directories(t_path.parent_path());
         std::ofstream{ t_path, std::ios::binary } << t_text;
     }
 
@@ -67,7 +62,7 @@ msgstr "{0} setzt in {1} matt"
 
     void TestParse()
     {
-        const Catalog catalog{ Catalog::FromPo(GERMAN) };
+        const sg::chess::core::Catalog catalog{ sg::chess::core::Catalog::FromPo(GERMAN) };
 
         CHECK(catalog.Size() == 6);
         CHECK(catalog.NativeName() == "Deutsch");
@@ -89,7 +84,7 @@ msgstr "{0} setzt in {1} matt"
     void TestParseDetails()
     {
         // Long texts in several lines, and the escape sequences.
-        const Catalog catalog{ Catalog::FromPo(R"(msgid ""
+        const sg::chess::core::Catalog catalog{ sg::chess::core::Catalog::FromPo(R"(msgid ""
 "Line one\n"
 "Line \"two\""
 msgstr ""
@@ -109,7 +104,7 @@ msgstr ""
     void TestParseSkips()
     {
         // fuzzy entries (guesses), entries without a translation, plural entries and old entries are not used.
-        const Catalog catalog{ Catalog::FromPo(R"(#, fuzzy
+        const sg::chess::core::Catalog catalog{ sg::chess::core::Catalog::FromPo(R"(#, fuzzy
 msgid "Guess"
 msgstr "Raten"
 
@@ -139,7 +134,7 @@ msgstr "Behalten"
     void TestParseUnusualFiles()
     {
         // A byte order mark, Windows line ends, no empty line at the end, and entries without an empty line between.
-        const Catalog catalog{ Catalog::FromPo(
+        const sg::chess::core::Catalog catalog{ sg::chess::core::Catalog::FromPo(
             "\xEF\xBB\xBFmsgid \"A\"\r\nmsgstr \"a\"\r\nmsgid \"B\"\r\nmsgstr \"b\"") };
 
         CHECK(catalog.Size() == 2);
@@ -147,73 +142,66 @@ msgstr "Behalten"
         CHECK(*catalog.Find("B") == "b");
 
         // Nothing that is a .po file: an empty catalog, and no exception.
-        CHECK(Catalog::FromPo("").Size() == 0);
-        CHECK(Catalog::FromPo("this is not a po file\nat all").Size() == 0);
-        CHECK(Catalog::FromPo("msgid A\nmsgstr B\n").Size() == 0);
-        CHECK(Catalog::FromPo("msgid \"A\"\nmsgstr \"unfinished\n").Size() == 0);
-        CHECK(Catalog::FromPo("msgstr \"no id\"\n").Size() == 0);
+        CHECK(sg::chess::core::Catalog::FromPo("").Size() == 0);
+        CHECK(sg::chess::core::Catalog::FromPo("this is not a po file\nat all").Size() == 0);
+        CHECK(sg::chess::core::Catalog::FromPo("msgid A\nmsgstr B\n").Size() == 0);
+        CHECK(sg::chess::core::Catalog::FromPo("msgid \"A\"\nmsgstr \"unfinished\n").Size() == 0);
+        CHECK(sg::chess::core::Catalog::FromPo("msgstr \"no id\"\n").Size() == 0);
 
         // A header that is marked fuzzy (as in a new file) is read, the entries that are marked fuzzy are not.
-        const Catalog fuzzyHeader{ Catalog::FromPo(
+        const sg::chess::core::Catalog fuzzyHeader{ sg::chess::core::Catalog::FromPo(
             "#, fuzzy\nmsgid \"\"\nmsgstr \"X-Native-Name: Deutsch\\n\"\n\n#, fuzzy\nmsgid \"A\"\nmsgstr \"a\"\n") };
         CHECK(fuzzyHeader.NativeName() == "Deutsch");
         CHECK(fuzzyHeader.Size() == 0);
 
         // A header without the name of the language.
-        CHECK(Catalog::FromPo("msgid \"\"\nmsgstr \"Language: de\\n\"\n").NativeName().empty());
+        CHECK(sg::chess::core::Catalog::FromPo("msgid \"\"\nmsgstr \"Language: de\\n\"\n").NativeName().empty());
     }
 
     void TestLocale()
     {
-        using sg::chess::core::language_from_locale;
-
-        CHECK(language_from_locale("de_DE.UTF-8") == "de_DE");
-        CHECK(language_from_locale("de_DE") == "de_DE");
-        CHECK(language_from_locale("de") == "de");
-        CHECK(language_from_locale("de_DE@euro") == "de_DE");
-        CHECK(language_from_locale("en_US.utf8") == "en_US");
-        CHECK(language_from_locale("C") == "");
-        CHECK(language_from_locale("C.UTF-8") == "");
-        CHECK(language_from_locale("POSIX") == "");
-        CHECK(language_from_locale("") == "");
-        CHECK(language_from_locale("../../etc") == "");
+        CHECK(sg::chess::core::language_from_locale("de_DE.UTF-8") == "de_DE");
+        CHECK(sg::chess::core::language_from_locale("de_DE") == "de_DE");
+        CHECK(sg::chess::core::language_from_locale("de") == "de");
+        CHECK(sg::chess::core::language_from_locale("de_DE@euro") == "de_DE");
+        CHECK(sg::chess::core::language_from_locale("en_US.utf8") == "en_US");
+        CHECK(sg::chess::core::language_from_locale("C") == "");
+        CHECK(sg::chess::core::language_from_locale("C.UTF-8") == "");
+        CHECK(sg::chess::core::language_from_locale("POSIX") == "");
+        CHECK(sg::chess::core::language_from_locale("") == "");
+        CHECK(sg::chess::core::language_from_locale("../../etc") == "");
     }
 
     void TestResolve()
     {
-        using sg::chess::core::resolve_language;
-
-        const std::vector<Language> available{ { "en", "English" }, { "de", "Deutsch" }, { "pt", "Português" } };
+        const std::vector<sg::chess::core::Language> available{ { "en", "English" }, { "de", "Deutsch" },
+                                                                { "pt", "Português" } };
 
         // "auto" follows the system, with the region left out if only the language is there.
-        CHECK(resolve_language("auto", "de_DE", available) == "de");
-        CHECK(resolve_language("auto", "de", available) == "de");
-        CHECK(resolve_language("auto", "pt_BR", available) == "pt");
-        CHECK(resolve_language("auto", "en_US", available) == "en");
+        CHECK(sg::chess::core::resolve_language("auto", "de_DE", available) == "de");
+        CHECK(sg::chess::core::resolve_language("auto", "de", available) == "de");
+        CHECK(sg::chess::core::resolve_language("auto", "pt_BR", available) == "pt");
+        CHECK(sg::chess::core::resolve_language("auto", "en_US", available) == "en");
 
         // A language that there is no translation for, and a system without a language: English.
-        CHECK(resolve_language("auto", "fr_FR", available) == "en");
-        CHECK(resolve_language("auto", "", available) == "en");
+        CHECK(sg::chess::core::resolve_language("auto", "fr_FR", available) == "en");
+        CHECK(sg::chess::core::resolve_language("auto", "", available) == "en");
 
         // The setting of the user wins over the system.
-        CHECK(resolve_language("en", "de_DE", available) == "en");
-        CHECK(resolve_language("de", "en_US", available) == "de");
-        CHECK(resolve_language("fr", "de_DE", available) == "en");
-        CHECK(resolve_language("de", "", {}) == "en");
+        CHECK(sg::chess::core::resolve_language("en", "de_DE", available) == "en");
+        CHECK(sg::chess::core::resolve_language("de", "en_US", available) == "de");
+        CHECK(sg::chess::core::resolve_language("fr", "de_DE", available) == "en");
+        CHECK(sg::chess::core::resolve_language("de", "", {}) == "en");
     }
 
     void TestFilesAndTr()
     {
-        using sg::chess::core::available_languages;
-        using sg::chess::core::set_language;
-        using sg::chess::core::tr;
-
-        const fs::path folder{ fs::temp_directory_path() / "sharpblunder-i18n-test" };
-        fs::remove_all(folder);
+        const std::filesystem::path folder{ std::filesystem::temp_directory_path() / "sharpblunder-i18n-test" };
+        std::filesystem::remove_all(folder);
 
         // No folder: only English.
-        const std::vector<Language> onlyEnglish{ { "en", "English" } };
-        CHECK(available_languages(folder / "nothing") == onlyEnglish);
+        const std::vector<sg::chess::core::Language> onlyEnglish{ { "en", "English" } };
+        CHECK(sg::chess::core::available_languages(folder / "nothing") == onlyEnglish);
 
         WriteFile(folder / "de.po", GERMAN);
         WriteFile(folder / "fr.po", "msgid \"Save\"\nmsgstr \"Enregistrer\"\n");
@@ -222,38 +210,39 @@ msgstr "Behalten"
         WriteFile(folder / "en.po", "msgid \"Save\"\nmsgstr \"Store\"\n");
 
         // English first, then by code. Without the native name the code is shown.
-        const std::vector<Language> languages{ available_languages(folder) };
-        const std::vector<Language> expected{ { "en", "English" }, { "de", "Deutsch" }, { "fr", "fr" } };
+        const std::vector<sg::chess::core::Language> languages{ sg::chess::core::available_languages(folder) };
+        const std::vector<sg::chess::core::Language> expected{ { "en", "English" }, { "de", "Deutsch" },
+                                                               { "fr", "fr" } };
         CHECK(languages == expected);
 
         // Before anything is chosen, the texts are English.
-        CHECK(std::string{ tr("Save") } == "Save");
+        CHECK(std::string{ sg::chess::core::tr("Save") } == "Save");
         CHECK(sg::chess::core::current_language() == "en");
 
-        CHECK(!set_language("de", folder));
+        CHECK(!sg::chess::core::set_language("de", folder));
         CHECK(sg::chess::core::current_language() == "de");
-        CHECK(std::string{ tr("Save") } == "Speichern");
-        CHECK(std::string{ tr("Draw") } == "Remis");
+        CHECK(std::string{ sg::chess::core::tr("Save") } == "Speichern");
+        CHECK(std::string{ sg::chess::core::tr("Draw") } == "Remis");
         CHECK(std::string{ sg::chess::core::tr_c("noun", "Move") } == "Zug");
         CHECK(std::string{ sg::chess::core::tr_c("verb", "Move") } == "Ziehen");
 
         // A text without a translation stays English, and is the very same pointer.
         const char* untranslated{ "Not in the catalog" };
-        CHECK(tr(untranslated) == untranslated);
+        CHECK(sg::chess::core::tr(untranslated) == untranslated);
 
         // A text that was given out stays valid when the language changes.
-        const char* german{ tr("Save") };
-        CHECK(!set_language("fr", folder));
-        CHECK(std::string{ tr("Save") } == "Enregistrer");
+        const char* german{ sg::chess::core::tr("Save") };
+        CHECK(!sg::chess::core::set_language("fr", folder));
+        CHECK(std::string{ sg::chess::core::tr("Save") } == "Enregistrer");
         CHECK(std::string{ german } == "Speichern");
 
-        CHECK(!set_language("en", folder));
-        CHECK(std::string{ tr("Save") } == "Save");
+        CHECK(!sg::chess::core::set_language("en", folder));
+        CHECK(std::string{ sg::chess::core::tr("Save") } == "Save");
 
         // Back to German: no new file is read (it is gone now), the catalog is still there.
-        fs::remove(folder / "de.po");
-        CHECK(!set_language("de", folder));
-        CHECK(std::string{ tr("Save") } == "Speichern");
+        std::filesystem::remove(folder / "de.po");
+        CHECK(!sg::chess::core::set_language("de", folder));
+        CHECK(std::string{ sg::chess::core::tr("Save") } == "Speichern");
 
         // The language from the settings: a code, and "auto" (the system, here German through the environment).
         CHECK(!sg::chess::core::apply_language("fr", folder));
@@ -264,70 +253,65 @@ msgstr "Behalten"
         CHECK(!sg::chess::core::apply_language("auto", folder));
         CHECK(sg::chess::core::current_language() == "fr");
         unsetenv("LC_ALL");
-        CHECK(!set_language("en", folder));
+        CHECK(!sg::chess::core::set_language("en", folder));
 
         // What cannot be loaded leaves English. A name with a path in it is not even tried.
-        CHECK(set_language("it", folder).has_value());
+        CHECK(sg::chess::core::set_language("it", folder).has_value());
         CHECK(sg::chess::core::current_language() == "en");
-        CHECK(std::string{ tr("Save") } == "Save");
-        CHECK(set_language("../de", folder).has_value());
+        CHECK(std::string{ sg::chess::core::tr("Save") } == "Save");
+        CHECK(sg::chess::core::set_language("../de", folder).has_value());
 
-        fs::remove_all(folder);
+        std::filesystem::remove_all(folder);
     }
 
     void TestMarks()
     {
-        using sg::chess::core::set_language;
-
-        const fs::path folder{ fs::temp_directory_path() / "sharpblunder-i18n-marks" };
-        fs::remove_all(folder);
+        const std::filesystem::path folder{ std::filesystem::temp_directory_path() / "sharpblunder-i18n-marks" };
+        std::filesystem::remove_all(folder);
         WriteFile(folder / "de.po", GERMAN);
 
         // tr_noop gives the text back as it is, and tr translates it where it is shown.
         const char* stored{ sg::chess::core::tr_noop("Save") };
         CHECK(std::string{ stored } == "Save");
 
-        CHECK(!set_language("de", folder));
+        CHECK(!sg::chess::core::set_language("de", folder));
         CHECK(std::string{ sg::chess::core::tr(stored) } == "Speichern");
 
         // tr_id keeps the identity for ImGui: the text changes with the language, the part after ### does not.
         CHECK(sg::chess::core::tr_id("Save", "###save") == "Speichern###save");
-        CHECK(!set_language("en", folder));
+        CHECK(!sg::chess::core::set_language("en", folder));
         CHECK(sg::chess::core::tr_id("Save", "###save") == "Save###save");
 
-        fs::remove_all(folder);
+        std::filesystem::remove_all(folder);
     }
 
     void TestFormat()
     {
-        using sg::chess::core::set_language;
-        using sg::chess::core::tr_format;
-
-        const fs::path folder{ fs::temp_directory_path() / "sharpblunder-i18n-format" };
-        fs::remove_all(folder);
+        const std::filesystem::path folder{ std::filesystem::temp_directory_path() / "sharpblunder-i18n-format" };
+        std::filesystem::remove_all(folder);
 
         WriteFile(folder / "de.po", GERMAN);
         WriteFile(folder / "xx.po", "msgid \"{0} mates in {1}\"\nmsgstr \"{1} {0} {2}\"\n");
         WriteFile(folder / "yy.po", "msgid \"{0} mates in {1}\"\nmsgstr \"in {1} mates {0}\"\n");
 
-        CHECK(!set_language("en", folder));
-        CHECK(tr_format("{0} mates in {1}", "White", 3) == "White mates in 3");
-        CHECK(tr_format("{} mates in {}", "Black", 12) == "Black mates in 12");
-        CHECK(tr_format("No places") == "No places");
+        CHECK(!sg::chess::core::set_language("en", folder));
+        CHECK(sg::chess::core::tr_format("{0} mates in {1}", "White", 3) == "White mates in 3");
+        CHECK(sg::chess::core::tr_format("{} mates in {}", "Black", 12) == "Black mates in 12");
+        CHECK(sg::chess::core::tr_format("No places") == "No places");
 
-        CHECK(!set_language("de", folder));
-        CHECK(tr_format("{0} mates in {1}", "Weiß", 3) == "Weiß setzt in 3 matt");
+        CHECK(!sg::chess::core::set_language("de", folder));
+        CHECK(sg::chess::core::tr_format("{0} mates in {1}", "Weiß", 3) == "Weiß setzt in 3 matt");
 
         // A translation may change the order of the places.
-        CHECK(!set_language("yy", folder));
-        CHECK(tr_format("{0} mates in {1}", "White", 3) == "in 3 mates White");
+        CHECK(!sg::chess::core::set_language("yy", folder));
+        CHECK(sg::chess::core::tr_format("{0} mates in {1}", "White", 3) == "in 3 mates White");
 
         // A broken translation (a place that does not exist) falls back to English instead of throwing.
-        CHECK(!set_language("xx", folder));
-        CHECK(tr_format("{0} mates in {1}", "White", 3) == "White mates in 3");
+        CHECK(!sg::chess::core::set_language("xx", folder));
+        CHECK(sg::chess::core::tr_format("{0} mates in {1}", "White", 3) == "White mates in 3");
 
-        CHECK(!set_language("en", folder));
-        fs::remove_all(folder);
+        CHECK(!sg::chess::core::set_language("en", folder));
+        std::filesystem::remove_all(folder);
     }
 } // namespace
 

@@ -31,7 +31,6 @@ namespace
 {
     // Json objects are made with "=" and not with braces: braces around a single value make an array.
     using Json = nlohmann::ordered_json;
-    namespace core = sg::chess::core;
 
     // Limits for what is read from a file. A real value is far inside of them.
     constexpr int MAX_CENTIPAWNS{ 100000 };
@@ -57,11 +56,11 @@ namespace
                                       });
     }
 
-    Json ToJson(const core::PositionEval& t_eval)
+    Json ToJson(const sg::chess::core::PositionEval& t_eval)
     {
         Json json = Json::object();
 
-        if (t_eval.score.kind == core::Score::Kind::MATE)
+        if (t_eval.score.kind == sg::chess::core::Score::Kind::MATE)
         {
             json["mate"] = t_eval.score.value;
         }
@@ -104,14 +103,14 @@ namespace
         return it->get<std::string>();
     }
 
-    std::optional<core::PositionEval> EvalFromJson(const Json& t_json)
+    std::optional<sg::chess::core::PositionEval> EvalFromJson(const Json& t_json)
     {
         if (!t_json.is_object())
         {
             return std::nullopt;
         }
 
-        core::PositionEval eval;
+        sg::chess::core::PositionEval eval;
         const auto centipawns{ IntegerIn(t_json, "cp", -MAX_CENTIPAWNS, MAX_CENTIPAWNS) };
         const auto mate{ IntegerIn(t_json, "mate", -MAX_MATE_MOVES, MAX_MATE_MOVES) };
 
@@ -121,13 +120,13 @@ namespace
             return std::nullopt;
         }
 
-        eval.score = centipawns ? core::Score{ core::Score::Kind::CENTIPAWNS, *centipawns }
-                                : core::Score{ core::Score::Kind::MATE, *mate };
+        eval.score = centipawns ? sg::chess::core::Score{ sg::chess::core::Score::Kind::CENTIPAWNS, *centipawns }
+                                : sg::chess::core::Score{ sg::chess::core::Score::Kind::MATE, *mate };
 
         const auto best{ TextIn(t_json, "best", MAX_TEXT_LENGTH) };
         const auto depth{ IntegerIn(t_json, "depth", 0, MAX_DEPTH) };
 
-        if (!best || !depth || (!best->empty() && !core::Move::FromUci(*best)))
+        if (!best || !depth || (!best->empty() && !sg::chess::core::Move::FromUci(*best)))
         {
             return std::nullopt;
         }

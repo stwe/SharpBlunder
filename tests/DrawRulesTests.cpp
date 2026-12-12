@@ -33,13 +33,6 @@
 
 namespace
 {
-    using sg::chess::core::Color;
-    using sg::chess::core::DrawReason;
-    using sg::chess::core::GameState;
-    using sg::chess::core::Move;
-    using sg::chess::core::Position;
-    using sg::chess::core::PositionInfo;
-
     // The moves that the tests play. A move is legal if a piece of the side to move stands on its first square and
     // no piece of that side stands on its second. That is all these tests need to know about the rules.
     constexpr std::array<const char*, 10> MOVES{ "g1f3", "g8f6", "f3g1", "f6g8", "e2e4", "e7e5",
@@ -49,14 +42,14 @@ namespace
     class ShuffleRules final : public sg::chess::core::RulesProvider
     {
     public:
-        [[nodiscard]] PositionInfo Describe(const Position& t_position) override
+        [[nodiscard]] sg::chess::core::PositionInfo Describe(const sg::chess::core::Position& t_position) override
         {
-            PositionInfo info;
+            sg::chess::core::PositionInfo info;
             info.position = t_position;
 
             for (const char* uci : MOVES)
             {
-                const Move move{ *Move::FromUci(uci) };
+                const sg::chess::core::Move move{ *sg::chess::core::Move::FromUci(uci) };
                 const auto piece{ t_position.At(move.from) };
                 const auto target{ t_position.At(move.to) };
 
@@ -69,7 +62,8 @@ namespace
             return info;
         }
 
-        [[nodiscard]] PositionInfo Play(const Position& t_position, const Move& t_move) override
+        [[nodiscard]] sg::chess::core::PositionInfo Play(const sg::chess::core::Position& t_position,
+                                                         const sg::chess::core::Move& t_move) override
         {
             // The pieces as 64 characters, rank 1 first.
             std::array<char, 64> board{};
@@ -140,42 +134,42 @@ namespace
                 }
             }
 
-            const bool white{ t_position.SideToMove() == Color::WHITE };
+            const bool white{ t_position.SideToMove() == sg::chess::core::Color::WHITE };
             const int halfmoves{ irreversible ? 0 : t_position.HalfmoveClock() + 1 };
             const int fullmoves{ t_position.FullmoveNumber() + (white ? 0 : 1) };
 
             const std::string side{ white ? " b " : " w " };
 
-            return Describe(Position::FromFen(placement + side + "KQkq - " + std::to_string(halfmoves) + " "
-                                              + std::to_string(fullmoves)));
+            return Describe(sg::chess::core::Position::FromFen(placement + side + "KQkq - " + std::to_string(halfmoves)
+                                                               + " "
+                                                               + std::to_string(fullmoves)));
         }
     };
 
-    void Shuffle(GameState& t_game, const int t_cycles)
+    void Shuffle(sg::chess::core::GameState& t_game, const int t_cycles)
     {
         for (int cycle{ 0 }; cycle < t_cycles; ++cycle)
         {
             for (const char* uci : { "g1f3", "g8f6", "f3g1", "f6g8" })
             {
-                CHECK(t_game.Play(*Move::FromUci(uci)));
+                CHECK(t_game.Play(*sg::chess::core::Move::FromUci(uci)));
             }
         }
     }
 
-    PositionInfo Info(const char* t_fen)
+    sg::chess::core::PositionInfo Info(const char* t_fen)
     {
-        PositionInfo info;
-        info.position = Position::FromFen(t_fen);
-        info.legalMoves.push_back(*Move::FromUci("e2e4"));  // the game goes on: any legal move will do
+        sg::chess::core::PositionInfo info;
+        info.position = sg::chess::core::Position::FromFen(t_fen);
+        info.legalMoves.push_back(*sg::chess::core::Move::FromUci("e2e4"));  // the game goes on: any legal move will do
 
         return info;
     }
 
     void TestInsufficientMaterial()
     {
-        using sg::chess::core::is_insufficient_material;
-
-        const auto dead = [](const char* t_fen) { return is_insufficient_material(Position::FromFen(t_fen)); };
+        const auto dead = [](const char* t_fen)
+        { return sg::chess::core::is_insufficient_material(sg::chess::core::Position::FromFen(t_fen)); };
 
         CHECK(dead("8/8/8/4k3/8/3K4/8/8 w - - 0 1"));              // king against king
         CHECK(dead("8/8/8/4k3/8/3K4/8/5B2 w - - 0 1"));            // a bishop
@@ -196,118 +190,110 @@ namespace
 
     void TestRepetition()
     {
-        using sg::chess::core::repetition_count;
-
         ShuffleRules rules;
-        GameState game{ rules };
+        sg::chess::core::GameState game{ rules };
 
-        CHECK(repetition_count(game, 0) == 1);
+        CHECK(sg::chess::core::repetition_count(game, 0) == 1);
 
         // 1. Nf3 Nf6 2. Ng1 Ng8: the start position for the second time.
         Shuffle(game, 1);
-        CHECK(repetition_count(game, game.CurrentId()) == 2);
+        CHECK(sg::chess::core::repetition_count(game, game.CurrentId()) == 2);
         CHECK(!sg::chess::core::find_draw(game.Current().info, 2));
 
         // The position after 1. Nf3 has occurred once so far.
-        CHECK(repetition_count(game, 1) == 1);
+        CHECK(sg::chess::core::repetition_count(game, 1) == 1);
 
         Shuffle(game, 1);
-        CHECK(repetition_count(game, game.CurrentId()) == 3);
-        CHECK(sg::chess::core::find_draw(game.Current().info, 3) == DrawReason::THREEFOLD_REPETITION);
+        CHECK(sg::chess::core::repetition_count(game, game.CurrentId()) == 3);
+        CHECK(sg::chess::core::find_draw(game.Current().info, 3) == sg::chess::core::DrawReason::THREEFOLD_REPETITION);
 
         // The position after 1. Nf3 is the same at the plies 1, 5 and 9.
-        CHECK(repetition_count(game, 5) == 2);
+        CHECK(sg::chess::core::repetition_count(game, 5) == 2);
         Shuffle(game, 1);
-        CHECK(repetition_count(game, 9) == 3);
+        CHECK(sg::chess::core::repetition_count(game, 9) == 3);
 
         Shuffle(game, 1);
-        CHECK(repetition_count(game, game.CurrentId()) == 5);
-        CHECK(sg::chess::core::find_draw(game.Current().info, 5) == DrawReason::FIVEFOLD_REPETITION);
+        CHECK(sg::chess::core::repetition_count(game, game.CurrentId()) == 5);
+        CHECK(sg::chess::core::find_draw(game.Current().info, 5) == sg::chess::core::DrawReason::FIVEFOLD_REPETITION);
     }
 
     void TestRepetitionAfterPawnMove()
     {
-        using sg::chess::core::repetition_count;
-
         ShuffleRules rules;
-        GameState game{ rules };
+        sg::chess::core::GameState game{ rules };
 
         // The start position twice, then 1. e4 e5. Nothing before the pawn moves can come back.
         Shuffle(game, 1);
-        CHECK(game.Play(*Move::FromUci("e2e4")));
-        CHECK(game.Play(*Move::FromUci("e7e5")));
-        CHECK(repetition_count(game, game.CurrentId()) == 1);
+        CHECK(game.Play(*sg::chess::core::Move::FromUci("e2e4")));
+        CHECK(game.Play(*sg::chess::core::Move::FromUci("e7e5")));
+        CHECK(sg::chess::core::repetition_count(game, game.CurrentId()) == 1);
 
         Shuffle(game, 1);
-        CHECK(repetition_count(game, game.CurrentId()) == 2);
+        CHECK(sg::chess::core::repetition_count(game, game.CurrentId()) == 2);
     }
 
     void TestRepetitionInVariation()
     {
-        using sg::chess::core::repetition_count;
-
         ShuffleRules rules;
-        GameState game{ rules };
+        sg::chess::core::GameState game{ rules };
 
         // Only the line that leads to a position counts, not the moves of other lines.
         Shuffle(game, 1);
         game.GoToStart();
-        CHECK(game.Play(*Move::FromUci("b1c3")));
-        CHECK(game.Play(*Move::FromUci("b8c6")));
-        CHECK(game.Play(*Move::FromUci("c3b1")));
-        CHECK(game.Play(*Move::FromUci("c6b8")));
-        CHECK(repetition_count(game, game.CurrentId()) == 2);
+        CHECK(game.Play(*sg::chess::core::Move::FromUci("b1c3")));
+        CHECK(game.Play(*sg::chess::core::Move::FromUci("b8c6")));
+        CHECK(game.Play(*sg::chess::core::Move::FromUci("c3b1")));
+        CHECK(game.Play(*sg::chess::core::Move::FromUci("c6b8")));
+        CHECK(sg::chess::core::repetition_count(game, game.CurrentId()) == 2);
     }
 
     void TestFindDraw()
     {
-        using sg::chess::core::find_draw;
-
         // Rooks, so that there is enough material.
         constexpr const char* ROOKS{ "r3k3/8/8/8/8/8/8/R3K3 w - - " };
         const auto rooks = [&](const int t_halfmoves)
         { return Info((std::string{ ROOKS } + std::to_string(t_halfmoves) + " 80").c_str()); };
 
-        CHECK(!find_draw(rooks(0), 1));
-        CHECK(!find_draw(rooks(99), 2));
-        CHECK(find_draw(rooks(100), 1) == DrawReason::FIFTY_MOVES);
-        CHECK(find_draw(rooks(149), 1) == DrawReason::FIFTY_MOVES);
-        CHECK(find_draw(rooks(150), 1) == DrawReason::SEVENTY_FIVE_MOVES);
-        CHECK(find_draw(rooks(0), 3) == DrawReason::THREEFOLD_REPETITION);
-        CHECK(find_draw(rooks(0), 4) == DrawReason::THREEFOLD_REPETITION);
-        CHECK(find_draw(rooks(0), 5) == DrawReason::FIVEFOLD_REPETITION);
+        CHECK(!sg::chess::core::find_draw(rooks(0), 1));
+        CHECK(!sg::chess::core::find_draw(rooks(99), 2));
+        CHECK(sg::chess::core::find_draw(rooks(100), 1) == sg::chess::core::DrawReason::FIFTY_MOVES);
+        CHECK(sg::chess::core::find_draw(rooks(149), 1) == sg::chess::core::DrawReason::FIFTY_MOVES);
+        CHECK(sg::chess::core::find_draw(rooks(150), 1) == sg::chess::core::DrawReason::SEVENTY_FIVE_MOVES);
+        CHECK(sg::chess::core::find_draw(rooks(0), 3) == sg::chess::core::DrawReason::THREEFOLD_REPETITION);
+        CHECK(sg::chess::core::find_draw(rooks(0), 4) == sg::chess::core::DrawReason::THREEFOLD_REPETITION);
+        CHECK(sg::chess::core::find_draw(rooks(0), 5) == sg::chess::core::DrawReason::FIVEFOLD_REPETITION);
 
         // What ends the game at once comes before what only allows a claim.
-        CHECK(find_draw(rooks(100), 3) == DrawReason::THREEFOLD_REPETITION);
-        CHECK(find_draw(rooks(100), 5) == DrawReason::FIVEFOLD_REPETITION);
-        CHECK(find_draw(rooks(150), 3) == DrawReason::SEVENTY_FIVE_MOVES);
-        CHECK(find_draw(Info("8/8/8/4k3/8/3K4/8/8 w - - 100 80"), 3) == DrawReason::INSUFFICIENT_MATERIAL);
+        CHECK(sg::chess::core::find_draw(rooks(100), 3) == sg::chess::core::DrawReason::THREEFOLD_REPETITION);
+        CHECK(sg::chess::core::find_draw(rooks(100), 5) == sg::chess::core::DrawReason::FIVEFOLD_REPETITION);
+        CHECK(sg::chess::core::find_draw(rooks(150), 3) == sg::chess::core::DrawReason::SEVENTY_FIVE_MOVES);
+        CHECK(sg::chess::core::find_draw(Info("8/8/8/4k3/8/3K4/8/8 w - - 100 80"),
+                                         3) == sg::chess::core::DrawReason::INSUFFICIENT_MATERIAL);
 
         // Checkmate and stalemate are not draws of this kind.
-        PositionInfo mate{ rooks(150) };
+        sg::chess::core::PositionInfo mate{ rooks(150) };
         mate.legalMoves.clear();
         mate.inCheck = true;
-        CHECK(!find_draw(mate, 5));
+        CHECK(!sg::chess::core::find_draw(mate, 5));
 
-        PositionInfo stalemate{ rooks(150) };
+        sg::chess::core::PositionInfo stalemate{ rooks(150) };
         stalemate.legalMoves.clear();
-        CHECK(!find_draw(stalemate, 5));
+        CHECK(!sg::chess::core::find_draw(stalemate, 5));
     }
 
     void TestTexts()
     {
-        using sg::chess::core::describe_draw;
-        using sg::chess::core::is_automatic_draw;
+        CHECK(sg::chess::core::is_automatic_draw(sg::chess::core::DrawReason::INSUFFICIENT_MATERIAL));
+        CHECK(sg::chess::core::is_automatic_draw(sg::chess::core::DrawReason::FIVEFOLD_REPETITION));
+        CHECK(sg::chess::core::is_automatic_draw(sg::chess::core::DrawReason::SEVENTY_FIVE_MOVES));
+        CHECK(!sg::chess::core::is_automatic_draw(sg::chess::core::DrawReason::THREEFOLD_REPETITION));
+        CHECK(!sg::chess::core::is_automatic_draw(sg::chess::core::DrawReason::FIFTY_MOVES));
 
-        CHECK(is_automatic_draw(DrawReason::INSUFFICIENT_MATERIAL));
-        CHECK(is_automatic_draw(DrawReason::FIVEFOLD_REPETITION));
-        CHECK(is_automatic_draw(DrawReason::SEVENTY_FIVE_MOVES));
-        CHECK(!is_automatic_draw(DrawReason::THREEFOLD_REPETITION));
-        CHECK(!is_automatic_draw(DrawReason::FIFTY_MOVES));
-
-        CHECK(describe_draw(DrawReason::INSUFFICIENT_MATERIAL) == "insufficient material");
-        CHECK(describe_draw(DrawReason::THREEFOLD_REPETITION) == "threefold repetition");
-        CHECK(describe_draw(DrawReason::FIFTY_MOVES) == "50-move rule");
+        CHECK(sg::chess::core::describe_draw(sg::chess::core::DrawReason::INSUFFICIENT_MATERIAL)
+              == "insufficient material");
+        CHECK(sg::chess::core::describe_draw(sg::chess::core::DrawReason::THREEFOLD_REPETITION)
+              == "threefold repetition");
+        CHECK(sg::chess::core::describe_draw(sg::chess::core::DrawReason::FIFTY_MOVES) == "50-move rule");
     }
 } // namespace
 

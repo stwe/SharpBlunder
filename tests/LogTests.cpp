@@ -30,23 +30,19 @@
 
 namespace
 {
-    namespace fs = std::filesystem;
-
-    using sg::chess::core::Log;
-
     // A new empty folder for one test.
-    fs::path MakeDir(const std::string& t_name)
+    std::filesystem::path MakeDir(const std::string& t_name)
     {
-        const fs::path dir{ fs::temp_directory_path() / ("sharpblunder-test-log-" + t_name) };
+        const std::filesystem::path dir{ std::filesystem::temp_directory_path() / ("sharpblunder-test-log-" + t_name) };
 
-        fs::remove_all(dir);
-        fs::create_directories(dir);
+        std::filesystem::remove_all(dir);
+        std::filesystem::create_directories(dir);
 
         return dir;
     }
 
     // The lines of a file. A file that is not there has none.
-    std::vector<std::string> Lines(const fs::path& t_file)
+    std::vector<std::string> Lines(const std::filesystem::path& t_file)
     {
         std::vector<std::string> lines;
         std::ifstream file{ t_file };
@@ -75,48 +71,50 @@ namespace
 
     void TestSilentWithoutInit()
     {
-        Log::Shutdown();
+        sg::chess::core::Log::Shutdown();
 
         // Nothing is on, and calls do nothing and do not fail: this is how the other tests run.
-        for (const Log::Level level : { Log::Level::TRACE, Log::Level::DEBUG, Log::Level::INFO, Log::Level::WARN,
-                                        Log::Level::ERROR, Log::Level::CRITICAL })
+        for (const sg::chess::core::Log::Level level :
+             { sg::chess::core::Log::Level::TRACE, sg::chess::core::Log::Level::DEBUG,
+               sg::chess::core::Log::Level::INFO, sg::chess::core::Log::Level::WARN,
+               sg::chess::core::Log::Level::ERROR, sg::chess::core::Log::Level::CRITICAL })
         {
-            CHECK(!Log::IsEnabled(level));
+            CHECK(!sg::chess::core::Log::IsEnabled(level));
         }
 
         // "Off" is no level of a message: it is never on, also not when the log is off.
-        CHECK(!Log::IsEnabled(Log::Level::OFF));
+        CHECK(!sg::chess::core::Log::IsEnabled(sg::chess::core::Log::Level::OFF));
 
-        Log::Info("nobody hears {}", 1);
-        Log::Critical("nobody hears {} {}", "this", 2.5);
-        Log::Write(Log::Level::ERROR, "nobody");
-        Log::Shutdown();
+        sg::chess::core::Log::Info("nobody hears {}", 1);
+        sg::chess::core::Log::Critical("nobody hears {} {}", "this", 2.5);
+        sg::chess::core::Log::Write(sg::chess::core::Log::Level::ERROR, "nobody");
+        sg::chess::core::Log::Shutdown();
     }
 
     void TestLevels()
     {
-        const fs::path dir{ MakeDir("levels") };
-        const fs::path file{ dir / "a.log" };
+        const std::filesystem::path dir{ MakeDir("levels") };
+        const std::filesystem::path file{ dir / "a.log" };
 
-        Log::Options options;
+        sg::chess::core::Log::Options options;
         options.file = file;
-        options.level = Log::Level::INFO;
+        options.level = sg::chess::core::Log::Level::INFO;
 
-        CHECK(!Log::Init(options).has_value());
-        CHECK(!Log::IsEnabled(Log::Level::TRACE));
-        CHECK(!Log::IsEnabled(Log::Level::DEBUG));
-        CHECK(Log::IsEnabled(Log::Level::INFO));
-        CHECK(Log::IsEnabled(Log::Level::WARN));
-        CHECK(Log::IsEnabled(Log::Level::ERROR));
-        CHECK(Log::IsEnabled(Log::Level::CRITICAL));
+        CHECK(!sg::chess::core::Log::Init(options).has_value());
+        CHECK(!sg::chess::core::Log::IsEnabled(sg::chess::core::Log::Level::TRACE));
+        CHECK(!sg::chess::core::Log::IsEnabled(sg::chess::core::Log::Level::DEBUG));
+        CHECK(sg::chess::core::Log::IsEnabled(sg::chess::core::Log::Level::INFO));
+        CHECK(sg::chess::core::Log::IsEnabled(sg::chess::core::Log::Level::WARN));
+        CHECK(sg::chess::core::Log::IsEnabled(sg::chess::core::Log::Level::ERROR));
+        CHECK(sg::chess::core::Log::IsEnabled(sg::chess::core::Log::Level::CRITICAL));
 
-        Log::Trace("trace text");
-        Log::Debug("debug text");
-        Log::Info("info text {} {}", 42, std::string{ "chess" });
-        Log::Warn("warn text");
-        Log::Error("error text");
-        Log::Critical("critical text");
-        Log::Shutdown();
+        sg::chess::core::Log::Trace("trace text");
+        sg::chess::core::Log::Debug("debug text");
+        sg::chess::core::Log::Info("info text {} {}", 42, std::string{ "chess" });
+        sg::chess::core::Log::Warn("warn text");
+        sg::chess::core::Log::Error("error text");
+        sg::chess::core::Log::Critical("critical text");
+        sg::chess::core::Log::Shutdown();
 
         // Four lines, in this order, with the format of the file, and none of the two below the level.
         const auto lines{ Lines(file) };
@@ -131,120 +129,125 @@ namespace
         }
 
         // After Shutdown() nothing is written, and nothing is on.
-        Log::Info("after the end");
-        CHECK(!Log::IsEnabled(Log::Level::CRITICAL));
+        sg::chess::core::Log::Info("after the end");
+        CHECK(!sg::chess::core::Log::IsEnabled(sg::chess::core::Log::Level::CRITICAL));
         CHECK(Lines(file).size() == 4);
 
         // The level TRACE shows everything.
-        const fs::path all{ dir / "all.log" };
+        const std::filesystem::path all{ dir / "all.log" };
         options.file = all;
-        options.level = Log::Level::TRACE;
-        CHECK(!Log::Init(options).has_value());
-        Log::Trace("t");
-        Log::Debug("d");
-        Log::Shutdown();
+        options.level = sg::chess::core::Log::Level::TRACE;
+        CHECK(!sg::chess::core::Log::Init(options).has_value());
+        sg::chess::core::Log::Trace("t");
+        sg::chess::core::Log::Debug("d");
+        sg::chess::core::Log::Shutdown();
         CHECK(Lines(all).size() == 2);
 
         // The level OFF writes nothing.
-        const fs::path off{ dir / "off.log" };
+        const std::filesystem::path off{ dir / "off.log" };
         options.file = off;
-        options.level = Log::Level::OFF;
-        CHECK(!Log::Init(options).has_value());
-        CHECK(!Log::IsEnabled(Log::Level::CRITICAL));
-        Log::Critical("nothing");
-        Log::Shutdown();
+        options.level = sg::chess::core::Log::Level::OFF;
+        CHECK(!sg::chess::core::Log::Init(options).has_value());
+        CHECK(!sg::chess::core::Log::IsEnabled(sg::chess::core::Log::Level::CRITICAL));
+        sg::chess::core::Log::Critical("nothing");
+        sg::chess::core::Log::Shutdown();
         CHECK(Lines(off).empty());
     }
 
     void TestDefaultLevel()
     {
 #if defined(SB_DEBUG_BUILD)
-        CHECK(Log::DefaultLevel() == Log::Level::DEBUG);
+        CHECK(sg::chess::core::Log::DefaultLevel() == sg::chess::core::Log::Level::DEBUG);
 #else
-        CHECK(Log::DefaultLevel() == Log::Level::INFO);
+        CHECK(sg::chess::core::Log::DefaultLevel() == sg::chess::core::Log::Level::INFO);
 #endif
 
         // A level that nobody chose is the default of the build.
-        CHECK(Log::Options{}.level == Log::DefaultLevel());
+        CHECK(sg::chess::core::Log::Options{}.level == sg::chess::core::Log::DefaultLevel());
     }
 
     void TestLevelNames()
     {
-        CHECK(Log::LevelFromText("trace") == Log::Level::TRACE);
-        CHECK(Log::LevelFromText("debug") == Log::Level::DEBUG);
-        CHECK(Log::LevelFromText("info") == Log::Level::INFO);
-        CHECK(Log::LevelFromText("warn") == Log::Level::WARN);
-        CHECK(Log::LevelFromText("warning") == Log::Level::WARN);
-        CHECK(Log::LevelFromText("error") == Log::Level::ERROR);
-        CHECK(Log::LevelFromText("critical") == Log::Level::CRITICAL);
-        CHECK(Log::LevelFromText("off") == Log::Level::OFF);
-        CHECK(Log::LevelFromText("DEBUG") == Log::Level::DEBUG);
-        CHECK(Log::LevelFromText("Warning") == Log::Level::WARN);
+        CHECK(sg::chess::core::Log::LevelFromText("trace") == sg::chess::core::Log::Level::TRACE);
+        CHECK(sg::chess::core::Log::LevelFromText("debug") == sg::chess::core::Log::Level::DEBUG);
+        CHECK(sg::chess::core::Log::LevelFromText("info") == sg::chess::core::Log::Level::INFO);
+        CHECK(sg::chess::core::Log::LevelFromText("warn") == sg::chess::core::Log::Level::WARN);
+        CHECK(sg::chess::core::Log::LevelFromText("warning") == sg::chess::core::Log::Level::WARN);
+        CHECK(sg::chess::core::Log::LevelFromText("error") == sg::chess::core::Log::Level::ERROR);
+        CHECK(sg::chess::core::Log::LevelFromText("critical") == sg::chess::core::Log::Level::CRITICAL);
+        CHECK(sg::chess::core::Log::LevelFromText("off") == sg::chess::core::Log::Level::OFF);
+        CHECK(sg::chess::core::Log::LevelFromText("DEBUG") == sg::chess::core::Log::Level::DEBUG);
+        CHECK(sg::chess::core::Log::LevelFromText("Warning") == sg::chess::core::Log::Level::WARN);
 
-        CHECK(!Log::LevelFromText("").has_value());
-        CHECK(!Log::LevelFromText("verbose").has_value());
-        CHECK(!Log::LevelFromText(" info").has_value());
-        CHECK(!Log::LevelFromText("info ").has_value());
-        CHECK(!Log::LevelFromText("3").has_value());
+        CHECK(!sg::chess::core::Log::LevelFromText("").has_value());
+        CHECK(!sg::chess::core::Log::LevelFromText("verbose").has_value());
+        CHECK(!sg::chess::core::Log::LevelFromText(" info").has_value());
+        CHECK(!sg::chess::core::Log::LevelFromText("info ").has_value());
+        CHECK(!sg::chess::core::Log::LevelFromText("3").has_value());
 
-        CHECK(Log::LevelName(Log::Level::WARN) == "warning");
-        CHECK(Log::LevelName(Log::Level::INFO) == "info");
+        CHECK(sg::chess::core::Log::LevelName(sg::chess::core::Log::Level::WARN) == "warning");
+        CHECK(sg::chess::core::Log::LevelName(sg::chess::core::Log::Level::INFO) == "info");
     }
 
     void TestEnvironment()
     {
         unsetenv("SHARPBLUNDER_LOG");
-        CHECK(Log::LevelFromEnvironment(Log::Level::INFO) == Log::Level::INFO);
+        CHECK(sg::chess::core::Log::LevelFromEnvironment(sg::chess::core::Log::Level::INFO)
+              == sg::chess::core::Log::Level::INFO);
 
         setenv("SHARPBLUNDER_LOG", "trace", 1);
-        CHECK(Log::LevelFromEnvironment(Log::Level::INFO) == Log::Level::TRACE);
+        CHECK(sg::chess::core::Log::LevelFromEnvironment(sg::chess::core::Log::Level::INFO)
+              == sg::chess::core::Log::Level::TRACE);
 
         setenv("SHARPBLUNDER_LOG", "Error", 1);
-        CHECK(Log::LevelFromEnvironment(Log::Level::DEBUG) == Log::Level::ERROR);
+        CHECK(sg::chess::core::Log::LevelFromEnvironment(sg::chess::core::Log::Level::DEBUG)
+              == sg::chess::core::Log::Level::ERROR);
 
         // A name that is none of the levels, and an empty one: the fallback.
         setenv("SHARPBLUNDER_LOG", "loud", 1);
-        CHECK(Log::LevelFromEnvironment(Log::Level::WARN) == Log::Level::WARN);
+        CHECK(sg::chess::core::Log::LevelFromEnvironment(sg::chess::core::Log::Level::WARN)
+              == sg::chess::core::Log::Level::WARN);
         setenv("SHARPBLUNDER_LOG", "", 1);
-        CHECK(Log::LevelFromEnvironment(Log::Level::WARN) == Log::Level::WARN);
+        CHECK(sg::chess::core::Log::LevelFromEnvironment(sg::chess::core::Log::Level::WARN)
+              == sg::chess::core::Log::Level::WARN);
 
         unsetenv("SHARPBLUNDER_LOG");
     }
 
     void TestClean()
     {
-        CHECK(Log::Clean("plain text") == "plain text");
-        CHECK(Log::Clean("").empty());
+        CHECK(sg::chess::core::Log::Clean("plain text") == "plain text");
+        CHECK(sg::chess::core::Log::Clean("").empty());
 
         // Control characters, so that a text cannot make a line of its own. A tab stays.
-        CHECK(Log::Clean("a\nb\rc\td\x01" "e\x7f") == "a?b?c\td?e?");
+        CHECK(sg::chess::core::Log::Clean("a\nb\rc\td\x01" "e\x7f") == "a?b?c\td?e?");
 
         // The limit: 2000 bytes pass, one more is cut and marked.
-        CHECK(Log::Clean(std::string(2000, 'a')) == std::string(2000, 'a'));
-        CHECK(Log::Clean(std::string(2001, 'a')) == std::string(2000, 'a') + "...");
-        CHECK(Log::Clean(std::string(100000, 'a')).size() == 2003);
+        CHECK(sg::chess::core::Log::Clean(std::string(2000, 'a')) == std::string(2000, 'a'));
+        CHECK(sg::chess::core::Log::Clean(std::string(2001, 'a')) == std::string(2000, 'a') + "...");
+        CHECK(sg::chess::core::Log::Clean(std::string(100000, 'a')).size() == 2003);
 
         // The cut is never in the middle of a character: "\xC3\xA9" is one letter with two bytes, "\xE2\x82\xAC" one
         // with three. Both cross the limit here.
-        CHECK(Log::Clean(std::string(1999, 'a') + "\xC3\xA9") == std::string(1999, 'a') + "...");
-        CHECK(Log::Clean(std::string(1998, 'a') + "\xE2\x82\xAC") == std::string(1998, 'a') + "...");
+        CHECK(sg::chess::core::Log::Clean(std::string(1999, 'a') + "\xC3\xA9") == std::string(1999, 'a') + "...");
+        CHECK(sg::chess::core::Log::Clean(std::string(1998, 'a') + "\xE2\x82\xAC") == std::string(1998, 'a') + "...");
 
         // A character that ends exactly at the limit stays.
-        CHECK(Log::Clean(std::string(1998, 'a') + "\xC3\xA9") == std::string(1998, 'a') + "\xC3\xA9");
+        CHECK(sg::chess::core::Log::Clean(std::string(1998, 'a') + "\xC3\xA9") == std::string(1998, 'a') + "\xC3\xA9");
     }
 
     void TestNoFakeLines()
     {
-        const fs::path dir{ MakeDir("fake") };
-        const fs::path file{ dir / "a.log" };
+        const std::filesystem::path dir{ MakeDir("fake") };
+        const std::filesystem::path file{ dir / "a.log" };
 
-        Log::Options options;
+        sg::chess::core::Log::Options options;
         options.file = file;
-        CHECK(!Log::Init(options).has_value());
+        CHECK(!sg::chess::core::Log::Init(options).has_value());
 
         // A name that a user typed, with a line break in it, is one line in the file.
-        Log::Info("Fetch for '{}'", "evil\n[2026-01-01 00:00:00.000] [critical] [1] fake line");
-        Log::Shutdown();
+        sg::chess::core::Log::Info("Fetch for '{}'", "evil\n[2026-01-01 00:00:00.000] [critical] [1] fake line");
+        sg::chess::core::Log::Shutdown();
 
         CHECK(Lines(file).size() == 1);
         CHECK(Lines(file).size() == 1 && Lines(file)[0].contains("evil?[2026"));
@@ -252,28 +255,28 @@ namespace
 
     void TestRotation()
     {
-        const fs::path dir{ MakeDir("rotation") };
-        const fs::path file{ dir / "r.log" };
+        const std::filesystem::path dir{ MakeDir("rotation") };
+        const std::filesystem::path file{ dir / "r.log" };
 
-        Log::Options options;
+        sg::chess::core::Log::Options options;
         options.file = file;
         options.maxFileBytes = 400;
         options.maxFiles = 2;
-        CHECK(!Log::Init(options).has_value());
+        CHECK(!sg::chess::core::Log::Init(options).has_value());
 
         for (int i{ 0 }; i < 60; ++i)
         {
-            Log::Info("line number {} with some text to fill up the file", i);
+            sg::chess::core::Log::Info("line number {} with some text to fill up the file", i);
         }
 
-        Log::Shutdown();
+        sg::chess::core::Log::Shutdown();
 
         // The file and one older file. No more are kept, and each stays below the limit.
-        CHECK(fs::exists(file));
-        CHECK(fs::exists(dir / "r.1.log"));
-        CHECK(!fs::exists(dir / "r.2.log"));
-        CHECK(fs::file_size(file) <= 400);
-        CHECK(fs::file_size(dir / "r.1.log") <= 400);
+        CHECK(std::filesystem::exists(file));
+        CHECK(std::filesystem::exists(dir / "r.1.log"));
+        CHECK(!std::filesystem::exists(dir / "r.2.log"));
+        CHECK(std::filesystem::file_size(file) <= 400);
+        CHECK(std::filesystem::file_size(dir / "r.1.log") <= 400);
 
         // The newest line is in the file, and the oldest are gone.
         CHECK(Contains(Lines(file), "line number 59 "));
@@ -281,90 +284,90 @@ namespace
         CHECK(!Contains(Lines(dir / "r.1.log"), "line number 0 "));
 
         // One file only: it is begun again when it is full, and no older one is kept.
-        const fs::path single{ dir / "s.log" };
+        const std::filesystem::path single{ dir / "s.log" };
         options.file = single;
         options.maxFiles = 1;
-        CHECK(!Log::Init(options).has_value());
+        CHECK(!sg::chess::core::Log::Init(options).has_value());
 
         for (int i{ 0 }; i < 30; ++i)
         {
-            Log::Info("line number {} with some text to fill up the file", i);
+            sg::chess::core::Log::Info("line number {} with some text to fill up the file", i);
         }
 
-        Log::Shutdown();
-        CHECK(fs::exists(single));
-        CHECK(!fs::exists(dir / "s.1.log"));
-        CHECK(fs::file_size(single) <= 400);
+        sg::chess::core::Log::Shutdown();
+        CHECK(std::filesystem::exists(single));
+        CHECK(!std::filesystem::exists(dir / "s.1.log"));
+        CHECK(std::filesystem::file_size(single) <= 400);
         CHECK(Contains(Lines(single), "line number 29 "));
     }
 
     void TestFolderIsMade()
     {
-        const fs::path dir{ MakeDir("folder") };
-        const fs::path file{ Log::FilePath(dir / "SharpBlunder") };
+        const std::filesystem::path dir{ MakeDir("folder") };
+        const std::filesystem::path file{ sg::chess::core::Log::FilePath(dir / "SharpBlunder") };
 
         CHECK(file == dir / "SharpBlunder" / "logs" / "sharpblunder.log");
 
-        Log::Options options;
+        sg::chess::core::Log::Options options;
         options.file = file;
-        CHECK(!Log::Init(options).has_value());
-        Log::Info("hello");
-        Log::Shutdown();
+        CHECK(!sg::chess::core::Log::Init(options).has_value());
+        sg::chess::core::Log::Info("hello");
+        sg::chess::core::Log::Shutdown();
 
-        CHECK(fs::exists(file));
+        CHECK(std::filesystem::exists(file));
         CHECK(Lines(file).size() == 1);
 
         // Started again: the lines are added to the file.
-        CHECK(!Log::Init(options).has_value());
-        Log::Info("again");
-        Log::Shutdown();
+        CHECK(!sg::chess::core::Log::Init(options).has_value());
+        sg::chess::core::Log::Info("again");
+        sg::chess::core::Log::Shutdown();
         CHECK(Lines(file).size() == 2);
     }
 
     void TestFileCannotBeMade()
     {
-        const fs::path dir{ MakeDir("blocked") };
+        const std::filesystem::path dir{ MakeDir("blocked") };
 
         // A file where a folder should be: the log file cannot be made.
         std::ofstream{ dir / "blocker" } << "x";
 
-        Log::Options options;
+        sg::chess::core::Log::Options options;
         options.file = dir / "blocker" / "sub" / "a.log";
 
         // The program starts anyway. The problem is given back, and the log is off.
-        const auto problem{ Log::Init(options) };
+        const auto problem{ sg::chess::core::Log::Init(options) };
         CHECK(problem.has_value());
         CHECK(problem && problem->contains("cannot be written"));
         CHECK(problem && problem->contains("blocker"));
-        CHECK(!Log::IsEnabled(Log::Level::CRITICAL));
-        Log::Error("nowhere to go");
-        Log::Shutdown();
+        CHECK(!sg::chess::core::Log::IsEnabled(sg::chess::core::Log::Level::CRITICAL));
+        sg::chess::core::Log::Error("nowhere to go");
+        sg::chess::core::Log::Shutdown();
 
         // With the console, the log works anyway, without the file.
         options.console = true;
-        CHECK(Log::Init(options).has_value());
-        CHECK(Log::IsEnabled(Log::Level::ERROR));
-        Log::Shutdown();
-        CHECK(!Log::IsEnabled(Log::Level::ERROR));
+        CHECK(sg::chess::core::Log::Init(options).has_value());
+        CHECK(sg::chess::core::Log::IsEnabled(sg::chess::core::Log::Level::ERROR));
+        sg::chess::core::Log::Shutdown();
+        CHECK(!sg::chess::core::Log::IsEnabled(sg::chess::core::Log::Level::ERROR));
 
         // And it can be started again, with a file that works.
         options.file = dir / "ok.log";
         options.console = false;
-        CHECK(!Log::Init(options).has_value());
-        Log::Info("works");
-        Log::Shutdown();
+        CHECK(!sg::chess::core::Log::Init(options).has_value());
+        sg::chess::core::Log::Info("works");
+        sg::chess::core::Log::Shutdown();
         CHECK(Lines(dir / "ok.log").size() == 1);
     }
 
     void TestThreads()
     {
-        const fs::path dir{ MakeDir("threads") };
-        const fs::path file{ dir / "t.log" };
+        const std::filesystem::path dir{ MakeDir("threads") };
+        const std::filesystem::path file{ dir / "t.log" };
 
-        Log::Options options;
+        sg::chess::core::Log::Options options;
         options.file = file;
         options.maxFileBytes = 50 * 1024 * 1024;
-        CHECK(!Log::Init(options).has_value());
+        CHECK(!sg::chess::core::Log::Init(options).has_value());
 
         constexpr int THREADS{ 4 };
         constexpr int PER_THREAD{ 250 };
@@ -378,7 +381,7 @@ namespace
                 {
                     for (int n{ 0 }; n < PER_THREAD; ++n)
                     {
-                        Log::Info("worker {} message {} with a text that is a little longer", id, n);
+                        sg::chess::core::Log::Info("worker {} message {} with a text that is a little longer", id, n);
                     }
                 });
         }
@@ -388,7 +391,7 @@ namespace
             thread.join();
         }
 
-        Log::Shutdown();
+        sg::chess::core::Log::Shutdown();
 
         // Every message is there once and as a whole line, and the order inside a thread is kept.
         const auto lines{ Lines(file) };
@@ -442,7 +445,7 @@ int main()
     TestFileCannotBeMade();
     TestThreads();
 
-    Log::Shutdown();
+    sg::chess::core::Log::Shutdown();
 
     if (sg::chess::tests::failures() != 0)
     {

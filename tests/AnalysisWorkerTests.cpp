@@ -30,10 +30,6 @@
 
 namespace
 {
-    namespace core = sg::chess::core;
-    namespace engine = sg::chess::engine;
-    using core::Score;
-
     // What the evaluators of a test share: how many were made and ended, how many positions were asked for, and
     // whether the evaluation waits.
     struct Shared
@@ -57,7 +53,7 @@ namespace
     };
 
     // An evaluator that does not answer until the test opens the gate. It stops if the cancel flag is set.
-    class GatedEvaluator final : public core::PositionEvaluator
+    class GatedEvaluator final : public sg::chess::core::PositionEvaluator
     {
     public:
         explicit GatedEvaluator(Shared& t_shared, const bool t_gated)
@@ -77,8 +73,8 @@ namespace
             return "Gated 1.0";
         }
 
-        [[nodiscard]] core::EvaluationResult Evaluate(const std::string&, const int t_depth,
-                                                      const std::atomic<bool>* t_cancel) override
+        [[nodiscard]] sg::chess::core::EvaluationResult Evaluate(const std::string&, const int t_depth,
+                                                                 const std::atomic<bool>* t_cancel) override
         {
             ++m_shared.calls;
 
@@ -88,7 +84,7 @@ namespace
             {
                 if (t_cancel != nullptr && t_cancel->load())
                 {
-                    core::EvaluationResult result;
+                    sg::chess::core::EvaluationResult result;
                     result.cancelled = true;
 
                     return result;
@@ -97,8 +93,10 @@ namespace
                 m_shared.condition.wait_for(lock, std::chrono::milliseconds{ 5 });
             }
 
-            core::EvaluationResult result;
-            result.eval = core::PositionEval{ Score{ Score::Kind::CENTIPAWNS, 10 }, "e2e4", t_depth };
+            sg::chess::core::EvaluationResult result;
+            result.eval = sg::chess::core::PositionEval{
+                sg::chess::core::Score{ sg::chess::core::Score::Kind::CENTIPAWNS, 10 }, "e2e4", t_depth
+            };
 
             return result;
         }
@@ -109,9 +107,9 @@ namespace
     };
 
     // A game of two moves.
-    core::AnalysisJob Job()
+    sg::chess::core::AnalysisJob Job()
     {
-        core::AnalysisJob job;
+        sg::chess::core::AnalysisJob job;
         job.source = "chess.com";
         job.id = "abc";
         job.startFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -142,16 +140,16 @@ namespace
         return false;
     }
 
-    engine::AnalysisWorker::EvaluatorFactory Gated(Shared& t_shared, const bool t_gated = true)
+    sg::chess::engine::AnalysisWorker::EvaluatorFactory Gated(Shared& t_shared, const bool t_gated = true)
     {
-        return [&t_shared, t_gated]() -> std::unique_ptr<core::PositionEvaluator>
+        return [&t_shared, t_gated]() -> std::unique_ptr<sg::chess::core::PositionEvaluator>
         { return std::make_unique<GatedEvaluator>(t_shared, t_gated); };
     }
 
     void TestRun()
     {
         Shared shared;
-        engine::AnalysisWorker worker{ Gated(shared) };
+        sg::chess::engine::AnalysisWorker worker{ Gated(shared) };
 
         CHECK(!worker.IsRunning());
         CHECK(!worker.TakeResult().has_value());
@@ -196,7 +194,7 @@ namespace
     void TestCancel()
     {
         Shared shared;
-        engine::AnalysisWorker worker{ Gated(shared) };
+        sg::chess::engine::AnalysisWorker worker{ Gated(shared) };
 
         CHECK(worker.Start(Job(), 18));
         CHECK(WaitFor([&]() { return shared.calls == 1; }));
@@ -224,7 +222,7 @@ namespace
         Shared shared;
 
         {
-            engine::AnalysisWorker worker{ Gated(shared) };
+            sg::chess::engine::AnalysisWorker worker{ Gated(shared) };
             CHECK(worker.Start(Job(), 18));
             CHECK(WaitFor([&]() { return shared.calls == 1; }));
 
@@ -239,15 +237,17 @@ namespace
         // The factory throws, e.g. because Stockfish is not installed: the result has the text. Nothing is thrown.
         int calls{ 0 };
         Shared shared;
-        engine::AnalysisWorker worker{ [&]() -> std::unique_ptr<core::PositionEvaluator>
-                                       {
-                                           if (++calls == 1)
-                                           {
-                                               throw std::runtime_error("Cannot start Stockfish");
-                                           }
+        sg::chess::engine::AnalysisWorker worker{
+            [&]() -> std::unique_ptr<sg::chess::core::PositionEvaluator>
+            {
+                if (++calls == 1)
+                {
+                    throw std::runtime_error("Cannot start Stockfish");
+                }
 
-                                           return std::make_unique<GatedEvaluator>(shared, false);
-                                       } };
+                return std::make_unique<GatedEvaluator>(shared, false);
+            }
+        };
 
         CHECK(worker.Start(Job(), 12));
         CHECK(WaitFor([&]() { return !worker.IsRunning(); }));
@@ -263,7 +263,9 @@ namespace
         CHECK(worker.TakeResult()->analysis.has_value());
 
         // A factory that gives nothing is a failure, too.
-        engine::AnalysisWorker nothing{ []() -> std::unique_ptr<core::PositionEvaluator> { return nullptr; } };
+        sg::chess::engine::AnalysisWorker nothing{
+            []() -> std::unique_ptr<sg::chess::core::PositionEvaluator> { return nullptr; }
+        };
         CHECK(nothing.Start(Job(), 12));
         CHECK(WaitFor([&]() { return !nothing.IsRunning(); }));
         CHECK(!nothing.TakeResult()->error.empty());

@@ -72,85 +72,79 @@ namespace
 
     void TestSkippedLines()
     {
-        using sg::chess::engine::parse_info_line;
-
-        CHECK(!parse_info_line("info string NNUE evaluation using nn-1111cefa1111.nnue"));
-        CHECK(!parse_info_line("info depth 5 currmove e2e4 currmovenumber 1"));
-        CHECK(!parse_info_line("info depth 0 score mate 0"));
-        CHECK(!parse_info_line("info depth 12 score cp 40 lowerbound pv e2e4"));
-        CHECK(!parse_info_line("info depth 12 score cp 40 pv e2e9"));
-        CHECK(!parse_info_line("bestmove e2e4 ponder e7e5"));
-        CHECK(!parse_info_line(""));
+        CHECK(!sg::chess::engine::parse_info_line("info string NNUE evaluation using nn-1111cefa1111.nnue"));
+        CHECK(!sg::chess::engine::parse_info_line("info depth 5 currmove e2e4 currmovenumber 1"));
+        CHECK(!sg::chess::engine::parse_info_line("info depth 0 score mate 0"));
+        CHECK(!sg::chess::engine::parse_info_line("info depth 12 score cp 40 lowerbound pv e2e4"));
+        CHECK(!sg::chess::engine::parse_info_line("info depth 12 score cp 40 pv e2e9"));
+        CHECK(!sg::chess::engine::parse_info_line("bestmove e2e4 ponder e7e5"));
+        CHECK(!sg::chess::engine::parse_info_line(""));
     }
 
     void TestScoreSides()
     {
-        using sg::chess::core::Score;
-
-        const Score blackToMoveIsWinning{ Score::Kind::CENTIPAWNS, 150 };
+        const sg::chess::core::Score blackToMoveIsWinning{ sg::chess::core::Score::Kind::CENTIPAWNS, 150 };
         CHECK(blackToMoveIsWinning.FromSideToMove(false).value == -150);
         CHECK(blackToMoveIsWinning.FromSideToMove(true).value == 150);
     }
 
     void TestScoreText()
     {
-        using sg::chess::core::Score;
-
-        CHECK((Score{ Score::Kind::CENTIPAWNS, 35 }.ToString() == "+0.35"));
-        CHECK((Score{ Score::Kind::CENTIPAWNS, -120 }.ToString() == "-1.20"));
-        CHECK((Score{ Score::Kind::CENTIPAWNS, 0 }.ToString() == "+0.00"));
-        CHECK((Score{ Score::Kind::MATE, 3 }.ToString() == "M3"));
-        CHECK((Score{ Score::Kind::MATE, -2 }.ToString() == "-M2"));
+        CHECK((sg::chess::core::Score{ sg::chess::core::Score::Kind::CENTIPAWNS, 35 }.ToString() == "+0.35"));
+        CHECK((sg::chess::core::Score{ sg::chess::core::Score::Kind::CENTIPAWNS, -120 }.ToString() == "-1.20"));
+        CHECK((sg::chess::core::Score{ sg::chess::core::Score::Kind::CENTIPAWNS, 0 }.ToString() == "+0.00"));
+        CHECK((sg::chess::core::Score{ sg::chess::core::Score::Kind::MATE, 3 }.ToString() == "M3"));
+        CHECK((sg::chess::core::Score{ sg::chess::core::Score::Kind::MATE, -2 }.ToString() == "-M2"));
     }
 
     void TestCentipawnsAndQuality()
     {
-        using sg::chess::core::MoveQuality;
-        using sg::chess::core::Score;
-
-        CHECK((Score{ Score::Kind::CENTIPAWNS, -35 }.Centipawns() == -35));
+        CHECK((sg::chess::core::Score{ sg::chess::core::Score::Kind::CENTIPAWNS, -35 }.Centipawns() == -35));
 
         // A mate is worth more than any advantage, a shorter mate more than a longer one, and the sign stays.
-        CHECK((Score{ Score::Kind::MATE, 5 }.Centipawns() > 5000));
-        CHECK((Score{ Score::Kind::MATE, 2 }.Centipawns() > Score{ Score::Kind::MATE, 5 }.Centipawns()));
-        CHECK((Score{ Score::Kind::MATE, -2 }.Centipawns() < -5000));
+        CHECK((sg::chess::core::Score{ sg::chess::core::Score::Kind::MATE, 5 }.Centipawns() > 5000));
+        CHECK((sg::chess::core::Score{ sg::chess::core::Score::Kind::MATE,
+                                       2 }.Centipawns() > sg::chess::core::Score{ sg::chess::core::Score::Kind::MATE,
+                                                                                  5 }.Centipawns()));
+        CHECK((sg::chess::core::Score{ sg::chess::core::Score::Kind::MATE, -2 }.Centipawns() < -5000));
 
-        CHECK(sg::chess::core::classify_loss(-3) == MoveQuality::GOOD);
-        CHECK(sg::chess::core::classify_loss(50) == MoveQuality::GOOD);
-        CHECK(sg::chess::core::classify_loss(51) == MoveQuality::OKAY);
-        CHECK(sg::chess::core::classify_loss(150) == MoveQuality::OKAY);
-        CHECK(sg::chess::core::classify_loss(151) == MoveQuality::WEAK);
+        CHECK(sg::chess::core::classify_loss(-3) == sg::chess::core::MoveQuality::GOOD);
+        CHECK(sg::chess::core::classify_loss(50) == sg::chess::core::MoveQuality::GOOD);
+        CHECK(sg::chess::core::classify_loss(51) == sg::chess::core::MoveQuality::OKAY);
+        CHECK(sg::chess::core::classify_loss(150) == sg::chess::core::MoveQuality::OKAY);
+        CHECK(sg::chess::core::classify_loss(151) == sg::chess::core::MoveQuality::WEAK);
 
         // Missing a mate in 3 for a normal advantage is a weak move.
-        const int lost{ Score{ Score::Kind::MATE, 3 }.Centipawns() - Score{ Score::Kind::CENTIPAWNS, 400 }.Centipawns() };
-        CHECK(sg::chess::core::classify_loss(lost) == MoveQuality::WEAK);
+        const int lost{ sg::chess::core::Score{ sg::chess::core::Score::Kind::MATE, 3 }.Centipawns()
+                        - sg::chess::core::Score{ sg::chess::core::Score::Kind::CENTIPAWNS, 400 }.Centipawns() };
+        CHECK(sg::chess::core::classify_loss(lost) == sg::chess::core::MoveQuality::WEAK);
     }
 
     void TestDescribe()
     {
-        using sg::chess::core::Score;
-
-        CHECK((Score{ Score::Kind::CENTIPAWNS, 0 }.Describe() == "Equal"));
-        CHECK((Score{ Score::Kind::CENTIPAWNS, -25 }.Describe() == "Equal"));
-        CHECK((Score{ Score::Kind::CENTIPAWNS, 40 }.Describe() == "White is slightly better"));
-        CHECK((Score{ Score::Kind::CENTIPAWNS, -120 }.Describe() == "Black is better"));
-        CHECK((Score{ Score::Kind::CENTIPAWNS, 350 }.Describe() == "White is much better"));
-        CHECK((Score{ Score::Kind::CENTIPAWNS, -900 }.Describe() == "Black is winning"));
-        CHECK((Score{ Score::Kind::MATE, 3 }.Describe() == "White mates in 3"));
-        CHECK((Score{ Score::Kind::MATE, -2 }.Describe() == "Black mates in 2"));
+        CHECK((sg::chess::core::Score{ sg::chess::core::Score::Kind::CENTIPAWNS, 0 }.Describe() == "Equal"));
+        CHECK((sg::chess::core::Score{ sg::chess::core::Score::Kind::CENTIPAWNS, -25 }.Describe() == "Equal"));
+        CHECK((sg::chess::core::Score{ sg::chess::core::Score::Kind::CENTIPAWNS,
+                                       40 }.Describe() == "White is slightly better"));
+        CHECK((sg::chess::core::Score{ sg::chess::core::Score::Kind::CENTIPAWNS,
+                                       -120 }.Describe() == "Black is better"));
+        CHECK((sg::chess::core::Score{ sg::chess::core::Score::Kind::CENTIPAWNS,
+                                       350 }.Describe() == "White is much better"));
+        CHECK((sg::chess::core::Score{ sg::chess::core::Score::Kind::CENTIPAWNS,
+                                       -900 }.Describe() == "Black is winning"));
+        CHECK((sg::chess::core::Score{ sg::chess::core::Score::Kind::MATE, 3 }.Describe() == "White mates in 3"));
+        CHECK((sg::chess::core::Score{ sg::chess::core::Score::Kind::MATE, -2 }.Describe() == "Black mates in 2"));
     }
 
     void TestWhiteShare()
     {
-        using sg::chess::core::Score;
+        CHECK((sg::chess::core::Score{ sg::chess::core::Score::Kind::CENTIPAWNS, 0 }.WhiteShare() == 0.5));
+        CHECK((sg::chess::core::Score{ sg::chess::core::Score::Kind::MATE, 4 }.WhiteShare() == 1.0));
+        CHECK((sg::chess::core::Score{ sg::chess::core::Score::Kind::MATE, -4 }.WhiteShare() == 0.0));
 
-        CHECK((Score{ Score::Kind::CENTIPAWNS, 0 }.WhiteShare() == 0.5));
-        CHECK((Score{ Score::Kind::MATE, 4 }.WhiteShare() == 1.0));
-        CHECK((Score{ Score::Kind::MATE, -4 }.WhiteShare() == 0.0));
-
-        const double small{ Score{ Score::Kind::CENTIPAWNS, 100 }.WhiteShare() };
-        const double big{ Score{ Score::Kind::CENTIPAWNS, 1000 }.WhiteShare() };
-        const double mirrored{ Score{ Score::Kind::CENTIPAWNS, -100 }.WhiteShare() };
+        const double small{ sg::chess::core::Score{ sg::chess::core::Score::Kind::CENTIPAWNS, 100 }.WhiteShare() };
+        const double big{ sg::chess::core::Score{ sg::chess::core::Score::Kind::CENTIPAWNS, 1000 }.WhiteShare() };
+        const double mirrored{ sg::chess::core::Score{ sg::chess::core::Score::Kind::CENTIPAWNS, -100 }.WhiteShare() };
 
         // A smooth curve: it rises, it stays below 1, and it is symmetric.
         CHECK(small > 0.5 && small < big && big < 1.0);

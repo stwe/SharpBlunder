@@ -28,8 +28,6 @@
 
 namespace
 {
-    namespace core = sg::chess::core;
-
     constexpr ImGuiWindowFlags PANEL_FLAGS{ ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize
                                             | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse
                                             | ImGuiWindowFlags_NoSavedSettings };
@@ -46,13 +44,13 @@ namespace
     constexpr ImVec4 BLUNDER_COLOR{ 0.92f, 0.32f, 0.32f, 1.0f };
     constexpr ImVec4 ERROR_COLOR{ 1.0f, 0.4f, 0.4f, 1.0f };
 
-    ImVec4 ColorOf(const core::Judgement t_judgement)
+    ImVec4 ColorOf(const sg::chess::core::Judgement t_judgement)
     {
         switch (t_judgement)
         {
-        case core::Judgement::INACCURACY:
+        case sg::chess::core::Judgement::INACCURACY:
             return INACCURACY_COLOR;
-        case core::Judgement::MISTAKE:
+        case sg::chess::core::Judgement::MISTAKE:
             return MISTAKE_COLOR;
         default:
             return BLUNDER_COLOR;
@@ -60,9 +58,9 @@ namespace
     }
 
     // A move as it is written in comments: the number, one dot for White and three for Black, then the move.
-    std::string LabelOf(const core::Position& t_before, const std::string& t_san)
+    std::string LabelOf(const sg::chess::core::Position& t_before, const std::string& t_san)
     {
-        const bool white{ t_before.SideToMove() == core::Color::WHITE };
+        const bool white{ t_before.SideToMove() == sg::chess::core::Color::WHITE };
 
         return std::to_string(t_before.FullmoveNumber()) + (white ? "." : "...") + t_san;
     }
@@ -72,10 +70,11 @@ namespace
 // Ctors. / Dtor.
 //-------------------------------------------------
 
-sg::chess::ui::GameAnalysisScreen::GameAnalysisScreen(const PieceSet& t_pieces, core::RulesProvider& t_rules,
-                                                      engine::Analyzer& t_analyzer, const core::OpeningBook& t_openings,
-                                                      engine::AnalysisWorker& t_worker,
-                                                      const core::Settings::Analysis& t_settings,
+sg::chess::ui::GameAnalysisScreen::GameAnalysisScreen(const PieceSet& t_pieces, sg::chess::core::RulesProvider& t_rules,
+                                                      sg::chess::engine::Analyzer& t_analyzer,
+                                                      const sg::chess::core::OpeningBook& t_openings,
+                                                      sg::chess::engine::AnalysisWorker& t_worker,
+                                                      const sg::chess::core::Settings::Analysis& t_settings,
                                                       std::filesystem::path t_analysisDir, BackFunction t_back,
                                                       ContinueFunction t_continue)
     : m_worker(t_worker)
@@ -87,17 +86,17 @@ sg::chess::ui::GameAnalysisScreen::GameAnalysisScreen(const PieceSet& t_pieces, 
 {
     // The marks behind the moves: "?!", "?" and "??" in the color of the judgement.
     m_board.Notation().SetMarker(
-        [this](const core::GameState::NodeId t_id) -> std::optional<NotationPanel::MoveMarker>
+        [this](const sg::chess::core::GameState::NodeId t_id) -> std::optional<NotationPanel::MoveMarker>
         {
             const int ply{ PlyOf(t_id) };
-            const core::MoveAssessment* move{ m_phase == Phase::DONE ? m_assessment.At(ply) : nullptr };
+            const sg::chess::core::MoveAssessment* move{ m_phase == Phase::DONE ? m_assessment.At(ply) : nullptr };
 
-            if (move == nullptr || move->judgement == core::Judgement::NORMAL)
+            if (move == nullptr || move->judgement == sg::chess::core::Judgement::NORMAL)
             {
                 return std::nullopt;
             }
 
-            return NotationPanel::MoveMarker{ core::judgement_symbol(move->judgement),
+            return NotationPanel::MoveMarker{ sg::chess::core::judgement_symbol(move->judgement),
                                               ImGui::ColorConvertFloat4ToU32(ColorOf(move->judgement)) };
         });
 }
@@ -106,12 +105,12 @@ sg::chess::ui::GameAnalysisScreen::GameAnalysisScreen(const PieceSet& t_pieces, 
 // The game
 //-------------------------------------------------
 
-void sg::chess::ui::GameAnalysisScreen::SetBoardTheme(const core::BoardTheme t_theme) noexcept
+void sg::chess::ui::GameAnalysisScreen::SetBoardTheme(const sg::chess::core::BoardTheme t_theme) noexcept
 {
     m_board.Board().SetTheme(t_theme);
 }
 
-void sg::chess::ui::GameAnalysisScreen::Open(core::GameSummary t_game)
+void sg::chess::ui::GameAnalysisScreen::Open(sg::chess::core::GameSummary t_game)
 {
     // What belonged to the game before is dropped. A running analysis is asked to stop: it belongs to the old game.
     m_worker.Cancel();
@@ -130,36 +129,36 @@ void sg::chess::ui::GameAnalysisScreen::Open(core::GameSummary t_game)
     try
     {
         // The game is built on its own. The one on the board is only replaced when this has worked.
-        core::PgnGame loaded{ core::pgn_read(m_summary.pgn, m_board.Rules()) };
+        sg::chess::core::PgnGame loaded{ sg::chess::core::pgn_read(m_summary.pgn, m_board.Rules()) };
         m_board.Replace(std::move(loaded.game), std::move(loaded.headers));
     }
     catch (const std::exception& t_error)
     {
-        core::Log::Warn("Game page: the game {}/{} cannot be read: {}", m_summary.source, m_summary.id,
-                        t_error.what());
+        sg::chess::core::Log::Warn("Game page: the game {}/{} cannot be read: {}", m_summary.source, m_summary.id,
+                                   t_error.what());
         m_error = t_error.what();
         m_phase = Phase::FAILED;
 
         return;
     }
 
-    core::Log::Info("Game page: opened the game {}/{}", m_summary.source, m_summary.id);
+    sg::chess::core::Log::Info("Game page: opened the game {}/{}", m_summary.source, m_summary.id);
 
     m_board.Game().GoToStart();
     m_board.PositionChanged();
 
     // The user is at the bottom of the board. If the user is not in the game, the board is as White sees it.
-    m_board.Board().SetFlipped(m_summary.userColor == core::Color::BLACK);
+    m_board.Board().SetFlipped(m_summary.userColor == sg::chess::core::Color::BLACK);
 
     // The main line: the nodes in order, and which half-move every node is.
-    m_job = core::make_analysis_job(m_board.Game(), m_summary.source, m_summary.id);
+    m_job = sg::chess::core::make_analysis_job(m_board.Game(), m_summary.source, m_summary.id);
 
-    core::GameState::NodeId id{ 0 };
+    sg::chess::core::GameState::NodeId id{ 0 };
     m_plyOfNode.assign(1, -1);
 
     while (true)
     {
-        const core::GameState::Node& node{ m_board.Game().At(id) };
+        const sg::chess::core::GameState::Node& node{ m_board.Game().At(id) };
 
         if (m_plyOfNode.size() <= id)
         {
@@ -183,13 +182,13 @@ void sg::chess::ui::GameAnalysisScreen::Open(core::GameSummary t_game)
 void sg::chess::ui::GameAnalysisScreen::StartAnalysis()
 {
     // A file that was saved before is used if it is for this game and deep enough.
-    const std::filesystem::path path{ core::analysis_path(m_analysisDir, m_job.source, m_job.id) };
+    const std::filesystem::path path{ sg::chess::core::analysis_path(m_analysisDir, m_job.source, m_job.id) };
 
     if (!path.empty())
     {
-        auto saved{ core::load_analysis(path) };
+        auto saved{ sg::chess::core::load_analysis(path) };
 
-        if (saved && core::analysis_matches(*saved, m_job.startFen, m_job.moves, m_settings.assessmentDepth))
+        if (saved && sg::chess::core::analysis_matches(*saved, m_job.startFen, m_job.moves, m_settings.assessmentDepth))
         {
             UseAnalysis(std::move(*saved));
 
@@ -202,9 +201,9 @@ void sg::chess::ui::GameAnalysisScreen::StartAnalysis()
     m_phase = Phase::WAITING;
 }
 
-void sg::chess::ui::GameAnalysisScreen::UseAnalysis(core::GameAnalysis t_analysis)
+void sg::chess::ui::GameAnalysisScreen::UseAnalysis(sg::chess::core::GameAnalysis t_analysis)
 {
-    m_assessment = core::assess_game(t_analysis.Scores(), m_job.sideToMoveAtStart);
+    m_assessment = sg::chess::core::assess_game(t_analysis.Scores(), m_job.sideToMoveAtStart);
     m_analysis = std::move(t_analysis);
     m_phase = Phase::DONE;
 }
@@ -215,7 +214,7 @@ void sg::chess::ui::GameAnalysisScreen::UseAnalysis(core::GameAnalysis t_analysi
 
 std::string_view sg::chess::ui::GameAnalysisScreen::Title() const noexcept
 {
-    return core::tr("Game analysis");
+    return sg::chess::core::tr("Game analysis");
 }
 
 std::optional<sg::chess::ui::ScreenId> sg::chess::ui::GameAnalysisScreen::MenuParent() const noexcept
@@ -270,11 +269,12 @@ void sg::chess::ui::GameAnalysisScreen::Update(const sf::Time t_dt)
             if (result->analysis)
             {
                 // The analysis is kept, so that the game opens at once the next time.
-                const std::filesystem::path path{ core::analysis_path(m_analysisDir, m_job.source, m_job.id) };
+                const std::filesystem::path path{ sg::chess::core::analysis_path(m_analysisDir, m_job.source,
+                                                                                 m_job.id) };
 
                 if (!path.empty())
                 {
-                    if (const auto problem{ core::save_analysis(path, *result->analysis) })
+                    if (const auto problem{ sg::chess::core::save_analysis(path, *result->analysis) })
                     {
                         m_saveNote = *problem;
                     }
@@ -389,7 +389,7 @@ void sg::chess::ui::GameAnalysisScreen::DrawGui()
 // Helper
 //-------------------------------------------------
 
-int sg::chess::ui::GameAnalysisScreen::PlyOf(const core::GameState::NodeId t_id) const noexcept
+int sg::chess::ui::GameAnalysisScreen::PlyOf(const sg::chess::core::GameState::NodeId t_id) const noexcept
 {
     return t_id < m_plyOfNode.size() ? m_plyOfNode[t_id] : -1;
 }
@@ -397,7 +397,7 @@ int sg::chess::ui::GameAnalysisScreen::PlyOf(const core::GameState::NodeId t_id)
 int sg::chess::ui::GameAnalysisScreen::CurrentPly() const
 {
     // In a variation, the half-move is the one where the variation started.
-    std::optional<core::GameState::NodeId> id{ m_board.Game().CurrentId() };
+    std::optional<sg::chess::core::GameState::NodeId> id{ m_board.Game().CurrentId() };
 
     while (id)
     {
@@ -414,14 +414,14 @@ int sg::chess::ui::GameAnalysisScreen::CurrentPly() const
 
 std::string sg::chess::ui::GameAnalysisScreen::PlayedLabel(const int t_ply) const
 {
-    const core::GameState::Node& node{ m_board.Game().At(m_mainLine[static_cast<std::size_t>(t_ply)]) };
+    const sg::chess::core::GameState::Node& node{ m_board.Game().At(m_mainLine[static_cast<std::size_t>(t_ply)]) };
 
     return LabelOf(m_board.Game().At(*node.parent).info.position, node.san);
 }
 
 std::string sg::chess::ui::GameAnalysisScreen::BetterLabel(const int t_ply)
 {
-    if (!m_analysis || !core::has_better_move(*m_analysis, t_ply))
+    if (!m_analysis || !sg::chess::core::has_better_move(*m_analysis, t_ply))
     {
         return {};
     }
@@ -433,14 +433,14 @@ std::string sg::chess::ui::GameAnalysisScreen::BetterLabel(const int t_ply)
 
     // The move of the engine is written in the notation of the position before the move that was played.
     std::string label;
-    const core::GameState::Node& node{ m_board.Game().At(m_mainLine[static_cast<std::size_t>(t_ply)]) };
-    const core::PositionInfo& before{ m_board.Game().At(*node.parent).info };
-    const auto move{ core::Move::FromUci(m_analysis->positions[static_cast<std::size_t>(t_ply) - 1].best) };
+    const sg::chess::core::GameState::Node& node{ m_board.Game().At(m_mainLine[static_cast<std::size_t>(t_ply)]) };
+    const sg::chess::core::PositionInfo& before{ m_board.Game().At(*node.parent).info };
+    const auto move{ sg::chess::core::Move::FromUci(m_analysis->positions[static_cast<std::size_t>(t_ply) - 1].best) };
 
     if (move && before.IsLegal(*move))
     {
-        const core::PositionInfo after{ m_board.Rules().Play(before.position, *move) };
-        label = LabelOf(before.position, core::to_san(before, *move, after));
+        const sg::chess::core::PositionInfo after{ m_board.Rules().Play(before.position, *move) };
+        label = LabelOf(before.position, sg::chess::core::to_san(before, *move, after));
     }
 
     m_betterLabels[t_ply] = label;
@@ -451,7 +451,8 @@ std::string sg::chess::ui::GameAnalysisScreen::BetterLabel(const int t_ply)
 void sg::chess::ui::GameAnalysisScreen::JumpToError(const bool t_forward)
 {
     // Mistakes and blunders of both sides count. Inaccuracies are too many to be useful as stops.
-    const auto ply{ core::find_error(m_assessment, CurrentPly(), t_forward, core::Judgement::MISTAKE) };
+    const auto ply{ sg::chess::core::find_error(m_assessment, CurrentPly(), t_forward,
+                                                sg::chess::core::Judgement::MISTAKE) };
 
     if (ply && static_cast<std::size_t>(*ply) < m_mainLine.size())
     {
@@ -464,13 +465,14 @@ void sg::chess::ui::GameAnalysisScreen::PlayBetterMove()
 {
     const int ply{ PlyOf(m_board.Game().CurrentId()) };
 
-    if (!m_analysis || ply < 1 || !core::has_better_move(*m_analysis, ply))
+    if (!m_analysis || ply < 1 || !sg::chess::core::has_better_move(*m_analysis, ply))
     {
         return;
     }
 
     // Back to the position before the move, and the better move from there: it becomes a variation.
-    if (const auto move{ core::Move::FromUci(m_analysis->positions[static_cast<std::size_t>(ply) - 1].best) })
+    if (const auto move{
+            sg::chess::core::Move::FromUci(m_analysis->positions[static_cast<std::size_t>(ply) - 1].best) })
     {
         m_board.Game().GoBack();
 
@@ -489,7 +491,7 @@ void sg::chess::ui::GameAnalysisScreen::DrawHeader()
 {
     ImGui::AlignTextToFramePadding();
 
-    if (ImGui::Button(core::tr("< My Games")))
+    if (ImGui::Button(sg::chess::core::tr("< My Games")))
     {
         m_wantBack = true;
     }
@@ -497,17 +499,17 @@ void sg::chess::ui::GameAnalysisScreen::DrawHeader()
     // The board can be turned, like on the analysis board.
     ImGui::SameLine(ImGui::GetContentRegionMax().x - FLIP_BUTTON_WIDTH);
 
-    if (ImGui::Button(core::tr("Flip"), ImVec2(FLIP_BUTTON_WIDTH, 0.0f)))
+    if (ImGui::Button(sg::chess::core::tr("Flip"), ImVec2(FLIP_BUTTON_WIDTH, 0.0f)))
     {
         m_board.Board().Flip();
     }
 
-    m_board.DrawTitle(core::tr("Game analysis"));
+    m_board.DrawTitle(sg::chess::core::tr("Game analysis"));
 
     // The state of the game on the left, the button for the analysis board at the right end of the same line.
     const auto draw{ m_board.DrawStatus(CONTINUE_BUTTON_WIDTH) };
 
-    if (ImGui::Button(core::tr("Continue on board"), ImVec2(CONTINUE_BUTTON_WIDTH, 0.0f)))
+    if (ImGui::Button(sg::chess::core::tr("Continue on board"), ImVec2(CONTINUE_BUTTON_WIDTH, 0.0f)))
     {
         m_wantContinue = true;
     }
@@ -525,15 +527,15 @@ void sg::chess::ui::GameAnalysisScreen::DrawAssessment()
     case Phase::RUNNING:
     {
         // The engine looks at the positions one after the other. The progress is the number of positions.
-        const engine::AnalysisWorker::Progress progress{ m_worker.GetProgress() };
+        const sg::chess::engine::AnalysisWorker::Progress progress{ m_worker.GetProgress() };
         const int total{ m_phase == Phase::RUNNING ? progress.total : static_cast<int>(m_job.steps.size()) };
         const int done{ m_phase == Phase::RUNNING ? progress.done : 0 };
         const float fraction{ total > 0 ? static_cast<float>(done) / static_cast<float>(total) : 0.0f };
 
-        ImGui::TextUnformatted(core::tr("Analyzing the game ..."));
-        ImGui::ProgressBar(fraction, ImVec2(-1.0f, 0.0f), core::tr_format("{} / {}", done, total).c_str());
+        ImGui::TextUnformatted(sg::chess::core::tr("Analyzing the game ..."));
+        ImGui::ProgressBar(fraction, ImVec2(-1.0f, 0.0f), sg::chess::core::tr_format("{} / {}", done, total).c_str());
 
-        if (ImGui::Button(core::tr("Cancel")))
+        if (ImGui::Button(sg::chess::core::tr("Cancel")))
         {
             m_worker.Cancel();
             m_phase = Phase::STOPPED;
@@ -547,12 +549,12 @@ void sg::chess::ui::GameAnalysisScreen::DrawAssessment()
         break;
     case Phase::FAILED:
         ImGui::PushStyleColor(ImGuiCol_Text, ERROR_COLOR);
-        ImGui::TextWrapped("%s", core::tr("The game could not be analyzed:"));
+        ImGui::TextWrapped("%s", sg::chess::core::tr("The game could not be analyzed:"));
         ImGui::TextWrapped("%s", m_error.c_str());
         ImGui::PopStyleColor();
 
         // A game that cannot be read cannot be analyzed again. An engine that has failed may work the next time.
-        if (!m_job.steps.empty() && ImGui::Button(core::tr("Try again")))
+        if (!m_job.steps.empty() && ImGui::Button(sg::chess::core::tr("Try again")))
         {
             m_error.clear();
             StartAnalysis();
@@ -560,9 +562,9 @@ void sg::chess::ui::GameAnalysisScreen::DrawAssessment()
 
         break;
     case Phase::STOPPED:
-        ImGui::TextWrapped("%s", core::tr("The analysis was stopped."));
+        ImGui::TextWrapped("%s", sg::chess::core::tr("The analysis was stopped."));
 
-        if (ImGui::Button(core::tr("Analyze the game")))
+        if (ImGui::Button(sg::chess::core::tr("Analyze the game")))
         {
             StartAnalysis();
         }
@@ -578,8 +580,8 @@ void sg::chess::ui::GameAnalysisScreen::DrawSummary()
     if (ImGui::BeginTable("##summary", 3, flags))
     {
         ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthStretch);
-        ImGui::TableSetupColumn(core::tr("White"), ImGuiTableColumnFlags_WidthFixed, NUMBER_COLUMN_WIDTH);
-        ImGui::TableSetupColumn(core::tr("Black"), ImGuiTableColumnFlags_WidthFixed, NUMBER_COLUMN_WIDTH);
+        ImGui::TableSetupColumn(sg::chess::core::tr("White"), ImGuiTableColumnFlags_WidthFixed, NUMBER_COLUMN_WIDTH);
+        ImGui::TableSetupColumn(sg::chess::core::tr("Black"), ImGuiTableColumnFlags_WidthFixed, NUMBER_COLUMN_WIDTH);
         ImGui::TableHeadersRow();
 
         // A row of the table: the name, and the number of each side. A number that is 0 is written quietly.
@@ -612,13 +614,13 @@ void sg::chess::ui::GameAnalysisScreen::DrawSummary()
             }
         };
 
-        const core::SideAssessment& white{ m_assessment.white };
-        const core::SideAssessment& black{ m_assessment.black };
+        const sg::chess::core::SideAssessment& white{ m_assessment.white };
+        const sg::chess::core::SideAssessment& black{ m_assessment.black };
 
-        row(core::tr("Inaccuracies"), white.inaccuracies, black.inaccuracies, &INACCURACY_COLOR);
-        row(core::tr("Mistakes"), white.mistakes, black.mistakes, &MISTAKE_COLOR);
-        row(core::tr("Blunders"), white.blunders, black.blunders, &BLUNDER_COLOR);
-        row(core::tr("Average loss (cp)"), static_cast<int>(white.averageCentipawnLoss + 0.5),
+        row(sg::chess::core::tr("Inaccuracies"), white.inaccuracies, black.inaccuracies, &INACCURACY_COLOR);
+        row(sg::chess::core::tr("Mistakes"), white.mistakes, black.mistakes, &MISTAKE_COLOR);
+        row(sg::chess::core::tr("Blunders"), white.blunders, black.blunders, &BLUNDER_COLOR);
+        row(sg::chess::core::tr("Average loss (cp)"), static_cast<int>(white.averageCentipawnLoss + 0.5),
             static_cast<int>(black.averageCentipawnLoss + 0.5), nullptr);
 
         ImGui::EndTable();
@@ -632,7 +634,7 @@ void sg::chess::ui::GameAnalysisScreen::DrawSummary()
 
     ImGui::SameLine();
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(core::tr("Mistakes and blunders"));
+    ImGui::TextUnformatted(sg::chess::core::tr("Mistakes and blunders"));
     ImGui::SameLine(ImGui::GetContentRegionMax().x - NAVIGATION_BUTTON_WIDTH);
 
     if (ImGui::Button(">##nextError", ImVec2(NAVIGATION_BUTTON_WIDTH, 0.0f)))
@@ -643,12 +645,14 @@ void sg::chess::ui::GameAnalysisScreen::DrawSummary()
     // Where the numbers come from, and a problem with the file, if there was one.
     if (m_analysis)
     {
-        ImGui::TextDisabled("%s", core::tr_format("{}, depth {}", m_analysis->engine, m_analysis->depth).c_str());
+        ImGui::TextDisabled("%s", sg::chess::core::tr_format("{}, depth {}", m_analysis->engine,
+                                                             m_analysis->depth).c_str());
     }
 
     if (!m_saveNote.empty())
     {
-        ImGui::TextDisabled("%s", core::tr_format("The analysis could not be saved: {}", m_saveNote).c_str());
+        ImGui::TextDisabled("%s", sg::chess::core::tr_format("The analysis could not be saved: {}",
+                                                             m_saveNote).c_str());
     }
 }
 
@@ -664,26 +668,28 @@ void sg::chess::ui::GameAnalysisScreen::DrawTutor()
     else if (ply >= 0)
     {
         const std::string played{ ply > 0 ? PlayedLabel(ply) : std::string{} };
-        const core::MoveAssessment* move{ m_assessment.At(ply) };
+        const sg::chess::core::MoveAssessment* move{ m_assessment.At(ply) };
 
         // A better move is only named for a move that was judged: a good move needs no other one.
-        const std::string better{ move != nullptr && move->judgement != core::Judgement::NORMAL ? BetterLabel(ply)
+        const std::string better{ move != nullptr && move->judgement != sg::chess::core::Judgement::NORMAL
+                                  ? BetterLabel(ply)
                                                                                                  : std::string{} };
 
-        m_tutor.SetText(core::tutor_comment(*m_analysis, m_assessment, ply, played, better));
+        m_tutor.SetText(sg::chess::core::tutor_comment(*m_analysis, m_assessment, ply, played, better));
     }
     else
     {
-        m_tutor.SetText(core::tr("This is a variation. The tutor only writes about the moves of the game."));
+        m_tutor.SetText(sg::chess::core::tr("This is a variation. The tutor only writes about the moves of the game."));
     }
 
     m_tutor.Draw();
 
     // The better move is tried as a variation: back one move, and the move of the engine from there.
-    const core::MoveAssessment* judged{ analyzed && ply > 0 ? m_assessment.At(ply) : nullptr };
+    const sg::chess::core::MoveAssessment* judged{ analyzed && ply > 0 ? m_assessment.At(ply) : nullptr };
 
-    if (judged != nullptr && judged->judgement != core::Judgement::NORMAL && core::has_better_move(*m_analysis, ply)
-        && ImGui::Button(core::tr("Try the better move")))
+    if (judged != nullptr && judged->judgement != sg::chess::core::Judgement::NORMAL
+        && sg::chess::core::has_better_move(*m_analysis, ply)
+        && ImGui::Button(sg::chess::core::tr("Try the better move")))
     {
         PlayBetterMove();
     }

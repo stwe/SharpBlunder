@@ -33,10 +33,6 @@
 
 namespace
 {
-    namespace core = sg::chess::core;
-    namespace engine = sg::chess::engine;
-    using core::Score;
-
     // The exit code that CTest counts as "skipped".
     constexpr int SKIPPED{ 77 };
 
@@ -56,7 +52,7 @@ namespace
 
     void TestNameAndStartPosition()
     {
-        engine::StockfishEvaluator evaluator{ g_executable };
+        sg::chess::engine::StockfishEvaluator evaluator{ g_executable };
 
         CHECK(evaluator.Name().starts_with("Stockfish"));
 
@@ -66,26 +62,26 @@ namespace
         CHECK(result.eval.has_value());
         CHECK(!result.cancelled);
         CHECK(result.error.empty());
-        CHECK(result.eval->score.kind == Score::Kind::CENTIPAWNS);
+        CHECK(result.eval->score.kind == sg::chess::core::Score::Kind::CENTIPAWNS);
         CHECK(result.eval->score.value > -100 && result.eval->score.value < 150);
         CHECK(result.eval->depth >= QUICK_DEPTH);
-        CHECK(core::Move::FromUci(result.eval->best).has_value());
+        CHECK(sg::chess::core::Move::FromUci(result.eval->best).has_value());
     }
 
     void TestPointOfView()
     {
-        engine::StockfishEvaluator evaluator{ g_executable };
+        sg::chess::engine::StockfishEvaluator evaluator{ g_executable };
 
         // White mates in one with Ra8. The score is a mate for White: positive. The best move is a1a8.
         const auto white{ evaluator.Evaluate("6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1", QUICK_DEPTH, nullptr) };
         CHECK(white.eval.has_value());
-        CHECK(white.eval->score == (Score{ Score::Kind::MATE, 1 }));
+        CHECK(white.eval->score == (sg::chess::core::Score{ sg::chess::core::Score::Kind::MATE, 1 }));
         CHECK(white.eval->best == "a1a8");
 
         // Black mates in one with Ra1. From White's point of view it is a mate against White: negative.
         const auto black{ evaluator.Evaluate("r5k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1", QUICK_DEPTH, nullptr) };
         CHECK(black.eval.has_value());
-        CHECK(black.eval->score == (Score{ Score::Kind::MATE, -1 }));
+        CHECK(black.eval->score == (sg::chess::core::Score{ sg::chess::core::Score::Kind::MATE, -1 }));
         CHECK(black.eval->best == "a8a1");
 
         // Black has a queen against nothing. It is bad for White, whoever is to move.
@@ -104,7 +100,7 @@ namespace
 
     void TestCancel()
     {
-        engine::StockfishEvaluator evaluator{ g_executable };
+        sg::chess::engine::StockfishEvaluator evaluator{ g_executable };
 
         // A flag that is set before the start: nothing is sent.
         std::atomic<bool> already{ true };
@@ -133,13 +129,13 @@ namespace
         // "bestmove" of the stopped search. A mate in one is a good test for that.
         const auto next{ evaluator.Evaluate("6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1", QUICK_DEPTH, nullptr) };
         CHECK(next.eval.has_value());
-        CHECK(next.eval->score == (Score{ Score::Kind::MATE, 1 }));
+        CHECK(next.eval->score == (sg::chess::core::Score{ sg::chess::core::Score::Kind::MATE, 1 }));
     }
 
     void TestWholeGame()
     {
         // The fool's mate through the real chain: job, worker, engine, assessment.
-        core::AnalysisJob job;
+        sg::chess::core::AnalysisJob job;
         job.startFen = FOOL_FENS[0];
         job.moves = { "f2f3", "e7e5", "g2g4", "d8h4" };
 
@@ -148,10 +144,15 @@ namespace
             job.steps.push_back({ FOOL_FENS[i], std::nullopt });
         }
 
-        job.steps.push_back({ FOOL_FENS[4], core::PositionEval{ core::checkmate_score(core::Color::BLACK), "", 0 } });
+        const sg::chess::core::PositionEval matedBlack{
+            sg::chess::core::checkmate_score(sg::chess::core::Color::BLACK), "", 0
+        };
+        job.steps.push_back({ FOOL_FENS[4], matedBlack });
 
-        engine::AnalysisWorker worker{ []() -> std::unique_ptr<core::PositionEvaluator>
-                                       { return std::make_unique<engine::StockfishEvaluator>(g_executable); } };
+        sg::chess::engine::AnalysisWorker worker{
+            []() -> std::unique_ptr<sg::chess::core::PositionEvaluator>
+            { return std::make_unique<sg::chess::engine::StockfishEvaluator>(g_executable); }
+        };
         CHECK(worker.Start(job, QUICK_DEPTH));
 
         const auto end{ std::chrono::steady_clock::now() + std::chrono::seconds{ 60 } };
@@ -171,22 +172,22 @@ namespace
             return;
         }
 
-        const core::GameAnalysis& analysis{ *outcome->analysis };
+        const sg::chess::core::GameAnalysis& analysis{ *outcome->analysis };
         CHECK(analysis.IsComplete());
         CHECK(analysis.engine.starts_with("Stockfish"));
         CHECK(analysis.positions.size() == 5);
 
         // After 2. g4, Black mates in one. From White's point of view this is a mate against White.
-        CHECK(analysis.positions[3].score == (Score{ Score::Kind::MATE, -1 }));
+        CHECK(analysis.positions[3].score == (sg::chess::core::Score{ sg::chess::core::Score::Kind::MATE, -1 }));
         CHECK(analysis.positions[3].best == "d8h4");
-        CHECK(analysis.positions[4].score == core::checkmate_score(core::Color::BLACK));
+        CHECK(analysis.positions[4].score == sg::chess::core::checkmate_score(sg::chess::core::Color::BLACK));
 
         // 2. g4 is the blunder of the game: the position was about equal, and White has walked into a mate.
-        const auto assessment{ core::assess_game(analysis.Scores(), job.sideToMoveAtStart) };
+        const auto assessment{ sg::chess::core::assess_game(analysis.Scores(), job.sideToMoveAtStart) };
         CHECK(assessment.moves.size() == 4);
-        CHECK(assessment.moves[2].mover == core::Color::WHITE);
-        CHECK(assessment.moves[2].judgement == core::Judgement::BLUNDER);
-        CHECK(assessment.moves[3].judgement == core::Judgement::NORMAL);
+        CHECK(assessment.moves[2].mover == sg::chess::core::Color::WHITE);
+        CHECK(assessment.moves[2].judgement == sg::chess::core::Judgement::BLUNDER);
+        CHECK(assessment.moves[3].judgement == sg::chess::core::Judgement::NORMAL);
         CHECK(assessment.white.blunders >= 1);
         CHECK(assessment.black.blunders == 0);
     }
@@ -197,12 +198,12 @@ int main(const int t_argc, char** t_argv)
     // Like main() of the program: writing to an engine that is gone must give an exception, not end the process.
     std::signal(SIGPIPE, SIG_IGN);
 
-    g_executable = core::stockfish_path(t_argc, t_argv);
+    g_executable = sg::chess::core::stockfish_path(t_argc, t_argv);
 
     // Without Stockfish there is nothing to test. CTest shows "skipped" for the exit code 77.
     try
     {
-        const engine::StockfishEvaluator probe{ g_executable };
+        const sg::chess::engine::StockfishEvaluator probe{ g_executable };
     }
     catch (const std::exception& t_error)
     {

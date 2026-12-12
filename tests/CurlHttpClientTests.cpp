@@ -32,8 +32,6 @@
 
 namespace
 {
-    namespace net = sg::chess::net;
-
     // How long the route /slow waits before it answers.
     constexpr int SLOW_MILLISECONDS{ 1500 };
 
@@ -227,7 +225,7 @@ namespace
     void TestAnswers()
     {
         LocalServer server;
-        net::CurlHttpClient client{ true };
+        sg::chess::net::CurlHttpClient client{ true };
 
         // Status, body and headers. Names of headers are in lower case, values have no spaces around them.
         const auto ok{ client.Get(server.Url("/ok"), {}, nullptr) };
@@ -251,7 +249,7 @@ namespace
     void TestRequestHeaders()
     {
         LocalServer server;
-        net::CurlHttpClient client{ true };
+        sg::chess::net::CurlHttpClient client{ true };
 
         const auto agent{ client.Get(server.Url("/agent"), { { "User-Agent", "SharpBlunder-test" } }, nullptr) };
         CHECK(agent.body == "SharpBlunder-test");
@@ -273,7 +271,7 @@ namespace
     void TestRedirects()
     {
         LocalServer server;
-        net::CurlHttpClient client{ true };
+        sg::chess::net::CurlHttpClient client{ true };
 
         // A redirect is followed, and only the headers of the last answer are kept.
         const auto redirected{ client.Get(server.Url("/redirect"), {}, nullptr) };
@@ -297,7 +295,7 @@ namespace
         LocalServer server;
 
         // Without permission for plain http, nothing is sent at all.
-        net::CurlHttpClient strict;
+        sg::chess::net::CurlHttpClient strict;
         const auto refused{ strict.Get(server.Url("/ok"), {}, nullptr) };
         CHECK(refused.status == 0);
         CHECK(!refused.error.empty());
@@ -310,7 +308,7 @@ namespace
 
     void TestNoServer()
     {
-        net::CurlHttpClient client{ true };
+        sg::chess::net::CurlHttpClient client{ true };
 
         // Nobody listens on port 1: no answer, with a text that tells why.
         const auto response{ client.Get("http://127.0.0.1:1/", {}, nullptr) };
@@ -323,7 +321,7 @@ namespace
     void TestCancel()
     {
         LocalServer server;
-        net::CurlHttpClient client{ true };
+        sg::chess::net::CurlHttpClient client{ true };
 
         // The flag is set while the server is still thinking: the request stops long before the answer.
         std::atomic<bool> cancel{ false };

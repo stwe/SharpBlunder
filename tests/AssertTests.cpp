@@ -29,9 +29,6 @@
 
 namespace
 {
-    namespace fs = std::filesystem;
-    namespace core = sg::chess::core;
-
     // What a condition with a side effect does. In the build without assertions it must stay 0.
     int g_evaluated{ 0 };
 
@@ -78,15 +75,16 @@ namespace
     void TestMessage()
     {
         // The file is cut to the part from "src/" on, so the text is the same on every computer.
-        CHECK(core::assertion_message("x > 0", "the size", "/home/me/proj/src/core/Foo.cpp", 12, "Bar")
+        CHECK(sg::chess::core::assertion_message("x > 0", "the size", "/home/me/proj/src/core/Foo.cpp", 12, "Bar")
               == "Assertion failed: x > 0 - the size (in Bar, at src/core/Foo.cpp:12)");
-        CHECK(core::assertion_message("a", "b", "/home/me/proj/tests/FooTests.cpp", 3, "main")
+        CHECK(sg::chess::core::assertion_message("a", "b", "/home/me/proj/tests/FooTests.cpp", 3, "main")
               == "Assertion failed: a - b (in main, at tests/FooTests.cpp:3)");
 
         // The last place counts (a project that lies in a folder with that name), and a path without it stays.
-        CHECK(core::assertion_message("a", "b", "/src/work/proj/src/ui/App.cpp", 1, "f")
+        CHECK(sg::chess::core::assertion_message("a", "b", "/src/work/proj/src/ui/App.cpp", 1, "f")
               == "Assertion failed: a - b (in f, at src/ui/App.cpp:1)");
-        CHECK(core::assertion_message("a", "b", "Foo.cpp", 1, "f") == "Assertion failed: a - b (in f, at Foo.cpp:1)");
+        CHECK(sg::chess::core::assertion_message("a", "b", "Foo.cpp", 1,
+                                                 "f") == "Assertion failed: a - b (in f, at Foo.cpp:1)");
     }
 
     void TestTrueAssertion()
@@ -108,14 +106,14 @@ namespace
 
 #if defined(SB_DEBUG_BUILD)
     // The text of the file, or empty.
-    std::string ReadAll(const fs::path& t_file)
+    std::string ReadAll(const std::filesystem::path& t_file)
     {
         std::ifstream file{ t_file };
 
         return { std::istreambuf_iterator<char>{ file }, std::istreambuf_iterator<char>{} };
     }
 
-    void TestDebugBuild(const fs::path& t_dir)
+    void TestDebugBuild(const std::filesystem::path& t_dir)
     {
         // The condition is evaluated, once.
         g_evaluated = 0;
@@ -123,14 +121,14 @@ namespace
         CHECK(g_evaluated == 1);
 
         // A false condition ends the program with SIGABRT, and the log has the line, written before the end.
-        const fs::path file{ t_dir / "assert.log" };
+        const std::filesystem::path file{ t_dir / "assert.log" };
 
         const int how{ RunInChild(
             [&file]()
             {
-                core::Log::Options options;
+                sg::chess::core::Log::Options options;
                 options.file = file;
-                (void)core::Log::Init(options);
+                (void)sg::chess::core::Log::Init(options);
 
                 SB_ASSERT(1 + 1 == 3, "arithmetic");
             }) };
@@ -169,9 +167,9 @@ namespace
 
 int main()
 {
-    const fs::path dir{ fs::temp_directory_path() / "sharpblunder-test-assert" };
-    fs::remove_all(dir);
-    fs::create_directories(dir);
+    const std::filesystem::path dir{ std::filesystem::temp_directory_path() / "sharpblunder-test-assert" };
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir);
 
     TestMessage();
     TestTrueAssertion();
@@ -182,7 +180,7 @@ int main()
     TestReleaseBuild();
 #endif
 
-    fs::remove_all(dir);
+    std::filesystem::remove_all(dir);
 
     if (sg::chess::tests::failures() != 0)
     {

@@ -24,8 +24,6 @@
 
 namespace
 {
-    namespace core = sg::chess::core;
-
     // The winning chances that a move lost, as whole percent. A move that is judged has lost at least 5 percent, but a
     // value of 0 would read badly in a sentence, so the smallest value is 1.
     int Percent(const double t_loss)
@@ -34,26 +32,27 @@ namespace
     }
 
     // The number of moves to a mate against the side that moved, if the score after the move is such a mate.
-    std::optional<int> MateAllowed(const core::Score& t_after, const core::Color t_mover)
+    std::optional<int> MateAllowed(const sg::chess::core::Score& t_after, const sg::chess::core::Color t_mover)
     {
-        if (t_after.kind != core::Score::Kind::MATE)
+        if (t_after.kind != sg::chess::core::Score::Kind::MATE)
         {
             return std::nullopt;
         }
 
-        const bool againstMover{ t_mover == core::Color::WHITE ? t_after.value < 0 : t_after.value > 0 };
+        const bool againstMover{ t_mover == sg::chess::core::Color::WHITE ? t_after.value < 0 : t_after.value > 0 };
 
         return againstMover ? std::optional<int>{ std::abs(t_after.value) } : std::nullopt;
     }
 
     // The number of moves to a mate for the side that moved, if the score before the move is such a mate and the
     // move has let it go.
-    std::optional<int> MateMissed(const core::Score& t_before, const core::Score& t_after, const core::Color t_mover)
+    std::optional<int> MateMissed(const sg::chess::core::Score& t_before, const sg::chess::core::Score& t_after,
+                                  const sg::chess::core::Color t_mover)
     {
-        const auto isMateFor = [t_mover](const core::Score& t_score)
+        const auto isMateFor = [t_mover](const sg::chess::core::Score& t_score)
         {
-            return t_score.kind == core::Score::Kind::MATE
-                   && (t_mover == core::Color::WHITE ? t_score.value > 0 : t_score.value < 0);
+            return t_score.kind == sg::chess::core::Score::Kind::MATE
+                   && (t_mover == sg::chess::core::Color::WHITE ? t_score.value > 0 : t_score.value < 0);
         };
 
         if (isMateFor(t_before) && !isMateFor(t_after))

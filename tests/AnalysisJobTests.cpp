@@ -29,30 +29,22 @@
 
 namespace
 {
-    namespace core = sg::chess::core;
-    namespace tests = sg::chess::tests;
-    using core::Color;
-    using core::Move;
-    using core::Position;
-    using core::PositionInfo;
-    using core::Score;
-
     // The FEN as the program writes it (a FEN of the tests may be spelled a little differently).
     std::string Norm(const std::string& t_fen)
     {
-        return Position::FromFen(t_fen).ToFen();
+        return sg::chess::core::Position::FromFen(t_fen).ToFen();
     }
 
-    Score Cp(const int t_value)
+    sg::chess::core::Score Cp(const int t_value)
     {
-        return Score{ Score::Kind::CENTIPAWNS, t_value };
+        return sg::chess::core::Score{ sg::chess::core::Score::Kind::CENTIPAWNS, t_value };
     }
 
     // An evaluator without an engine: it knows the scores of some positions and gives 0 for the others.
-    class FakeEvaluator final : public core::PositionEvaluator
+    class FakeEvaluator final : public sg::chess::core::PositionEvaluator
     {
     public:
-        std::map<std::string, Score> scores; ///< By FEN
+        std::map<std::string, sg::chess::core::Score> scores; ///< By FEN
         std::vector<std::string> asked; ///< The positions that were asked for, in order
         std::vector<int> depths; ///< The depths that were asked for
         int cancelAtCall{ 0 }; ///< The call (1, 2, ...) that sets the flag and answers "cancelled". 0: never
@@ -65,14 +57,14 @@ namespace
             return "Fake 1.0";
         }
 
-        [[nodiscard]] core::EvaluationResult Evaluate(const std::string& t_fen, const int t_depth,
-                                                      const std::atomic<bool>*) override
+        [[nodiscard]] sg::chess::core::EvaluationResult Evaluate(const std::string& t_fen, const int t_depth,
+                                                                 const std::atomic<bool>*) override
         {
             asked.push_back(t_fen);
             depths.push_back(t_depth);
             const int call{ static_cast<int>(asked.size()) };
 
-            core::EvaluationResult result;
+            sg::chess::core::EvaluationResult result;
 
             if (call == cancelAtCall)
             {
@@ -94,7 +86,8 @@ namespace
             }
 
             const auto known{ scores.find(t_fen) };
-            result.eval = core::PositionEval{ known != scores.end() ? known->second : Cp(0), "e2e4", t_depth };
+            result.eval = sg::chess::core::PositionEval{ known != scores.end() ? known->second : Cp(0), "e2e4",
+                                                         t_depth };
 
             return result;
         }
@@ -102,7 +95,7 @@ namespace
 
     // Rules that are written down for a few positions. A position that is not written down has no moves and is not
     // in check: it is a stalemate. This is enough to make positions where the game is over.
-    class ScriptedRules final : public core::RulesProvider
+    class ScriptedRules final : public sg::chess::core::RulesProvider
     {
     public:
         void Add(const std::string& t_from, const std::string& t_uci, const std::string& t_to)
@@ -115,16 +108,16 @@ namespace
             m_check.push_back(Norm(t_fen));
         }
 
-        [[nodiscard]] PositionInfo Describe(const Position& t_position) override
+        [[nodiscard]] sg::chess::core::PositionInfo Describe(const sg::chess::core::Position& t_position) override
         {
-            PositionInfo info;
+            sg::chess::core::PositionInfo info;
             info.position = t_position;
 
             if (const auto it{ m_moves.find(t_position.ToFen()) }; it != m_moves.end())
             {
                 for (const auto& [uci, next] : it->second)
                 {
-                    info.legalMoves.push_back(*Move::FromUci(uci));
+                    info.legalMoves.push_back(*sg::chess::core::Move::FromUci(uci));
                 }
             }
 
@@ -133,13 +126,14 @@ namespace
             return info;
         }
 
-        [[nodiscard]] PositionInfo Play(const Position& t_position, const Move& t_move) override
+        [[nodiscard]] sg::chess::core::PositionInfo Play(const sg::chess::core::Position& t_position,
+                                                         const sg::chess::core::Move& t_move) override
         {
             for (const auto& [uci, next] : m_moves.at(t_position.ToFen()))
             {
                 if (uci == t_move.ToUci())
                 {
-                    return Describe(Position::FromFen(next));
+                    return Describe(sg::chess::core::Position::FromFen(next));
                 }
             }
 
@@ -160,26 +154,26 @@ namespace
 
     void TestJobOfAGame()
     {
-        tests::FakeRules rules;
-        core::GameState game{ rules };
-        CHECK(game.Play(*Move::FromUci("e2e4")));
-        CHECK(game.Play(*Move::FromUci("e7e5")));
-        CHECK(game.Play(*Move::FromUci("g1f3")));
+        sg::chess::tests::FakeRules rules;
+        sg::chess::core::GameState game{ rules };
+        CHECK(game.Play(*sg::chess::core::Move::FromUci("e2e4")));
+        CHECK(game.Play(*sg::chess::core::Move::FromUci("e7e5")));
+        CHECK(game.Play(*sg::chess::core::Move::FromUci("g1f3")));
 
-        const core::AnalysisJob job{ core::make_analysis_job(game, "chess.com", "abc-123") };
+        const sg::chess::core::AnalysisJob job{ sg::chess::core::make_analysis_job(game, "chess.com", "abc-123") };
 
         CHECK(job.source == "chess.com");
         CHECK(job.id == "abc-123");
-        CHECK(job.startFen == Norm(Position::START_FEN.data()));
-        CHECK(job.sideToMoveAtStart == Color::WHITE);
+        CHECK(job.startFen == Norm(sg::chess::core::Position::START_FEN.data()));
+        CHECK(job.sideToMoveAtStart == sg::chess::core::Color::WHITE);
         CHECK(job.moves == (std::vector<std::string>{ "e2e4", "e7e5", "g1f3" }));
         CHECK(job.steps.size() == 4);
         CHECK(job.steps[0].fen == job.startFen);
-        CHECK(job.steps[1].fen == Norm(tests::AFTER_E4));
-        CHECK(job.steps[3].fen == Norm(tests::AFTER_E4_E5_NF3));
+        CHECK(job.steps[1].fen == Norm(sg::chess::tests::AFTER_E4));
+        CHECK(job.steps[3].fen == Norm(sg::chess::tests::AFTER_E4_E5_NF3));
 
         // Nothing is over, so every position needs the engine.
-        for (const core::AnalysisStep& step : job.steps)
+        for (const sg::chess::core::AnalysisStep& step : job.steps)
         {
             CHECK(!step.fixed.has_value());
         }
@@ -187,25 +181,25 @@ namespace
 
     void TestJobFollowsTheMainLine()
     {
-        tests::FakeRules rules;
-        core::GameState game{ rules };
-        CHECK(game.Play(*Move::FromUci("e2e4")));
-        CHECK(game.Play(*Move::FromUci("e7e5")));
+        sg::chess::tests::FakeRules rules;
+        sg::chess::core::GameState game{ rules };
+        CHECK(game.Play(*sg::chess::core::Move::FromUci("e2e4")));
+        CHECK(game.Play(*sg::chess::core::Move::FromUci("e7e5")));
 
         // A variation (1... c5) is not part of the job, and neither is where the game is looking now.
         game.GoToStart();
-        CHECK(game.Play(*Move::FromUci("e2e4")));
-        CHECK(game.Play(*Move::FromUci("c7c5")));
+        CHECK(game.Play(*sg::chess::core::Move::FromUci("e2e4")));
+        CHECK(game.Play(*sg::chess::core::Move::FromUci("c7c5")));
 
-        const core::AnalysisJob job{ core::make_analysis_job(game, "", "") };
+        const sg::chess::core::AnalysisJob job{ sg::chess::core::make_analysis_job(game, "", "") };
         CHECK(job.moves == (std::vector<std::string>{ "e2e4", "e7e5" }));
         CHECK(job.steps.size() == 3);
-        CHECK(job.steps[2].fen == Norm(tests::AFTER_E4_E5));
+        CHECK(job.steps[2].fen == Norm(sg::chess::tests::AFTER_E4_E5));
 
         // A game without moves has one position.
-        tests::FakeRules other;
-        const core::GameState empty{ other };
-        const core::AnalysisJob single{ core::make_analysis_job(empty, "", "") };
+        sg::chess::tests::FakeRules other;
+        const sg::chess::core::GameState empty{ other };
+        const sg::chess::core::AnalysisJob single{ sg::chess::core::make_analysis_job(empty, "", "") };
         CHECK(single.steps.size() == 1);
         CHECK(single.moves.empty());
     }
@@ -219,14 +213,14 @@ namespace
         rules.Add(FOOL_3, "d8h4", FOOL_4);
         rules.SetCheck(FOOL_4);
 
-        core::GameState game{ rules, Position::FromFen(FOOL_0) };
+        sg::chess::core::GameState game{ rules, sg::chess::core::Position::FromFen(FOOL_0) };
 
         for (const char* uci : { "f2f3", "e7e5", "g2g4", "d8h4" })
         {
-            CHECK(game.Play(*Move::FromUci(uci)));
+            CHECK(game.Play(*sg::chess::core::Move::FromUci(uci)));
         }
 
-        const core::AnalysisJob job{ core::make_analysis_job(game, "", "") };
+        const sg::chess::core::AnalysisJob job{ sg::chess::core::make_analysis_job(game, "", "") };
         CHECK(job.steps.size() == 5);
 
         // The last position is a checkmate by Black: the engine is not asked, the score is known.
@@ -236,64 +230,67 @@ namespace
         }
 
         CHECK(job.steps[4].fixed.has_value());
-        CHECK(job.steps[4].fixed->score == core::checkmate_score(Color::BLACK));
+        CHECK(job.steps[4].fixed->score == sg::chess::core::checkmate_score(sg::chess::core::Color::BLACK));
         CHECK(job.steps[4].fixed->best.empty());
         CHECK(job.steps[4].fixed->depth == 0);
 
         FakeEvaluator evaluator;
-        const auto outcome{ core::run_analysis(job, evaluator, 12, {}, nullptr) };
+        const auto outcome{ sg::chess::core::run_analysis(job, evaluator, 12, {}, nullptr) };
 
         CHECK(outcome.analysis.has_value());
         CHECK(evaluator.asked.size() == 4);
-        CHECK(outcome.analysis->positions[4].score == core::checkmate_score(Color::BLACK));
+        CHECK(outcome.analysis->positions[4].score == sg::chess::core::checkmate_score(sg::chess::core::Color::BLACK));
 
         // White's moves were all bad in the end, and the whole thing is a loss for White at the last move.
-        const auto assessment{ core::assess_game(outcome.analysis->Scores(), job.sideToMoveAtStart) };
+        const auto assessment{ sg::chess::core::assess_game(outcome.analysis->Scores(), job.sideToMoveAtStart) };
         CHECK(assessment.moves.size() == 4);
-        CHECK(assessment.moves[3].mover == Color::BLACK);
-        CHECK(assessment.moves[3].judgement == core::Judgement::NORMAL);
+        CHECK(assessment.moves[3].mover == sg::chess::core::Color::BLACK);
+        CHECK(assessment.moves[3].judgement == sg::chess::core::Judgement::NORMAL);
     }
 
     void TestJobWithOtherEndings()
     {
         // Stalemate: Black to move, no moves, not in check.
         ScriptedRules rules;
-        const core::GameState stalemate{ rules, Position::FromFen("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1") };
-        const core::AnalysisJob job{ core::make_analysis_job(stalemate, "", "") };
+        const sg::chess::core::GameState stalemate{
+            rules, sg::chess::core::Position::FromFen("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1")
+        };
+        const sg::chess::core::AnalysisJob job{ sg::chess::core::make_analysis_job(stalemate, "", "") };
         CHECK(job.steps.size() == 1);
         CHECK(job.steps[0].fixed.has_value());
         CHECK(job.steps[0].fixed->score == Cp(0));
-        CHECK(job.sideToMoveAtStart == Color::BLACK);
+        CHECK(job.sideToMoveAtStart == sg::chess::core::Color::BLACK);
 
         // Two kings: nobody can win, so the evaluation is known even if there are moves.
         ScriptedRules kings;
         kings.Add("8/8/8/8/8/8/8/K6k w - - 0 1", "a1a2", "8/8/8/8/8/8/K7/7k b - - 1 1");
-        const core::GameState draw{ kings, Position::FromFen("8/8/8/8/8/8/8/K6k w - - 0 1") };
-        const core::AnalysisJob drawJob{ core::make_analysis_job(draw, "", "") };
+        const sg::chess::core::GameState draw{ kings,
+                                               sg::chess::core::Position::FromFen("8/8/8/8/8/8/8/K6k w - - 0 1") };
+        const sg::chess::core::AnalysisJob drawJob{ sg::chess::core::make_analysis_job(draw, "", "") };
         CHECK(drawJob.steps[0].fixed.has_value());
         CHECK(drawJob.steps[0].fixed->score == Cp(0));
     }
 
-    core::AnalysisJob ThreePositions()
+    sg::chess::core::AnalysisJob ThreePositions()
     {
-        tests::FakeRules rules;
-        core::GameState game{ rules };
-        static_cast<void>(game.Play(*Move::FromUci("e2e4")));
-        static_cast<void>(game.Play(*Move::FromUci("e7e5")));
-        static_cast<void>(game.Play(*Move::FromUci("g1f3")));
+        sg::chess::tests::FakeRules rules;
+        sg::chess::core::GameState game{ rules };
+        static_cast<void>(game.Play(*sg::chess::core::Move::FromUci("e2e4")));
+        static_cast<void>(game.Play(*sg::chess::core::Move::FromUci("e7e5")));
+        static_cast<void>(game.Play(*sg::chess::core::Move::FromUci("g1f3")));
 
-        return core::make_analysis_job(game, "chess.com", "id1");
+        return sg::chess::core::make_analysis_job(game, "chess.com", "id1");
     }
 
     void TestRun()
     {
-        const core::AnalysisJob job{ ThreePositions() };
+        const sg::chess::core::AnalysisJob job{ ThreePositions() };
         FakeEvaluator evaluator;
         evaluator.scores[job.steps[1].fen] = Cp(25);
         evaluator.scores[job.steps[3].fen] = Cp(-300);
 
         std::vector<std::pair<int, int>> progress;
-        const auto outcome{ core::run_analysis(
+        const auto outcome{ sg::chess::core::run_analysis(
             job, evaluator, 14, [&](const int t_done, const int t_total) { progress.emplace_back(t_done, t_total); },
             nullptr) };
 
@@ -301,7 +298,7 @@ namespace
         CHECK(!outcome.cancelled);
         CHECK(outcome.error.empty());
 
-        const core::GameAnalysis& analysis{ *outcome.analysis };
+        const sg::chess::core::GameAnalysis& analysis{ *outcome.analysis };
         CHECK(analysis.IsComplete());
         CHECK(analysis.source == "chess.com");
         CHECK(analysis.id == "id1");
@@ -326,25 +323,25 @@ namespace
 
         // The result fits the game, so it can be found again for it. And it is the input of the assessment: half-move
         // 3 is White's 2. Nf3, and the score falls from 0 to -300 there: that is a blunder of White.
-        CHECK(core::analysis_matches(analysis, job.startFen, job.moves, 14));
-        const auto assessment{ core::assess_game(analysis.Scores(), job.sideToMoveAtStart) };
+        CHECK(sg::chess::core::analysis_matches(analysis, job.startFen, job.moves, 14));
+        const auto assessment{ sg::chess::core::assess_game(analysis.Scores(), job.sideToMoveAtStart) };
         CHECK(assessment.moves.size() == 3);
-        CHECK(assessment.moves[0].judgement == core::Judgement::NORMAL);
-        CHECK(assessment.moves[1].mover == Color::BLACK);
-        CHECK(assessment.moves[1].judgement == core::Judgement::NORMAL);
-        CHECK(assessment.moves[2].mover == Color::WHITE);
-        CHECK(assessment.moves[2].judgement == core::Judgement::BLUNDER);
+        CHECK(assessment.moves[0].judgement == sg::chess::core::Judgement::NORMAL);
+        CHECK(assessment.moves[1].mover == sg::chess::core::Color::BLACK);
+        CHECK(assessment.moves[1].judgement == sg::chess::core::Judgement::NORMAL);
+        CHECK(assessment.moves[2].mover == sg::chess::core::Color::WHITE);
+        CHECK(assessment.moves[2].judgement == sg::chess::core::Judgement::BLUNDER);
 
         // Without a function for the progress, it works, too.
         FakeEvaluator quiet;
-        CHECK(core::run_analysis(job, quiet, 10, {}, nullptr).analysis.has_value());
+        CHECK(sg::chess::core::run_analysis(job, quiet, 10, {}, nullptr).analysis.has_value());
     }
 
     void TestRepeatedPositions()
     {
         // The same position twice (only the counters differ): the engine is asked once.
-        core::AnalysisJob job;
-        job.startFen = Norm(Position::START_FEN.data());
+        sg::chess::core::AnalysisJob job;
+        job.startFen = Norm(sg::chess::core::Position::START_FEN.data());
         job.steps = { { "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", std::nullopt },
                       { "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", std::nullopt },
                       { "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 4 3", std::nullopt },
@@ -353,7 +350,7 @@ namespace
 
         FakeEvaluator evaluator;
         evaluator.scores[job.steps[0].fen] = Cp(17);
-        const auto outcome{ core::run_analysis(job, evaluator, 10, {}, nullptr) };
+        const auto outcome{ sg::chess::core::run_analysis(job, evaluator, 10, {}, nullptr) };
 
         CHECK(outcome.analysis.has_value());
 
@@ -365,12 +362,12 @@ namespace
 
     void TestCancel()
     {
-        const core::AnalysisJob job{ ThreePositions() };
+        const sg::chess::core::AnalysisJob job{ ThreePositions() };
 
         // The flag is set before the start: nothing is done.
         FakeEvaluator first;
         std::atomic<bool> already{ true };
-        const auto stopped{ core::run_analysis(job, first, 12, {}, &already) };
+        const auto stopped{ sg::chess::core::run_analysis(job, first, 12, {}, &already) };
         CHECK(stopped.cancelled);
         CHECK(!stopped.analysis.has_value());
         CHECK(first.asked.empty());
@@ -381,7 +378,8 @@ namespace
         second.flag = &flag;
         second.cancelAtCall = 2;
         int lastDone{ -1 };
-        const auto cut{ core::run_analysis(job, second, 12, [&](const int t_done, int) { lastDone = t_done; }, &flag) };
+        const auto cut{ sg::chess::core::run_analysis(job, second, 12, [&](const int t_done,
+                                                                           int) { lastDone = t_done; }, &flag) };
         CHECK(cut.cancelled);
         CHECK(!cut.analysis.has_value());
         CHECK(cut.error.empty());
@@ -391,7 +389,7 @@ namespace
         // The flag is set by somebody else between two positions: the work stops before the next one.
         FakeEvaluator third;
         std::atomic<bool> other{ false };
-        const auto between{ core::run_analysis(
+        const auto between{ sg::chess::core::run_analysis(
             job, third, 12, [&](const int t_done, int) { other = t_done == 2; }, &other) };
         CHECK(between.cancelled);
         CHECK(third.asked.size() == 2);
@@ -399,11 +397,11 @@ namespace
 
     void TestFailure()
     {
-        const core::AnalysisJob job{ ThreePositions() };
+        const sg::chess::core::AnalysisJob job{ ThreePositions() };
 
         FakeEvaluator broken;
         broken.failAtCall = 3;
-        const auto outcome{ core::run_analysis(job, broken, 12, {}, nullptr) };
+        const auto outcome{ sg::chess::core::run_analysis(job, broken, 12, {}, nullptr) };
         CHECK(!outcome.analysis.has_value());
         CHECK(!outcome.cancelled);
         CHECK(outcome.error == "engine is gone");
@@ -413,7 +411,7 @@ namespace
         FakeEvaluator silent;
         silent.failAtCall = 1;
         silent.failText = "";
-        const auto unknown{ core::run_analysis(job, silent, 12, {}, nullptr) };
+        const auto unknown{ sg::chess::core::run_analysis(job, silent, 12, {}, nullptr) };
         CHECK(!unknown.analysis.has_value());
         CHECK(!unknown.error.empty());
     }

@@ -26,19 +26,15 @@
 
 namespace
 {
-    using sg::chess::core::GameState;
-    using sg::chess::core::Move;
-    using sg::chess::tests::FakeRules;
-
-    Move Uci(const char* t_uci)
+    sg::chess::core::Move Uci(const char* t_uci)
     {
-        return *Move::FromUci(t_uci);
+        return *sg::chess::core::Move::FromUci(t_uci);
     }
 
     void TestMainLine()
     {
-        FakeRules rules;
-        GameState game{ rules };
+        sg::chess::tests::FakeRules rules;
+        sg::chess::core::GameState game{ rules };
 
         CHECK(!game.HasMoves());
         CHECK(game.Play(Uci("e2e4")));
@@ -61,8 +57,8 @@ namespace
 
     void TestVariation()
     {
-        FakeRules rules;
-        GameState game{ rules };
+        sg::chess::tests::FakeRules rules;
+        sg::chess::core::GameState game{ rules };
 
         CHECK(game.Play(Uci("e2e4")));
         CHECK(game.Play(Uci("e7e5")));
@@ -100,8 +96,8 @@ namespace
 
     void TestGoForwardFollowsTheMainLine()
     {
-        FakeRules rules;
-        GameState game{ rules };
+        sg::chess::tests::FakeRules rules;
+        sg::chess::core::GameState game{ rules };
 
         CHECK(game.Play(Uci("e2e4")));
         game.GoToStart();
@@ -114,15 +110,15 @@ namespace
 
     void TestPromote()
     {
-        FakeRules rules;
-        GameState game{ rules };
+        sg::chess::tests::FakeRules rules;
+        sg::chess::core::GameState game{ rules };
 
         CHECK(game.Play(Uci("e2e4")));
         CHECK(game.Play(Uci("e7e5")));
         game.GoBack();
         CHECK(game.Play(Uci("c7c5")));
 
-        const GameState::NodeId c5{ game.CurrentId() };
+        const sg::chess::core::GameState::NodeId c5{ game.CurrentId() };
         CHECK(!game.IsMainLine(c5));
 
         game.Promote(c5);
@@ -142,8 +138,8 @@ namespace
 
     void TestDelete()
     {
-        FakeRules rules;
-        GameState game{ rules };
+        sg::chess::tests::FakeRules rules;
+        sg::chess::core::GameState game{ rules };
 
         CHECK(game.Play(Uci("e2e4")));
         CHECK(game.Play(Uci("e7e5")));
@@ -175,11 +171,11 @@ namespace
 
     void TestAnnotations()
     {
-        FakeRules rules;
-        GameState game{ rules };
+        sg::chess::tests::FakeRules rules;
+        sg::chess::core::GameState game{ rules };
 
         CHECK(game.Play(Uci("e2e4")));
-        const GameState::NodeId e4{ game.CurrentId() };
+        const sg::chess::core::GameState::NodeId e4{ game.CurrentId() };
 
         game.SetAnnotation(e4, { "A good move.", "[%clk 0:03:00]", { 1 } });
         CHECK(game.At(e4).note.comment == "A good move.");
@@ -203,14 +199,14 @@ namespace
 
     void TestLineCommentAndPromote()
     {
-        FakeRules rules;
-        GameState game{ rules };
+        sg::chess::tests::FakeRules rules;
+        sg::chess::core::GameState game{ rules };
 
         CHECK(game.Play(Uci("e2e4")));
         game.GoToStart();
         CHECK(game.Play(Uci("d2d4")));
 
-        const GameState::NodeId d4{ game.CurrentId() };
+        const sg::chess::core::GameState::NodeId d4{ game.CurrentId() };
         game.SetLineComment(d4, "The queen's pawn.");
         game.SetAnnotation(d4, { "Solid.", "", {} });
         CHECK(game.At(d4).lineComment == "The queen's pawn.");
@@ -221,16 +217,16 @@ namespace
         CHECK(game.At(d4).note.comment == "The queen's pawn.\nSolid.");
 
         // The line that was the main line is a variation now, without a line comment.
-        const GameState::NodeId e4{ game.At(0).children[1] };
+        const sg::chess::core::GameState::NodeId e4{ game.At(0).children[1] };
         CHECK(game.At(e4).san == "e4");
         CHECK(game.At(e4).lineComment.empty());
     }
 
     void TestReplaceWith()
     {
-        FakeRules rules;
-        GameState first{ rules };
-        GameState second{ rules };
+        sg::chess::tests::FakeRules rules;
+        sg::chess::core::GameState first{ rules };
+        sg::chess::core::GameState second{ rules };
 
         CHECK(second.Play(Uci("d2d4")));
         second.SetAnnotation(1, { "Loaded.", "", {} });
@@ -245,8 +241,8 @@ namespace
 
     void TestReset()
     {
-        FakeRules rules;
-        GameState game{ rules };
+        sg::chess::tests::FakeRules rules;
+        sg::chess::core::GameState game{ rules };
 
         CHECK(game.Play(Uci("e2e4")));
         game.GoToStart();

@@ -30,8 +30,6 @@
 
 namespace
 {
-    namespace core = sg::chess::core;
-
     constexpr ImGuiWindowFlags WINDOW_FLAGS{ ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize
                                              | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse
                                              | ImGuiWindowFlags_NoSavedSettings };
@@ -68,54 +66,54 @@ namespace
         const char* label;
     };
 
-    constexpr std::array<TabText, 4> TABS{ { { "bullet", core::tr_noop("Bullet") },
-                                             { "blitz", core::tr_noop("Blitz") },
-                                             { "rapid", core::tr_noop("Rapid") },
-                                             { "daily", core::tr_noop("Daily") } } };
+    constexpr std::array<TabText, 4> TABS{ { { "bullet", sg::chess::core::tr_noop("Bullet") },
+                                             { "blitz", sg::chess::core::tr_noop("Blitz") },
+                                             { "rapid", sg::chess::core::tr_noop("Rapid") },
+                                             { "daily", sg::chess::core::tr_noop("Daily") } } };
 
     // The text of a period in the choice list.
-    const char* PeriodText(const core::Period t_period)
+    const char* PeriodText(const sg::chess::core::Period t_period)
     {
         switch (t_period)
         {
-        case core::Period::DAYS_7:
-            return core::tr("Last 7 days");
-        case core::Period::DAYS_30:
-            return core::tr("Last 30 days");
-        case core::Period::DAYS_90:
-            return core::tr("Last 90 days");
-        case core::Period::YEAR:
-            return core::tr("Last year");
-        case core::Period::ALL:
-            return core::tr("All games");
+        case sg::chess::core::Period::DAYS_7:
+            return sg::chess::core::tr("Last 7 days");
+        case sg::chess::core::Period::DAYS_30:
+            return sg::chess::core::tr("Last 30 days");
+        case sg::chess::core::Period::DAYS_90:
+            return sg::chess::core::tr("Last 90 days");
+        case sg::chess::core::Period::YEAR:
+            return sg::chess::core::tr("Last year");
+        case sg::chess::core::Period::ALL:
+            return sg::chess::core::tr("All games");
         }
 
         return "";
     }
 
-    ImVec4 OutcomeColor(const core::Outcome t_outcome)
+    ImVec4 OutcomeColor(const sg::chess::core::Outcome t_outcome)
     {
         switch (t_outcome)
         {
-        case core::Outcome::WIN:
+        case sg::chess::core::Outcome::WIN:
             return WIN_COLOR;
-        case core::Outcome::LOSS:
+        case sg::chess::core::Outcome::LOSS:
             return LOSS_COLOR;
         default:
             return DRAW_COLOR;
         }
     }
 
-    const char* OutcomeText(const core::Outcome t_outcome)
+    const char* OutcomeText(const sg::chess::core::Outcome t_outcome)
     {
         switch (t_outcome)
         {
-        case core::Outcome::WIN:
-            return core::tr("Win");
-        case core::Outcome::LOSS:
-            return core::tr("Loss");
-        case core::Outcome::DRAW:
-            return core::tr("Draw");
+        case sg::chess::core::Outcome::WIN:
+            return sg::chess::core::tr("Win");
+        case sg::chess::core::Outcome::LOSS:
+            return sg::chess::core::tr("Loss");
+        case sg::chess::core::Outcome::DRAW:
+            return sg::chess::core::tr("Draw");
         default:
             return "-";
         }
@@ -124,25 +122,25 @@ namespace
     // What the user has to read when a fetch has gone wrong.
     std::string ErrorText(const sg::chess::net::FetchError t_error, const bool t_hasGames)
     {
-        using sg::chess::net::FetchError;
-
         switch (t_error)
         {
-        case FetchError::INVALID_USERNAME:
-            return core::tr("This is not a possible user name on chess.com.");
-        case FetchError::USER_NOT_FOUND:
-            return core::tr("chess.com does not know a user with this name.");
-        case FetchError::RATE_LIMITED:
-            return core::tr("chess.com says that there are too many requests. Please try again in a few minutes.");
-        case FetchError::NETWORK:
-            return t_hasGames ? core::tr("There is no connection to chess.com. Games that were saved are shown.")
-                              : core::tr("There is no connection to chess.com.");
-        case FetchError::SERVER:
-            return core::tr("chess.com has answered with an error.");
-        case FetchError::BAD_RESPONSE:
-            return core::tr("The answer of chess.com could not be read.");
-        case FetchError::CANCELLED:
-            return core::tr("Stopped.");
+        case sg::chess::net::FetchError::INVALID_USERNAME:
+            return sg::chess::core::tr("This is not a possible user name on chess.com.");
+        case sg::chess::net::FetchError::USER_NOT_FOUND:
+            return sg::chess::core::tr("chess.com does not know a user with this name.");
+        case sg::chess::net::FetchError::RATE_LIMITED:
+            return sg::chess::core::tr("chess.com says that there are too many requests. Please try again in a few "
+                                       "minutes.");
+        case sg::chess::net::FetchError::NETWORK:
+            return t_hasGames ? sg::chess::core::tr("There is no connection to chess.com. Games that were saved are "
+                                                    "shown.")
+                              : sg::chess::core::tr("There is no connection to chess.com.");
+        case sg::chess::net::FetchError::SERVER:
+            return sg::chess::core::tr("chess.com has answered with an error.");
+        case sg::chess::net::FetchError::BAD_RESPONSE:
+            return sg::chess::core::tr("The answer of chess.com could not be read.");
+        case sg::chess::net::FetchError::CANCELLED:
+            return sg::chess::core::tr("Stopped.");
         default:
             return {};
         }
@@ -164,7 +162,8 @@ namespace
 // Ctors. / Dtor.
 //-------------------------------------------------
 
-sg::chess::ui::MyGamesScreen::MyGamesScreen(core::Settings& t_settings, net::GamesSyncer& t_syncer,
+sg::chess::ui::MyGamesScreen::MyGamesScreen(sg::chess::core::Settings& t_settings,
+                                            sg::chess::net::GamesSyncer& t_syncer,
                                             OpenFunction t_open, ApplyFunction t_apply)
     : m_settings(t_settings)
     , m_syncer(t_syncer)
@@ -172,7 +171,7 @@ sg::chess::ui::MyGamesScreen::MyGamesScreen(core::Settings& t_settings, net::Gam
     , m_apply(std::move(t_apply))
 {
     std::strncpy(m_username.data(), m_settings.accounts.chesscom.username.c_str(), m_username.size() - 1);
-    m_since = core::period_start(m_settings.accounts.chesscom.period, std::time(nullptr));
+    m_since = sg::chess::core::period_start(m_settings.accounts.chesscom.period, std::time(nullptr));
     m_filter.since = m_since;
 }
 
@@ -182,7 +181,7 @@ sg::chess::ui::MyGamesScreen::MyGamesScreen(core::Settings& t_settings, net::Gam
 
 std::string_view sg::chess::ui::MyGamesScreen::Title() const noexcept
 {
-    return core::tr("My Games");
+    return sg::chess::core::tr("My Games");
 }
 
 void sg::chess::ui::MyGamesScreen::OnEnter()
@@ -192,7 +191,7 @@ void sg::chess::ui::MyGamesScreen::OnEnter()
     {
         m_firstEnter = false;
 
-        if (core::is_valid_chesscom_username(m_username.data()))
+        if (sg::chess::core::is_valid_chesscom_username(m_username.data()))
         {
             StartSync(false);
         }
@@ -271,7 +270,7 @@ void sg::chess::ui::MyGamesScreen::Forget()
     // The name and the period are the ones of the settings again (they may have been reset).
     std::ranges::fill(m_username, '\0');
     std::strncpy(m_username.data(), m_settings.accounts.chesscom.username.c_str(), m_username.size() - 1);
-    m_since = core::period_start(m_settings.accounts.chesscom.period, std::time(nullptr));
+    m_since = sg::chess::core::period_start(m_settings.accounts.chesscom.period, std::time(nullptr));
     m_filter.since = m_since;
     m_filter.timeClass.clear();
     m_filter.text.clear();
@@ -282,16 +281,16 @@ void sg::chess::ui::MyGamesScreen::StartSync(const bool t_refreshAll)
 {
     const std::string name{ m_username.data() };
 
-    if (!core::is_valid_chesscom_username(name))
+    if (!sg::chess::core::is_valid_chesscom_username(name))
     {
-        m_message = ErrorText(net::FetchError::INVALID_USERNAME, false);
+        m_message = ErrorText(sg::chess::net::FetchError::INVALID_USERNAME, false);
         m_messageIsError = true;
 
         return;
     }
 
     // The start is the one of today, so a page that stays open for days does not drift.
-    const std::int64_t since{ core::period_start(m_settings.accounts.chesscom.period, std::time(nullptr)) };
+    const std::int64_t since{ sg::chess::core::period_start(m_settings.accounts.chesscom.period, std::time(nullptr)) };
 
     if (m_syncer.Start(name, since, t_refreshAll))
     {
@@ -310,15 +309,15 @@ void sg::chess::ui::MyGamesScreen::StartSync(const bool t_refreshAll)
     }
 }
 
-void sg::chess::ui::MyGamesScreen::ChoosePeriod(const core::Period t_period)
+void sg::chess::ui::MyGamesScreen::ChoosePeriod(const sg::chess::core::Period t_period)
 {
     m_settings.accounts.chesscom.period = t_period;
-    m_since = core::period_start(t_period, std::time(nullptr));
+    m_since = sg::chess::core::period_start(t_period, std::time(nullptr));
     m_filter.since = m_since;
 
     if (const auto problem{ m_apply ? m_apply() : std::nullopt })
     {
-        m_message = core::tr_format("The settings could not be saved: {}", *problem);
+        m_message = sg::chess::core::tr_format("The settings could not be saved: {}", *problem);
         m_messageIsError = true;
     }
 
@@ -327,25 +326,25 @@ void sg::chess::ui::MyGamesScreen::ChoosePeriod(const core::Period t_period)
     const bool reaches{ m_hasCover && m_loadedUser == std::string{ m_username.data() }
                         && (m_coveredSince == 0 || (m_since != 0 && m_since >= m_coveredSince)) };
 
-    if (!reaches && core::is_valid_chesscom_username(m_username.data()))
+    if (!reaches && sg::chess::core::is_valid_chesscom_username(m_username.data()))
     {
         StartSync(false);
     }
 }
 
-void sg::chess::ui::MyGamesScreen::OnResult(net::FetchResult t_result)
+void sg::chess::ui::MyGamesScreen::OnResult(sg::chess::net::FetchResult t_result)
 {
     switch (t_result.error)
     {
-    case net::FetchError::NONE:
+    case sg::chess::net::FetchError::NONE:
         m_games = std::move(t_result.games);
         break;
-    case net::FetchError::USER_NOT_FOUND:
-    case net::FetchError::INVALID_USERNAME:
+    case sg::chess::net::FetchError::USER_NOT_FOUND:
+    case sg::chess::net::FetchError::INVALID_USERNAME:
         // Nobody of this name: there are no games to show.
         m_games.clear();
         break;
-    case net::FetchError::CANCELLED:
+    case sg::chess::net::FetchError::CANCELLED:
         // What the user stopped has only some of the months. The list from before stays.
         break;
     default:
@@ -358,7 +357,7 @@ void sg::chess::ui::MyGamesScreen::OnResult(net::FetchResult t_result)
         break;
     }
 
-    if (t_result.error == net::FetchError::NONE)
+    if (t_result.error == sg::chess::net::FetchError::NONE)
     {
         m_hasCover = true;
         m_coveredSince = m_pendingSince;
@@ -367,10 +366,10 @@ void sg::chess::ui::MyGamesScreen::OnResult(net::FetchResult t_result)
     m_visibleOutdated = true;
     m_analyze.reset();
 
-    if (t_result.error != net::FetchError::NONE)
+    if (t_result.error != sg::chess::net::FetchError::NONE)
     {
         m_message = ErrorText(t_result.error, !m_games.empty());
-        m_messageIsError = t_result.error != net::FetchError::CANCELLED;
+        m_messageIsError = t_result.error != sg::chess::net::FetchError::CANCELLED;
 
         return;
     }
@@ -380,8 +379,8 @@ void sg::chess::ui::MyGamesScreen::OnResult(net::FetchResult t_result)
 
     if (t_result.skippedVariants > 0)
     {
-        m_message = core::tr_format("{} games of other variants, e.g. Chess960, are not shown.",
-                                    t_result.skippedVariants);
+        m_message = sg::chess::core::tr_format("{} games of other variants, e.g. Chess960, are not shown.",
+                                               t_result.skippedVariants);
     }
 
     m_messageIsError = false;
@@ -389,14 +388,14 @@ void sg::chess::ui::MyGamesScreen::OnResult(net::FetchResult t_result)
 
 void sg::chess::ui::MyGamesScreen::DrawTop()
 {
-    ImGui::SeparatorText(core::tr("My Games"));
+    ImGui::SeparatorText(sg::chess::core::tr("My Games"));
 
     const bool running{ m_syncer.IsRunning() };
-    std::optional<core::Period> chosen;
+    std::optional<sg::chess::core::Period> chosen;
     bool entered{ false };
 
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(core::tr("Chess.com username"));
+    ImGui::TextUnformatted(sg::chess::core::tr("Chess.com username"));
     ImGui::SameLine();
     ImGui::SetNextItemWidth(USERNAME_WIDTH);
 
@@ -410,11 +409,11 @@ void sg::chess::ui::MyGamesScreen::DrawTop()
     ImGui::SameLine();
     ImGui::SetNextItemWidth(PERIOD_WIDTH);
 
-    const core::Period current{ m_settings.accounts.chesscom.period };
+    const sg::chess::core::Period current{ m_settings.accounts.chesscom.period };
 
     if (ImGui::BeginCombo("##period", PeriodText(current)))
     {
-        for (const core::Period period : core::ALL_PERIODS)
+        for (const sg::chess::core::Period period : sg::chess::core::ALL_PERIODS)
         {
             if (ImGui::Selectable(PeriodText(period), period == current))
             {
@@ -437,19 +436,19 @@ void sg::chess::ui::MyGamesScreen::DrawTop()
 
     if (running)
     {
-        if (ImGui::Button(core::tr("Cancel"), ImVec2(BUTTON_WIDTH, 0.0f)))
+        if (ImGui::Button(sg::chess::core::tr("Cancel"), ImVec2(BUTTON_WIDTH, 0.0f)))
         {
             m_syncer.Cancel();
         }
     }
     else
     {
-        if (ImGui::Button(core::tr("Reload"), ImVec2(BUTTON_WIDTH, 0.0f)) || entered)
+        if (ImGui::Button(sg::chess::core::tr("Reload"), ImVec2(BUTTON_WIDTH, 0.0f)) || entered)
         {
             StartSync(true);
         }
 
-        ImGui::SetItemTooltip("%s", core::tr("Asks chess.com again for new games in the chosen period."));
+        ImGui::SetItemTooltip("%s", sg::chess::core::tr("Asks chess.com again for new games in the chosen period."));
     }
 
     if (chosen && *chosen != current)
@@ -462,17 +461,17 @@ void sg::chess::ui::MyGamesScreen::DrawTop()
     {
         const std::string name{ m_username.data() };
 
-        if (name != m_settings.accounts.chesscom.username && core::is_valid_chesscom_username(name))
+        if (name != m_settings.accounts.chesscom.username && sg::chess::core::is_valid_chesscom_username(name))
         {
             ImGui::SameLine();
 
-            if (ImGui::Button(core::tr("Use as default")))
+            if (ImGui::Button(sg::chess::core::tr("Use as default")))
             {
                 m_settings.accounts.chesscom.username = name;
 
                 if (const auto problem{ m_apply ? m_apply() : std::nullopt })
                 {
-                    m_message = core::tr_format("The settings could not be saved: {}", *problem);
+                    m_message = sg::chess::core::tr_format("The settings could not be saved: {}", *problem);
                     m_messageIsError = true;
                 }
             }
@@ -482,17 +481,18 @@ void sg::chess::ui::MyGamesScreen::DrawTop()
     // The line below: the progress while it runs, otherwise the message.
     if (running)
     {
-        const net::FetchProgress progress{ m_syncer.Progress() };
+        const sg::chess::net::FetchProgress progress{ m_syncer.Progress() };
 
         if (progress.total > 0)
         {
-            const std::string text{ core::tr_format("Month {} of {} ({})", std::min(progress.done + 1, progress.total),
-                                                    progress.total, progress.month) };
+            const std::string text{ sg::chess::core::tr_format("Month {} of {} ({})",
+                                                               std::min(progress.done + 1, progress.total),
+                                                               progress.total, progress.month) };
             ImGui::TextDisabled("%s", text.c_str());
         }
         else
         {
-            ImGui::TextDisabled("%s", core::tr("Asking chess.com ..."));
+            ImGui::TextDisabled("%s", sg::chess::core::tr("Asking chess.com ..."));
         }
     }
     else if (!m_message.empty())
@@ -522,17 +522,17 @@ bool sg::chess::ui::MyGamesScreen::DrawFilter()
     // One tab for "All" and one for each time class that there are games of.
     if (ImGui::BeginTabBar("##classes"))
     {
-        if (ImGui::BeginTabItem(core::tr("All")))
+        if (ImGui::BeginTabItem(sg::chess::core::tr("All")))
         {
             ImGui::EndTabItem();
         }
 
-        for (const std::string& timeClass : core::time_classes(m_games))
+        for (const std::string& timeClass : sg::chess::core::time_classes(m_games))
         {
             const auto tab{ std::ranges::find_if(
                 TABS, [&](const TabText& t_tab) { return t_tab.timeClass == timeClass; }) };
 
-            if (tab != TABS.end() && ImGui::BeginTabItem(core::tr(tab->label)))
+            if (tab != TABS.end() && ImGui::BeginTabItem(sg::chess::core::tr(tab->label)))
             {
                 chosen = timeClass;
                 ImGui::EndTabItem();
@@ -549,7 +549,8 @@ bool sg::chess::ui::MyGamesScreen::DrawFilter()
     }
 
     ImGui::SetNextItemWidth(SEARCH_WIDTH);
-    ImGui::InputTextWithHint("##search", core::tr("Search opponent or opening"), m_search.data(), m_search.size());
+    ImGui::InputTextWithHint("##search", sg::chess::core::tr("Search opponent or opening"), m_search.data(),
+                             m_search.size());
 
     if (m_filter.text != m_search.data())
     {
@@ -561,7 +562,7 @@ bool sg::chess::ui::MyGamesScreen::DrawFilter()
     // just changed.
     ImGui::SameLine();
     ImGui::AlignTextToFramePadding();
-    ImGui::TextDisabled("%s", core::tr_format("{} games", m_visible.size()).c_str());
+    ImGui::TextDisabled("%s", sg::chess::core::tr_format("{} games", m_visible.size()).c_str());
 
     return changed;
 }
@@ -583,11 +584,11 @@ void sg::chess::ui::MyGamesScreen::DrawTable()
         // Nothing fetched yet, or fetched but nothing inside the period or the filter.
         if (m_games.empty() && !m_hasCover)
         {
-            ImGui::TextDisabled("%s", core::tr("No games yet. Type your name and press \"Reload\"."));
+            ImGui::TextDisabled("%s", sg::chess::core::tr("No games yet. Type your name and press \"Reload\"."));
         }
         else
         {
-            ImGui::TextDisabled("%s", core::tr("No games for this period and filter. Try a longer period."));
+            ImGui::TextDisabled("%s", sg::chess::core::tr("No games for this period and filter. Try a longer period."));
         }
     }
 
@@ -598,22 +599,28 @@ void sg::chess::ui::MyGamesScreen::DrawTable()
 
     ImGui::TableSetupScrollFreeze(0, 1);
     // The ID of a column is the column of the list that it sorts by. The last column (the button) cannot be sorted.
-    const auto column = [](const core::SortColumn t_column) { return static_cast<ImGuiID>(t_column); };
+    const auto column = [](const sg::chess::core::SortColumn t_column) { return static_cast<ImGuiID>(t_column); };
     constexpr ImGuiTableColumnFlags fixed{ ImGuiTableColumnFlags_WidthFixed };
     constexpr ImGuiTableColumnFlags stretch{ ImGuiTableColumnFlags_WidthStretch };
 
-    ImGui::TableSetupColumn(core::tr("Result"), fixed, RESULT_WIDTH, column(core::SortColumn::RESULT));
-    ImGui::TableSetupColumn(core::tr("Color"), fixed, COLOR_WIDTH, column(core::SortColumn::COLOR));
-    ImGui::TableSetupColumn(core::tr("Opponent"), stretch, 1.0f, column(core::SortColumn::OPPONENT));
-    ImGui::TableSetupColumn(core::tr("Time"), fixed, TIME_WIDTH, column(core::SortColumn::TIME));
-    ImGui::TableSetupColumn(core::tr("Accuracy"), fixed, ACCURACY_WIDTH, column(core::SortColumn::ACCURACY));
-    ImGui::TableSetupColumn(core::tr("Moves"), fixed, MOVES_WIDTH, column(core::SortColumn::MOVES));
+    ImGui::TableSetupColumn(sg::chess::core::tr("Result"), fixed, RESULT_WIDTH,
+                            column(sg::chess::core::SortColumn::RESULT));
+    ImGui::TableSetupColumn(sg::chess::core::tr("Color"), fixed, COLOR_WIDTH,
+                            column(sg::chess::core::SortColumn::COLOR));
+    ImGui::TableSetupColumn(sg::chess::core::tr("Opponent"), stretch, 1.0f,
+                            column(sg::chess::core::SortColumn::OPPONENT));
+    ImGui::TableSetupColumn(sg::chess::core::tr("Time"), fixed, TIME_WIDTH, column(sg::chess::core::SortColumn::TIME));
+    ImGui::TableSetupColumn(sg::chess::core::tr("Accuracy"), fixed, ACCURACY_WIDTH,
+                            column(sg::chess::core::SortColumn::ACCURACY));
+    ImGui::TableSetupColumn(sg::chess::core::tr("Moves"), fixed, MOVES_WIDTH,
+                            column(sg::chess::core::SortColumn::MOVES));
 
     // The newest games are at the top at the start.
-    ImGui::TableSetupColumn(core::tr("Date"),
+    ImGui::TableSetupColumn(sg::chess::core::tr("Date"),
                             fixed | ImGuiTableColumnFlags_DefaultSort | ImGuiTableColumnFlags_PreferSortDescending,
-                            DATE_WIDTH, column(core::SortColumn::DATE));
-    ImGui::TableSetupColumn(core::tr("Opening"), stretch, 1.5f, column(core::SortColumn::OPENING));
+                            DATE_WIDTH, column(sg::chess::core::SortColumn::DATE));
+    ImGui::TableSetupColumn(sg::chess::core::tr("Opening"), stretch, 1.5f,
+                            column(sg::chess::core::SortColumn::OPENING));
     ImGui::TableSetupColumn("", fixed | ImGuiTableColumnFlags_NoResize | ImGuiTableColumnFlags_NoSort, ACTION_WIDTH);
     ImGui::TableHeadersRow();
 
@@ -625,7 +632,7 @@ void sg::chess::ui::MyGamesScreen::DrawTable()
         for (int i{ 0 }; i < specs->SpecsCount; ++i)
         {
             const ImGuiTableColumnSortSpecs& spec{ specs->Specs[i] };
-            m_sort.push_back({ static_cast<core::SortColumn>(spec.ColumnUserID),
+            m_sort.push_back({ static_cast<sg::chess::core::SortColumn>(spec.ColumnUserID),
                                spec.SortDirection == ImGuiSortDirection_Ascending });
         }
 
@@ -635,14 +642,14 @@ void sg::chess::ui::MyGamesScreen::DrawTable()
 
     if (m_visibleOutdated || m_filter != m_shownFilter)
     {
-        m_visible = core::filter_games(m_games, m_filter);
-        core::sort_games(m_games, m_visible, m_sort);
+        m_visible = sg::chess::core::filter_games(m_games, m_filter);
+        sg::chess::core::sort_games(m_games, m_visible, m_sort);
         m_shownFilter = m_filter;
         m_visibleOutdated = false;
     }
 
     // TRANSLATORS: The order of the date on the list of games. YYYY is the year, MM the month and DD the day.
-    const std::string dateFormat{ core::tr("YYYY-MM-DD") };
+    const std::string dateFormat{ sg::chess::core::tr("YYYY-MM-DD") };
 
     ImGuiListClipper clipper;
     clipper.Begin(static_cast<int>(m_visible.size()));
@@ -652,7 +659,7 @@ void sg::chess::ui::MyGamesScreen::DrawTable()
         for (int row{ clipper.DisplayStart }; row < clipper.DisplayEnd; ++row)
         {
             const std::size_t index{ m_visible[static_cast<std::size_t>(row)] };
-            const core::GameSummary& game{ m_games[index] };
+            const sg::chess::core::GameSummary& game{ m_games[index] };
 
             ImGui::PushID(static_cast<int>(index));
             ImGui::TableNextRow();
@@ -666,7 +673,7 @@ void sg::chess::ui::MyGamesScreen::DrawTable()
 
             if (ImGui::IsItemHovered() && !game.endReason.empty())
             {
-                ImGui::SetTooltip("%s", core::describe_end_reason(game.endReason).c_str());
+                ImGui::SetTooltip("%s", sg::chess::core::describe_end_reason(game.endReason).c_str());
             }
 
             // The color that the user played: a disc, white or black.
@@ -675,7 +682,7 @@ void sg::chess::ui::MyGamesScreen::DrawTable()
                 const ImVec2 position{ ImGui::GetCursorScreenPos() };
                 const float height{ ImGui::GetTextLineHeight() };
                 const ImVec2 center{ position.x + DISC_RADIUS + 2.0f, position.y + height / 2.0f };
-                const bool white{ game.userColor == core::Color::WHITE };
+                const bool white{ game.userColor == sg::chess::core::Color::WHITE };
                 ImDrawList* list{ ImGui::GetWindowDrawList() };
 
                 if (game.userColor)
@@ -693,7 +700,7 @@ void sg::chess::ui::MyGamesScreen::DrawTable()
 
             if (game.userColor)
             {
-                const bool userWhite{ *game.userColor == core::Color::WHITE };
+                const bool userWhite{ *game.userColor == sg::chess::core::Color::WHITE };
                 ImGui::Text("%s (%d)", (userWhite ? game.black : game.white).c_str(),
                             userWhite ? game.blackRating : game.whiteRating);
             }
@@ -704,11 +711,11 @@ void sg::chess::ui::MyGamesScreen::DrawTable()
             }
 
             ImGui::TableNextColumn();
-            ImGui::TextUnformatted(core::short_time_control(game.timeControl).c_str());
+            ImGui::TextUnformatted(sg::chess::core::short_time_control(game.timeControl).c_str());
 
             // The accuracy of the user first, then the one of the opponent. Only chess.com has them.
             ImGui::TableNextColumn();
-            const bool userBlack{ game.userColor == core::Color::BLACK };
+            const bool userBlack{ game.userColor == sg::chess::core::Color::BLACK };
             ImGui::TextUnformatted(
                 (AccuracyText(userBlack ? game.blackAccuracy : game.whiteAccuracy) + " / "
                  + AccuracyText(userBlack ? game.whiteAccuracy : game.blackAccuracy))
@@ -718,7 +725,7 @@ void sg::chess::ui::MyGamesScreen::DrawTable()
             ImGui::Text("%d", game.moves);
 
             ImGui::TableNextColumn();
-            ImGui::TextUnformatted(core::format_game_date(game.endTime, dateFormat).c_str());
+            ImGui::TextUnformatted(sg::chess::core::format_game_date(game.endTime, dateFormat).c_str());
 
             ImGui::TableNextColumn();
             ImGui::TextDisabled("%s", game.eco.c_str());
@@ -732,7 +739,7 @@ void sg::chess::ui::MyGamesScreen::DrawTable()
 
             ImGui::TableNextColumn();
 
-            if (ImGui::Button(core::tr("Analyze"), ImVec2(ACTION_WIDTH - 12.0f, 0.0f)))
+            if (ImGui::Button(sg::chess::core::tr("Analyze"), ImVec2(ACTION_WIDTH - 12.0f, 0.0f)))
             {
                 m_analyze = index;
             }

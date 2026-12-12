@@ -23,8 +23,6 @@
 
 namespace
 {
-    using sg::chess::core::TimeControl;
-
     // What a person types, and what ends up in the PGN file.
     std::string Pgn(const char* t_input)
     {
@@ -104,11 +102,11 @@ namespace
 
     void TestRoundTrip()
     {
-        const TimeControl rapid{ 900, 10 };
+        const sg::chess::core::TimeControl rapid{ 900, 10 };
         CHECK(sg::chess::core::time_control_to_pgn(rapid) == "900+10");
         CHECK(sg::chess::core::time_control_to_pgn({ 300, 0 }) == "300");
         CHECK(sg::chess::core::time_control_from_pgn("900+10") == rapid);
-        CHECK(sg::chess::core::time_control_from_pgn("300") == TimeControl(300, 0));
+        CHECK(sg::chess::core::time_control_from_pgn("300") == sg::chess::core::TimeControl(300, 0));
         CHECK(!sg::chess::core::time_control_from_pgn("40/7200:3600"));
         CHECK(!sg::chess::core::time_control_from_pgn("?"));
         CHECK(!sg::chess::core::time_control_from_pgn("-"));

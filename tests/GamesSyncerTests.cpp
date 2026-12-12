@@ -30,14 +30,11 @@
 
 namespace
 {
-    namespace fs = std::filesystem;
-    namespace net = sg::chess::net;
-
     const std::string ARCHIVES_URL{ "https://api.chess.com/pub/player/me/games/archives" };
     const std::string MONTH_URL{ "https://api.chess.com/pub/player/me/games/2026/11" };
 
     // A web client that does not answer until the test says so. It stops when the cancel flag is set.
-    class GatedClient final : public net::HttpClient
+    class GatedClient final : public sg::chess::net::HttpClient
     {
     public:
         // Lets the waiting request go on.
@@ -51,8 +48,8 @@ namespace
             m_condition.notify_all();
         }
 
-        [[nodiscard]] net::HttpResponse Get(const std::string& t_url, const std::vector<Header>&,
-                                            const std::atomic<bool>* t_cancel) override
+        [[nodiscard]] sg::chess::net::HttpResponse Get(const std::string& t_url, const std::vector<Header>&,
+                                                       const std::atomic<bool>* t_cancel) override
         {
             ++m_requests;
 
@@ -63,7 +60,7 @@ namespace
             {
                 if (t_cancel != nullptr && t_cancel->load())
                 {
-                    net::HttpResponse response;
+                    sg::chess::net::HttpResponse response;
                     response.cancelled = true;
                     response.error = "cancelled";
 
@@ -73,7 +70,7 @@ namespace
                 m_condition.wait_for(lock, std::chrono::milliseconds{ 5 });
             }
 
-            net::HttpResponse response;
+            sg::chess::net::HttpResponse response;
             response.status = 200;
             response.body = t_url == ARCHIVES_URL ? "{\"archives\":[\"" + MONTH_URL + "\"]}" : "{\"games\":[]}";
 
@@ -92,12 +89,13 @@ namespace
         std::atomic<int> m_requests{ 0 };
     };
 
-    fs::path MakeFolder(const std::string& t_name)
+    std::filesystem::path MakeFolder(const std::string& t_name)
     {
-        const fs::path folder{ fs::temp_directory_path() / ("sharpblunder-syncer-" + t_name) };
+        const std::filesystem::path folder{ std::filesystem::temp_directory_path() / ("sharpblunder-syncer-"
+                                                                                      + t_name) };
 
-        fs::remove_all(folder);
-        fs::create_directories(folder);
+        std::filesystem::remove_all(folder);
+        std::filesystem::create_directories(folder);
 
         return folder;
     }
@@ -121,9 +119,9 @@ namespace
         return false;
     }
 
-    net::ClientOptions Options()
+    sg::chess::net::ClientOptions Options()
     {
-        net::ClientOptions options;
+        sg::chess::net::ClientOptions options;
         options.userAgent = "SharpBlunder-test";
         options.sleep = [](int, const std::atomic<bool>*) {};
 
@@ -132,10 +130,10 @@ namespace
 
     void TestRun()
     {
-        const fs::path folder{ MakeFolder("run") };
+        const std::filesystem::path folder{ MakeFolder("run") };
         GatedClient http;
-        net::ChessComClient client{ http, folder, Options() };
-        net::GamesSyncer syncer{ client };
+        sg::chess::net::ChessComClient client{ http, folder, Options() };
+        sg::chess::net::GamesSyncer syncer{ client };
 
         // Nothing yet.
         CHECK(!syncer.IsRunning());
@@ -156,7 +154,7 @@ namespace
         // The result comes once, and the progress shows the end.
         const auto result{ syncer.TakeResult() };
         CHECK(result.has_value());
-        CHECK(result->error == net::FetchError::NONE);
+        CHECK(result->error == sg::chess::net::FetchError::NONE);
         CHECK(syncer.Progress().done == 1);
         CHECK(syncer.Progress().total == 1);
         CHECK(!syncer.TakeResult().has_value());
@@ -166,15 +164,15 @@ namespace
         CHECK(WaitFor([&]() { return !syncer.IsRunning(); }));
         CHECK(syncer.TakeResult().has_value());
 
-        fs::remove_all(folder);
+        std::filesystem::remove_all(folder);
     }
 
     void TestCancel()
     {
-        const fs::path folder{ MakeFolder("cancel") };
+        const std::filesystem::path folder{ MakeFolder("cancel") };
         GatedClient http;
-        net::ChessComClient client{ http, folder, Options() };
-        net::GamesSyncer syncer{ client };
+        sg::chess::net::ChessComClient client{ http, folder, Options() };
+        sg::chess::net::GamesSyncer syncer{ client };
 
         CHECK(syncer.Start("Me", 0));
         CHECK(WaitFor([&]() { return http.Requests() == 1; }));
@@ -184,7 +182,7 @@ namespace
         CHECK(WaitFor([&]() { return !syncer.IsRunning(); }));
         const auto result{ syncer.TakeResult() };
         CHECK(result.has_value());
-        CHECK(result->error == net::FetchError::CANCELLED);
+        CHECK(result->error == sg::chess::net::FetchError::CANCELLED);
 
         // Cancel without a running fetch is fine.
         syncer.Cancel();
@@ -193,19 +191,19 @@ namespace
         http.Open();
         CHECK(syncer.Start("Me", 0));
         CHECK(WaitFor([&]() { return !syncer.IsRunning(); }));
-        CHECK(syncer.TakeResult()->error == net::FetchError::NONE);
+        CHECK(syncer.TakeResult()->error == sg::chess::net::FetchError::NONE);
 
-        fs::remove_all(folder);
+        std::filesystem::remove_all(folder);
     }
 
     void TestDestructorStopsTheWorker()
     {
-        const fs::path folder{ MakeFolder("destructor") };
+        const std::filesystem::path folder{ MakeFolder("destructor") };
         GatedClient http;
-        net::ChessComClient client{ http, folder, Options() };
+        sg::chess::net::ChessComClient client{ http, folder, Options() };
 
         {
-            net::GamesSyncer syncer{ client };
+            sg::chess::net::GamesSyncer syncer{ client };
             CHECK(syncer.Start("Me", 0));
             CHECK(WaitFor([&]() { return http.Requests() == 1; }));
 
@@ -213,22 +211,22 @@ namespace
         }
 
         CHECK(http.Requests() == 1);
-        fs::remove_all(folder);
+        std::filesystem::remove_all(folder);
     }
 
     void TestInvalidName()
     {
-        const fs::path folder{ MakeFolder("invalid") };
+        const std::filesystem::path folder{ MakeFolder("invalid") };
         sg::chess::tests::FakeHttpClient http;
-        net::ChessComClient client{ http, folder, Options() };
-        net::GamesSyncer syncer{ client };
+        sg::chess::net::ChessComClient client{ http, folder, Options() };
+        sg::chess::net::GamesSyncer syncer{ client };
 
         CHECK(syncer.Start("not a name!", 0));
         CHECK(WaitFor([&]() { return !syncer.IsRunning(); }));
-        CHECK(syncer.TakeResult()->error == net::FetchError::INVALID_USERNAME);
+        CHECK(syncer.TakeResult()->error == sg::chess::net::FetchError::INVALID_USERNAME);
         CHECK(http.Requests().empty());
 
-        fs::remove_all(folder);
+        std::filesystem::remove_all(folder);
     }
 } // namespace
 

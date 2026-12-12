@@ -21,8 +21,6 @@
 
 namespace
 {
-    namespace core = sg::chess::core;
-
     // The limits of the judgements, as a part of the winning chances (0.0 to 1.0): 5, 10 and 15 percentage points.
     constexpr double INACCURACY_LOSS{ 0.05 };
     constexpr double MISTAKE_LOSS{ 0.10 };
@@ -37,43 +35,43 @@ namespace
     constexpr int CHECKMATE_MOVES{ 1 };
 
     // The share of the winning chances that a side has: White's share, or what is left for Black.
-    double ShareOf(const core::Score& t_whiteScore, const core::Color t_side)
+    double ShareOf(const sg::chess::core::Score& t_whiteScore, const sg::chess::core::Color t_side)
     {
         const double white{ t_whiteScore.WhiteShare() };
 
-        return t_side == core::Color::WHITE ? white : 1.0 - white;
+        return t_side == sg::chess::core::Color::WHITE ? white : 1.0 - white;
     }
 
     // The score in centipawns from the point of view of a side, within the limits.
-    int PawnsOf(const core::Score& t_whiteScore, const core::Color t_side)
+    int PawnsOf(const sg::chess::core::Score& t_whiteScore, const sg::chess::core::Color t_side)
     {
         const int centipawns{ std::clamp(t_whiteScore.Centipawns(), -SCORE_LIMIT, SCORE_LIMIT) };
 
-        return t_side == core::Color::WHITE ? centipawns : -centipawns;
+        return t_side == sg::chess::core::Color::WHITE ? centipawns : -centipawns;
     }
 
-    core::Color Other(const core::Color t_color)
+    sg::chess::core::Color Other(const sg::chess::core::Color t_color)
     {
-        return t_color == core::Color::WHITE ? core::Color::BLACK : core::Color::WHITE;
+        return t_color == sg::chess::core::Color::WHITE ? sg::chess::core::Color::BLACK : sg::chess::core::Color::WHITE;
     }
 
-    void Count(core::SideAssessment& t_side, const core::MoveAssessment& t_move, long& t_sum)
+    void Count(sg::chess::core::SideAssessment& t_side, const sg::chess::core::MoveAssessment& t_move, long& t_sum)
     {
         ++t_side.moves;
         t_sum += t_move.lossCentipawns;
 
         switch (t_move.judgement)
         {
-        case core::Judgement::INACCURACY:
+        case sg::chess::core::Judgement::INACCURACY:
             ++t_side.inaccuracies;
             break;
-        case core::Judgement::MISTAKE:
+        case sg::chess::core::Judgement::MISTAKE:
             ++t_side.mistakes;
             break;
-        case core::Judgement::BLUNDER:
+        case sg::chess::core::Judgement::BLUNDER:
             ++t_side.blunders;
             break;
-        case core::Judgement::NORMAL:
+        case sg::chess::core::Judgement::NORMAL:
             break;
         }
     }

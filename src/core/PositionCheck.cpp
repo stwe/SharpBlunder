@@ -21,10 +21,6 @@
 
 namespace
 {
-    using sg::chess::core::Color;
-    using sg::chess::core::PieceType;
-    using sg::chess::core::Position;
-
     constexpr int MAX_PAWNS{ 8 };
     constexpr int MAX_PIECES{ 16 };
 
@@ -39,8 +35,9 @@ namespace
     }
 
     // Is there a piece of the given kind and color at this place?
-    bool Has(const Position& t_position, const int t_file, const int t_rank, const PieceType t_type,
-             const Color t_color)
+    bool Has(const sg::chess::core::Position& t_position, const int t_file, const int t_rank,
+             const sg::chess::core::PieceType t_type,
+             const sg::chess::core::Color t_color)
     {
         if (!OnBoard(t_file, t_rank))
         {
@@ -53,19 +50,20 @@ namespace
     }
 
     // Does a piece of the given color attack a square? Sliders are followed until they meet something.
-    bool IsAttacked(const Position& t_position, const int t_file, const int t_rank, const Color t_by)
+    bool IsAttacked(const sg::chess::core::Position& t_position, const int t_file, const int t_rank,
+                    const sg::chess::core::Color t_by)
     {
         // A pawn attacks the squares in front of it, diagonally. White pawns move up, Black pawns down.
-        const int pawnRank{ t_by == Color::WHITE ? t_rank - 1 : t_rank + 1 };
-        if (Has(t_position, t_file - 1, pawnRank, PieceType::PAWN, t_by) ||
-            Has(t_position, t_file + 1, pawnRank, PieceType::PAWN, t_by))
+        const int pawnRank{ t_by == sg::chess::core::Color::WHITE ? t_rank - 1 : t_rank + 1 };
+        if (Has(t_position, t_file - 1, pawnRank, sg::chess::core::PieceType::PAWN, t_by) ||
+            Has(t_position, t_file + 1, pawnRank, sg::chess::core::PieceType::PAWN, t_by))
         {
             return true;
         }
 
         for (const auto& step : KNIGHT_STEPS)
         {
-            if (Has(t_position, t_file + step[0], t_rank + step[1], PieceType::KNIGHT, t_by))
+            if (Has(t_position, t_file + step[0], t_rank + step[1], sg::chess::core::PieceType::KNIGHT, t_by))
             {
                 return true;
             }
@@ -73,7 +71,7 @@ namespace
 
         for (const auto& step : KING_STEPS)
         {
-            if (Has(t_position, t_file + step[0], t_rank + step[1], PieceType::KING, t_by))
+            if (Has(t_position, t_file + step[0], t_rank + step[1], sg::chess::core::PieceType::KING, t_by))
             {
                 return true;
             }
@@ -89,8 +87,9 @@ namespace
                     continue;
                 }
 
-                const PieceType slider{ diagonal ? PieceType::BISHOP : PieceType::ROOK };
-                if (piece->color == t_by && (piece->type == slider || piece->type == PieceType::QUEEN))
+                const sg::chess::core::PieceType slider{ diagonal ? sg::chess::core::PieceType::BISHOP
+                                                         : sg::chess::core::PieceType::ROOK };
+                if (piece->color == t_by && (piece->type == slider || piece->type == sg::chess::core::PieceType::QUEEN))
                 {
                     return true;
                 }
@@ -103,7 +102,7 @@ namespace
     }
 } // namespace
 
-std::optional<std::string> sg::chess::core::check_position(const Position& t_position)
+std::optional<std::string> sg::chess::core::check_position(const sg::chess::core::Position& t_position)
 {
     std::array<int, 2> kings{};
     std::array<int, 2> pawns{};
@@ -120,11 +119,11 @@ std::optional<std::string> sg::chess::core::check_position(const Position& t_pos
         const auto side{ static_cast<std::size_t>(piece->color) };
         ++pieces[side];
 
-        if (piece->type == PieceType::KING)
+        if (piece->type == sg::chess::core::PieceType::KING)
         {
             ++kings[side];
         }
-        else if (piece->type == PieceType::PAWN)
+        else if (piece->type == sg::chess::core::PieceType::PAWN)
         {
             ++pawns[side];
 
@@ -135,10 +134,10 @@ std::optional<std::string> sg::chess::core::check_position(const Position& t_pos
         }
     }
 
-    for (const Color color : { Color::WHITE, Color::BLACK })
+    for (const sg::chess::core::Color color : { sg::chess::core::Color::WHITE, sg::chess::core::Color::BLACK })
     {
         const auto side{ static_cast<std::size_t>(color) };
-        const std::string name{ color == Color::WHITE ? "White" : "Black" };
+        const std::string name{ color == sg::chess::core::Color::WHITE ? "White" : "Black" };
 
         if (kings[side] != 1)
         {
@@ -152,12 +151,13 @@ std::optional<std::string> sg::chess::core::check_position(const Position& t_pos
     }
 
     // The side that has just moved cannot have left its king in check.
-    const Color mover{ t_position.SideToMove() == Color::WHITE ? Color::BLACK : Color::WHITE };
+    const sg::chess::core::Color mover{ t_position.SideToMove() == sg::chess::core::Color::WHITE
+                                        ? sg::chess::core::Color::BLACK : sg::chess::core::Color::WHITE };
     const int kingSquare{ *t_position.KingSquare(mover) };
 
     if (IsAttacked(t_position, file_of(kingSquare), rank_of(kingSquare), t_position.SideToMove()))
     {
-        return std::string{ mover == Color::WHITE ? "White" : "Black" } +
+        return std::string{ mover == sg::chess::core::Color::WHITE ? "White" : "Black" } +
                " is in check, but it is not their turn. Is the side to move right?";
     }
 

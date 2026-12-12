@@ -61,35 +61,31 @@ namespace
     // written over: it may be a file of the user that has a mistake in it.
     void SavePath(const std::string& t_path)
     {
-        namespace core = sg::chess::core;
-
-        auto loaded{ core::load_settings(core::settings_path()) };
+        auto loaded{ sg::chess::core::load_settings(sg::chess::core::settings_path()) };
 
         if (!loaded.problem.empty())
         {
             std::cerr << "Warning: the path was not saved. " << loaded.problem << '\n';
-            core::Log::Warn("Engine setup: the path was not saved. {}", loaded.problem);
+            sg::chess::core::Log::Warn("Engine setup: the path was not saved. {}", loaded.problem);
 
             return;
         }
 
         loaded.settings.engine.path = t_path;
 
-        if (const auto problem{ core::save_settings(core::settings_path(), loaded.settings) })
+        if (const auto problem{ sg::chess::core::save_settings(sg::chess::core::settings_path(), loaded.settings) })
         {
             std::cerr << "Warning: " << *problem << '\n';
         }
         else
         {
-            core::Log::Info("Engine setup: the path '{}' was saved in the settings", t_path);
+            sg::chess::core::Log::Info("Engine setup: the path '{}' was saved in the settings", t_path);
         }
     }
 
     // Builds the widgets of one frame.
     void Draw(Dialog& t_dialog, sg::chess::ui::Window& t_window)
     {
-        namespace core = sg::chess::core;
-
         const ImVec2 size{ ImGui::GetIO().DisplaySize };
 
         ImGui::SetNextWindowPos({ 0.0f, 0.0f });
@@ -101,17 +97,19 @@ namespace
 
         if (visible)
         {
-            ImGui::SeparatorText(core::tr("Stockfish was not found"));
+            ImGui::SeparatorText(sg::chess::core::tr("Stockfish was not found"));
             ImGui::Spacing();
 
             ImGui::PushTextWrapPos(size.x - MARGIN);
-            ImGui::TextUnformatted(core::tr("SharpBlunder needs the chess engine Stockfish."));
+            ImGui::TextUnformatted(sg::chess::core::tr("SharpBlunder needs the chess engine Stockfish."));
             ImGui::TextUnformatted(
-                core::tr_format("It could not be started with \"{}\".", t_dialog.failedPath).c_str());
+                sg::chess::core::tr_format("It could not be started with \"{}\".", t_dialog.failedPath).c_str());
             ImGui::Spacing();
-            ImGui::TextDisabled("%s", core::tr("Install it (Arch/CachyOS: sudo pacman -S stockfish, Debian/Ubuntu: "
-                                               "sudo apt install stockfish) or type the path of the program below. "
-                                               "Without a path, the program is searched for again."));
+            ImGui::TextDisabled("%s",
+                                sg::chess::core::tr("Install it (Arch/CachyOS: sudo pacman -S stockfish, "
+                                                    "Debian/Ubuntu: sudo apt install stockfish) or type "
+                                                    "the path of the program below. Without a path, the "
+                                                    "program is searched for again."));
             ImGui::PopTextWrapPos();
 
             ImGui::Spacing();
@@ -120,17 +118,18 @@ namespace
             const bool busy{ t_dialog.task.IsBusy() };
 
             ImGui::AlignTextToFramePadding();
-            ImGui::TextUnformatted(core::tr("Path of Stockfish"));
+            ImGui::TextUnformatted(sg::chess::core::tr("Path of Stockfish"));
             ImGui::SetNextItemWidth(size.x - 2.0f * MARGIN);
 
             ImGui::BeginDisabled(busy);
-            const bool entered{ ImGui::InputTextWithHint("##path", core::tr("Empty: search for \"stockfish\""),
+            const bool entered{ ImGui::InputTextWithHint("##path",
+                                                         sg::chess::core::tr("Empty: search for \"stockfish\""),
                                                          t_dialog.path.data(), t_dialog.path.size(),
                                                          ImGuiInputTextFlags_EnterReturnsTrue) };
             ImGui::Spacing();
 
             // A path that was typed must work as it is. Without one, the usual places are searched.
-            if ((ImGui::Button(core::tr("Use this path"), { BUTTON_WIDTH, 0.0f }) || entered) && !busy)
+            if ((ImGui::Button(sg::chess::core::tr("Use this path"), { BUTTON_WIDTH, 0.0f }) || entered) && !busy)
             {
                 t_dialog.checkedPath = t_dialog.path.data();
                 t_dialog.failed = false;
@@ -142,7 +141,7 @@ namespace
 
             ImGui::SameLine();
 
-            if (ImGui::Button(core::tr("Quit"), { BUTTON_WIDTH, 0.0f }))
+            if (ImGui::Button(sg::chess::core::tr("Quit"), { BUTTON_WIDTH, 0.0f }))
             {
                 t_window.Close();
             }
@@ -151,14 +150,14 @@ namespace
 
             if (busy)
             {
-                ImGui::TextDisabled("%s", core::tr("Trying ..."));
+                ImGui::TextDisabled("%s", sg::chess::core::tr("Trying ..."));
             }
             else if (t_dialog.failed)
             {
                 ImGui::PushStyleColor(ImGuiCol_Text, ERROR_COLOR);
                 ImGui::PushTextWrapPos(size.x - MARGIN);
-                ImGui::TextUnformatted(core::tr("This did not work. The program was not found, it may not be run, "
-                                                "or it is not a chess engine."));
+                ImGui::TextUnformatted(sg::chess::core::tr("This did not work. The program was not found, it may not "
+                                                           "be run, or it is not a chess engine."));
                 ImGui::PopTextWrapPos();
                 ImGui::PopStyleColor();
             }
@@ -177,8 +176,8 @@ namespace
             }
             else
             {
-                core::Log::Warn("Engine setup: '{}' does not work as a chess engine",
-                                t_dialog.checkedPath.empty() ? "stockfish" : t_dialog.checkedPath);
+                sg::chess::core::Log::Warn("Engine setup: '{}' does not work as a chess engine",
+                                           t_dialog.checkedPath.empty() ? "stockfish" : t_dialog.checkedPath);
                 t_dialog.failed = true;
             }
         }
@@ -193,9 +192,9 @@ std::optional<std::string> sg::chess::ui::run_engine_setup(const std::string& t_
                                                            const std::filesystem::path& t_assetDir)
 {
     // The language comes from the settings, as in the main window.
-    const auto loaded{ core::load_settings(core::settings_path()) };
+    const auto loaded{ sg::chess::core::load_settings(sg::chess::core::settings_path()) };
 
-    if (const auto problem{ core::apply_language(loaded.settings.language, t_assetDir / "i18n") })
+    if (const auto problem{ sg::chess::core::apply_language(loaded.settings.language, t_assetDir / "i18n") })
     {
         std::cerr << "Warning: " << *problem << '\n';
     }

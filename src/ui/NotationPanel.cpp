@@ -28,12 +28,6 @@
 
 namespace
 {
-    namespace core = sg::chess::core;
-
-    using GameState = sg::chess::core::GameState;
-    using CommentKind = sg::chess::ui::NotationPanel::CommentKind;
-    using CommentRef = sg::chess::ui::NotationPanel::CommentRef;
-
     constexpr float NUMBER_COLUMN_WIDTH{ 56.0f };
     constexpr float BUTTON_WIDTH{ 64.0f };
 
@@ -70,38 +64,39 @@ namespace
     //-------------------------------------------------
 
     // A move as it is written in front of a variation: "12. Nf3" or "12... Nf6".
-    std::string MoveLabel(const GameState& t_game, const GameState::NodeId t_id)
+    std::string MoveLabel(const sg::chess::core::GameState& t_game, const sg::chess::core::GameState::NodeId t_id)
     {
-        const GameState::Node& node{ t_game.At(t_id) };
-        const GameState::Node& parent{ t_game.At(*node.parent) };
+        const sg::chess::core::GameState::Node& node{ t_game.At(t_id) };
+        const sg::chess::core::GameState::Node& parent{ t_game.At(*node.parent) };
         const bool whiteMoves{ parent.info.position.SideToMove() == sg::chess::core::Color::WHITE };
 
         return std::to_string(parent.info.position.FullmoveNumber()) + (whiteMoves ? ". " : "... ") + node.san;
     }
 
-    const std::string& CommentText(const GameState& t_game, const CommentRef t_ref)
+    const std::string& CommentText(const sg::chess::core::GameState& t_game,
+                                   const sg::chess::ui::NotationPanel::CommentRef t_ref)
     {
         switch (t_ref.kind)
         {
-        case CommentKind::MOVE:
+        case sg::chess::ui::NotationPanel::CommentKind::MOVE:
             return t_game.At(t_ref.id).note.comment;
-        case CommentKind::LINE:
+        case sg::chess::ui::NotationPanel::CommentKind::LINE:
             return t_game.At(t_ref.id).lineComment;
-        case CommentKind::GAME:
+        case sg::chess::ui::NotationPanel::CommentKind::GAME:
             break;
         }
 
         return t_game.At(0).note.comment;
     }
 
-    std::uint64_t KeyOf(const CommentRef t_ref)
+    std::uint64_t KeyOf(const sg::chess::ui::NotationPanel::CommentRef t_ref)
     {
         return static_cast<std::uint64_t>(t_ref.id) * 4 + static_cast<std::uint64_t>(t_ref.kind);
     }
 
-    bool HasComments(const GameState& t_game)
+    bool HasComments(const sg::chess::core::GameState& t_game)
     {
-        for (GameState::NodeId id{ 0 }; id < t_game.NodeCount(); ++id)
+        for (sg::chess::core::GameState::NodeId id{ 0 }; id < t_game.NodeCount(); ++id)
         {
             if (!t_game.At(id).note.comment.empty() || !t_game.At(id).lineComment.empty())
             {
@@ -120,16 +115,16 @@ namespace
     // that is being drawn.
     struct Requests
     {
-        std::optional<GameState::NodeId> select;   // go to this move
-        std::optional<GameState::NodeId> promote;  // make this line the main line
-        std::optional<GameState::NodeId> remove;   // delete this move and everything after it
-        std::optional<CommentRef> edit;            // write this comment
-        std::optional<CommentRef> toggle;          // show or hide this comment in full
+        std::optional<sg::chess::core::GameState::NodeId> select;   // go to this move
+        std::optional<sg::chess::core::GameState::NodeId> promote;  // make this line the main line
+        std::optional<sg::chess::core::GameState::NodeId> remove;   // delete this move and everything after it
+        std::optional<sg::chess::ui::NotationPanel::CommentRef> edit;            // write this comment
+        std::optional<sg::chess::ui::NotationPanel::CommentRef> toggle;          // show or hide this comment in full
     };
 
     struct Context
     {
-        const GameState& game;
+        const sg::chess::core::GameState& game;
         bool scrollToCurrent;
         bool showAllComments;
         const std::unordered_set<std::uint64_t>& openComments;
@@ -137,7 +132,7 @@ namespace
         const sg::chess::ui::NotationPanel::MarkerFunction* marker{ nullptr };  // what is drawn behind a move, or empty
 
         // A comment is shown in full if all are, or if it was opened.
-        [[nodiscard]] bool IsShown(const CommentRef t_ref) const
+        [[nodiscard]] bool IsShown(const sg::chess::ui::NotationPanel::CommentRef t_ref) const
         {
             return showAllComments || openComments.contains(KeyOf(t_ref));
         }
@@ -166,9 +161,9 @@ namespace
     }
 
     // One move as a clickable item: a click goes there, the context menu changes the game.
-    void MoveItem(Context& t_ctx, const GameState::NodeId t_id, const ImVec2 t_size, Flow* t_flow)
+    void MoveItem(Context& t_ctx, const sg::chess::core::GameState::NodeId t_id, const ImVec2 t_size, Flow* t_flow)
     {
-        const GameState::Node& node{ t_ctx.game.At(t_id) };
+        const sg::chess::core::GameState::Node& node{ t_ctx.game.At(t_id) };
         const bool isCurrent{ t_id == t_ctx.game.CurrentId() };
 
         // The same move text can appear many times, so every move gets its own id.
@@ -202,28 +197,33 @@ namespace
 
         if (ImGui::BeginPopupContextItem("##move"))
         {
-            if (ImGui::MenuItem(node.note.comment.empty() ? core::tr("Add comment...") : core::tr("Edit comment...")))
+            if (ImGui::MenuItem(node.note.comment.empty() ? sg::chess::core::tr("Add comment...")
+                                : sg::chess::core::tr("Edit comment...")))
             {
-                t_ctx.requests.edit = CommentRef{ CommentKind::MOVE, t_id };
+                t_ctx.requests.edit = sg::chess::ui::NotationPanel::CommentRef{
+                    sg::chess::ui::NotationPanel::CommentKind::MOVE, t_id
+                };
             }
 
             // The first move of a variation can have a comment on the whole variation.
             const bool startsVariation{ t_ctx.game.At(*node.parent).children.front() != t_id };
-            const char* lineLabel{ node.lineComment.empty() ? core::tr("Add comment on variation...")
-                                                            : core::tr("Edit comment on variation...") };
+            const char* lineLabel{ node.lineComment.empty() ? sg::chess::core::tr("Add comment on variation...")
+                                                            : sg::chess::core::tr("Edit comment on variation...") };
             if (startsVariation && ImGui::MenuItem(lineLabel))
             {
-                t_ctx.requests.edit = CommentRef{ CommentKind::LINE, t_id };
+                t_ctx.requests.edit = sg::chess::ui::NotationPanel::CommentRef{
+                    sg::chess::ui::NotationPanel::CommentKind::LINE, t_id
+                };
             }
 
             ImGui::Separator();
 
-            if (ImGui::MenuItem(core::tr("Make main line"), nullptr, false, !t_ctx.game.IsMainLine(t_id)))
+            if (ImGui::MenuItem(sg::chess::core::tr("Make main line"), nullptr, false, !t_ctx.game.IsMainLine(t_id)))
             {
                 t_ctx.requests.promote = t_id;
             }
 
-            if (ImGui::MenuItem(core::tr("Delete from here")))
+            if (ImGui::MenuItem(sg::chess::core::tr("Delete from here")))
             {
                 t_ctx.requests.remove = t_id;
             }
@@ -236,7 +236,8 @@ namespace
 
     // The speech bubble of a comment. Over it, the comment is shown. A click shows it in full, or opens the window to
     // write it if there is none yet and t_allowAdd is set. Without a comment and without t_allowAdd nothing is drawn.
-    void CommentIcon(Context& t_ctx, const CommentRef t_ref, const bool t_allowAdd, Flow* t_flow)
+    void CommentIcon(Context& t_ctx, const sg::chess::ui::NotationPanel::CommentRef t_ref, const bool t_allowAdd,
+                     Flow* t_flow)
     {
         const std::string& text{ CommentText(t_ctx.game, t_ref) };
         if (text.empty() && !t_allowAdd)
@@ -252,7 +253,8 @@ namespace
 
         ImGui::PushID(static_cast<int>(KeyOf(t_ref)));
 
-        const unsigned int color{ t_ref.kind == CommentKind::MOVE ? MOVE_COMMENT_COLOR : LINE_COMMENT_COLOR };
+        const unsigned int color{ t_ref.kind == sg::chess::ui::NotationPanel::CommentKind::MOVE ? MOVE_COMMENT_COLOR
+                                  : LINE_COMMENT_COLOR };
         const bool clicked{ sg::chess::ui::comment_icon(!text.empty(), t_ctx.IsShown(t_ref), size, color) };
 
         if (t_flow != nullptr)
@@ -264,8 +266,9 @@ namespace
         {
             if (text.empty())
             {
-                ImGui::TextUnformatted(t_ref.kind == CommentKind::MOVE ? core::tr("Add a comment")
-                                                                       : core::tr("Add a comment on this line"));
+                ImGui::TextUnformatted(t_ref.kind == sg::chess::ui::NotationPanel::CommentKind::MOVE
+                                           ? sg::chess::core::tr("Add a comment")
+                                           : sg::chess::core::tr("Add a comment on this line"));
             }
             else
             {
@@ -328,7 +331,7 @@ namespace
 
     // Writes a line of moves into the flow, with move numbers and comments. The alternatives to a move follow it
     // in parentheses. A nested line starts with an opening parenthesis and the bubble of its comment.
-    void EmitLine(Context& t_ctx, Flow& t_flow, const GameState::NodeId t_first, const bool t_nested)
+    void EmitLine(Context& t_ctx, Flow& t_flow, const sg::chess::core::GameState::NodeId t_first, const bool t_nested)
     {
         const float spacing{ ImGui::GetStyle().ItemSpacing.x };
         const ImU32 numberColor{ ImGui::GetColorU32(ImGuiCol_TextDisabled) };
@@ -344,7 +347,8 @@ namespace
             TextToken(t_flow, "(", spacing, numberColor);
             nextSpacing = PARENTHESIS_SPACING;
 
-            const CommentRef line{ CommentKind::LINE, t_first };
+            const sg::chess::ui::NotationPanel::CommentRef line{ sg::chess::ui::NotationPanel::CommentKind::LINE,
+                                                                 t_first };
             CommentIcon(t_ctx, line, false, &t_flow);
 
             if (!CommentText(t_ctx.game, line).empty() && t_ctx.IsShown(line))
@@ -353,12 +357,12 @@ namespace
             }
         }
 
-        std::optional<GameState::NodeId> id{ t_first };
+        std::optional<sg::chess::core::GameState::NodeId> id{ t_first };
 
         while (id)
         {
-            const GameState::Node& node{ t_ctx.game.At(*id) };
-            const GameState::Node& parent{ t_ctx.game.At(*node.parent) };
+            const sg::chess::core::GameState::Node& node{ t_ctx.game.At(*id) };
+            const sg::chess::core::GameState::Node& parent{ t_ctx.game.At(*node.parent) };
             const bool whiteMoves{ parent.info.position.SideToMove() == sg::chess::core::Color::WHITE };
             const std::string number{ std::to_string(parent.info.position.FullmoveNumber()) };
 
@@ -376,7 +380,8 @@ namespace
             nextSpacing = spacing;
             MoveItem(t_ctx, *id, ImVec2(width, 0.0f), &t_flow);
 
-            const CommentRef comment{ CommentKind::MOVE, *id };
+            const sg::chess::ui::NotationPanel::CommentRef comment{ sg::chess::ui::NotationPanel::CommentKind::MOVE,
+                                                                    *id };
             CommentIcon(t_ctx, comment, false, &t_flow);
 
             if (!node.note.comment.empty() && t_ctx.IsShown(comment))
@@ -408,18 +413,19 @@ namespace
     // A variation of the main line: a block of its own between two parts of the table. The bar at the left and
     // the header "Alternative to 1. e4" show to which move it belongs. The bubble in the header is the comment on
     // the variation.
-    void DrawVariationBlock(Context& t_ctx, const GameState::NodeId t_first)
+    void DrawVariationBlock(Context& t_ctx, const sg::chess::core::GameState::NodeId t_first)
     {
-        const GameState::Node& node{ t_ctx.game.At(t_first) };
-        const GameState::NodeId mainMove{ t_ctx.game.At(*node.parent).children.front() };
+        const sg::chess::core::GameState::Node& node{ t_ctx.game.At(t_first) };
+        const sg::chess::core::GameState::NodeId mainMove{ t_ctx.game.At(*node.parent).children.front() };
 
         const ImVec2 top{ ImGui::GetCursorScreenPos() };
         ImGui::Indent(VARIATION_INDENT);
 
-        ImGui::TextDisabled("%s", core::tr_format("Alternative to {}", MoveLabel(t_ctx.game, mainMove)).c_str());
+        ImGui::TextDisabled("%s", sg::chess::core::tr_format("Alternative to {}",
+                                                             MoveLabel(t_ctx.game, mainMove)).c_str());
         ImGui::SameLine();
 
-        const CommentRef line{ CommentKind::LINE, t_first };
+        const sg::chess::ui::NotationPanel::CommentRef line{ sg::chess::ui::NotationPanel::CommentKind::LINE, t_first };
         CommentIcon(t_ctx, line, true, nullptr);
 
         if (!node.lineComment.empty() && t_ctx.IsShown(line))
@@ -438,8 +444,8 @@ namespace
                                                   ImVec2(top.x + BAR_OFFSET + BAR_WIDTH, bottom), BAR_COLOR);
     }
 
-    void SetupColumns(const std::string& t_white = core::tr("White"),
-                      const std::string& t_black = core::tr("Black"))
+    void SetupColumns(const std::string& t_white = sg::chess::core::tr("White"),
+                      const std::string& t_black = sg::chess::core::tr("Black"))
     {
         ImGui::TableSetupColumn("##number", ImGuiTableColumnFlags_WidthFixed, NUMBER_COLUMN_WIDTH);
         ImGui::TableSetupColumn(t_white.c_str(), ImGuiTableColumnFlags_WidthStretch);
@@ -458,10 +464,10 @@ namespace
     // The header of the main line, with the bubble of the comment on the game.
     void DrawMainLineHeader(Context& t_ctx)
     {
-        ImGui::TextDisabled("%s", core::tr("Main line"));
+        ImGui::TextDisabled("%s", sg::chess::core::tr("Main line"));
         ImGui::SameLine();
 
-        const CommentRef game{ CommentKind::GAME, 0 };
+        const sg::chess::ui::NotationPanel::CommentRef game{ sg::chess::ui::NotationPanel::CommentKind::GAME, 0 };
         CommentIcon(t_ctx, game, true, nullptr);
 
         if (!CommentText(t_ctx.game, game).empty() && t_ctx.IsShown(game))
@@ -476,22 +482,22 @@ namespace
     {
         DrawMainLineHeader(t_ctx);
 
-        const GameState::Node& start{ t_ctx.game.At(0) };
+        const sg::chess::core::GameState::Node& start{ t_ctx.game.At(0) };
         if (start.children.empty())
         {
-            ImGui::TextDisabled("%s", core::tr("No moves yet. Move a piece on the board."));
+            ImGui::TextDisabled("%s", sg::chess::core::tr("No moves yet. Move a piece on the board."));
             return;
         }
 
-        std::optional<GameState::NodeId> id{ start.children.front() };
+        std::optional<sg::chess::core::GameState::NodeId> id{ start.children.front() };
         bool tableOpen{ false };
         bool rowOpen{ false };
         int part{ 0 };
 
         while (id)
         {
-            const GameState::Node& node{ t_ctx.game.At(*id) };
-            const GameState::Node& parent{ t_ctx.game.At(*node.parent) };
+            const sg::chess::core::GameState::Node& node{ t_ctx.game.At(*id) };
+            const sg::chess::core::GameState::Node& parent{ t_ctx.game.At(*node.parent) };
             const bool whiteMoves{ parent.info.position.SideToMove() == sg::chess::core::Color::WHITE };
 
             if (!tableOpen)
@@ -516,7 +522,8 @@ namespace
                 rowOpen = true;
             }
 
-            const CommentRef comment{ CommentKind::MOVE, *id };
+            const sg::chess::ui::NotationPanel::CommentRef comment{ sg::chess::ui::NotationPanel::CommentKind::MOVE,
+                                                                    *id };
             const bool hasComment{ !node.note.comment.empty() };
 
             if (tableOpen)
@@ -583,7 +590,7 @@ namespace
 // Frame steps
 //-------------------------------------------------
 
-bool sg::chess::ui::NotationPanel::DrawNavigation(core::GameState& t_game)
+bool sg::chess::ui::NotationPanel::DrawNavigation(sg::chess::core::GameState& t_game)
 {
     bool changed{ false };
 
@@ -598,7 +605,7 @@ bool sg::chess::ui::NotationPanel::DrawNavigation(core::GameState& t_game)
 
     // Runs one navigation action.
     const auto navigate = [&t_game, &changed](const bool t_enabled, const char* t_label,
-                                              void (core::GameState::*t_action)() noexcept)
+                                              void (sg::chess::core::GameState::*t_action)() noexcept)
     {
         ImGui::BeginDisabled(!t_enabled);
         if (ImGui::Button(t_label, ImVec2(BUTTON_WIDTH, 0.0f)))
@@ -609,13 +616,13 @@ bool sg::chess::ui::NotationPanel::DrawNavigation(core::GameState& t_game)
         ImGui::EndDisabled();
     };
 
-    navigate(t_game.CanGoBack(), "|<", &core::GameState::GoToStart);
+    navigate(t_game.CanGoBack(), "|<", &sg::chess::core::GameState::GoToStart);
     ImGui::SameLine();
-    navigate(t_game.CanGoBack(), "<", &core::GameState::GoBack);
+    navigate(t_game.CanGoBack(), "<", &sg::chess::core::GameState::GoBack);
     ImGui::SameLine();
-    navigate(t_game.CanGoForward(), ">", &core::GameState::GoForward);
+    navigate(t_game.CanGoForward(), ">", &sg::chess::core::GameState::GoForward);
     ImGui::SameLine();
-    navigate(t_game.CanGoForward(), ">|", &core::GameState::GoToEnd);
+    navigate(t_game.CanGoForward(), ">|", &sg::chess::core::GameState::GoToEnd);
 
     return changed;
 }
@@ -626,7 +633,7 @@ void sg::chess::ui::NotationPanel::Reset() noexcept
     m_scrollToCurrent = true;
 }
 
-bool sg::chess::ui::NotationPanel::DrawCommentToggle(const core::GameState& t_game)
+bool sg::chess::ui::NotationPanel::DrawCommentToggle(const sg::chess::core::GameState& t_game)
 {
     // The check box is only there if there is something to show.
     if (!HasComments(t_game))
@@ -634,7 +641,7 @@ bool sg::chess::ui::NotationPanel::DrawCommentToggle(const core::GameState& t_ga
         return false;
     }
 
-    ImGui::Checkbox(core::tr("Show all comments"), &m_showAllComments);
+    ImGui::Checkbox(sg::chess::core::tr("Show all comments"), &m_showAllComments);
 
     return true;
 }
@@ -644,33 +651,34 @@ bool sg::chess::ui::NotationPanel::TakeDetailsRequest() noexcept
     return std::exchange(m_detailsRequested, false);
 }
 
-bool sg::chess::ui::NotationPanel::DrawMoveList(core::GameState& t_game, const core::PgnHeaders& t_headers)
+bool sg::chess::ui::NotationPanel::DrawMoveList(sg::chess::core::GameState& t_game,
+                                                const sg::chess::core::PgnHeaders& t_headers)
 {
     // The header stays where it is while the list scrolls. It is a table of its own, as wide as the list below,
     // which always has a scroll bar.
     const float width{ ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ScrollbarSize };
     if (ImGui::BeginTable("##header", 3, TABLE_FLAGS, ImVec2(width, 0.0f)))
     {
-        const std::string white{ t_headers.PlayerName(core::Color::WHITE) };
-        const std::string black{ t_headers.PlayerName(core::Color::BLACK) };
+        const std::string white{ t_headers.PlayerName(sg::chess::core::Color::WHITE) };
+        const std::string black{ t_headers.PlayerName(sg::chess::core::Color::BLACK) };
         SetupColumns(white, black);
 
         // The headers are the names of the players. The pencil sits in the column of the move numbers.
         ImGui::TableNextRow(ImGuiTableRowFlags_Headers);
 
         ImGui::TableSetColumnIndex(0);
-        if (pencil_button(ImGui::GetFrameHeight(), core::tr("Edit the details of the game")))
+        if (pencil_button(ImGui::GetFrameHeight(), sg::chess::core::tr("Edit the details of the game")))
         {
             m_detailsRequested = true;
         }
 
         ImGui::TableSetColumnIndex(1);
         ImGui::TableHeader(white.c_str());
-        ImGui::SetItemTooltip("%s", FullName(t_headers, core::Color::WHITE).c_str());
+        ImGui::SetItemTooltip("%s", FullName(t_headers, sg::chess::core::Color::WHITE).c_str());
 
         ImGui::TableSetColumnIndex(2);
         ImGui::TableHeader(black.c_str());
-        ImGui::SetItemTooltip("%s", FullName(t_headers, core::Color::BLACK).c_str());
+        ImGui::SetItemTooltip("%s", FullName(t_headers, sg::chess::core::Color::BLACK).c_str());
 
         ImGui::EndTable();
     }
@@ -733,7 +741,8 @@ bool sg::chess::ui::NotationPanel::DrawMoveList(core::GameState& t_game, const c
 // Helper
 //-------------------------------------------------
 
-void sg::chess::ui::NotationPanel::BeginEdit(const core::GameState& t_game, const CommentRef t_ref)
+void sg::chess::ui::NotationPanel::BeginEdit(const sg::chess::core::GameState& t_game,
+                                             const sg::chess::ui::NotationPanel::CommentRef t_ref)
 {
     m_editTarget = t_ref;
 
@@ -746,13 +755,13 @@ void sg::chess::ui::NotationPanel::BeginEdit(const core::GameState& t_game, cons
     ImGui::OpenPopup(EDIT_POPUP);
 }
 
-void sg::chess::ui::NotationPanel::DrawEditor(core::GameState& t_game)
+void sg::chess::ui::NotationPanel::DrawEditor(sg::chess::core::GameState& t_game)
 {
     const ImVec2 displaySize{ ImGui::GetIO().DisplaySize };
     ImGui::SetNextWindowPos(ImVec2(displaySize.x / 2.0f, displaySize.y / 2.0f), ImGuiCond_Appearing,
                             ImVec2(0.5f, 0.5f));
 
-    if (!ImGui::BeginPopupModal(core::tr_id("Comment", EDIT_POPUP).c_str(), nullptr,
+    if (!ImGui::BeginPopupModal(sg::chess::core::tr_id("Comment", EDIT_POPUP).c_str(), nullptr,
                                 ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove))
     {
         return;
@@ -760,16 +769,17 @@ void sg::chess::ui::NotationPanel::DrawEditor(core::GameState& t_game)
 
     switch (m_editTarget.kind)
     {
-    case CommentKind::MOVE:
-        ImGui::TextUnformatted(core::tr_format("Comment on {}", MoveLabel(t_game, m_editTarget.id)).c_str());
+    case sg::chess::ui::NotationPanel::CommentKind::MOVE:
+        ImGui::TextUnformatted(sg::chess::core::tr_format("Comment on {}", MoveLabel(t_game, m_editTarget.id)).c_str());
         break;
-    case CommentKind::LINE:
+    case sg::chess::ui::NotationPanel::CommentKind::LINE:
         ImGui::TextUnformatted(
-            core::tr_format("Comment on the variation that starts with {}", MoveLabel(t_game, m_editTarget.id))
+            sg::chess::core::tr_format("Comment on the variation that starts with {}",
+                                       MoveLabel(t_game, m_editTarget.id))
                 .c_str());
         break;
-    case CommentKind::GAME:
-        ImGui::TextUnformatted(core::tr("Comment on the main line and the whole game"));
+    case sg::chess::ui::NotationPanel::CommentKind::GAME:
+        ImGui::TextUnformatted(sg::chess::core::tr("Comment on the main line and the whole game"));
         break;
     }
 
@@ -781,7 +791,7 @@ void sg::chess::ui::NotationPanel::DrawEditor(core::GameState& t_game)
     ImGui::InputTextMultiline("##comment", m_editBuffer.data(), m_editBuffer.size(), ImVec2(EDIT_WIDTH, EDIT_HEIGHT));
     ImGui::Spacing();
 
-    if (ImGui::Button(core::tr("Save")))
+    if (ImGui::Button(sg::chess::core::tr("Save")))
     {
         // An empty comment removes it.
         std::string text{ m_editBuffer.data() };
@@ -790,17 +800,19 @@ void sg::chess::ui::NotationPanel::DrawEditor(core::GameState& t_game)
 
         switch (m_editTarget.kind)
         {
-        case CommentKind::MOVE:
-        case CommentKind::GAME:
+        case sg::chess::ui::NotationPanel::CommentKind::MOVE:
+        case sg::chess::ui::NotationPanel::CommentKind::GAME:
         {
-            const core::GameState::NodeId id{ m_editTarget.kind == CommentKind::GAME ? 0 : m_editTarget.id };
+            const sg::chess::core::GameState::NodeId id{
+                m_editTarget.kind == sg::chess::ui::NotationPanel::CommentKind::GAME ? 0 : m_editTarget.id
+            };
 
-            core::GameState::Annotation note{ t_game.At(id).note };
+            sg::chess::core::GameState::Annotation note{ t_game.At(id).note };
             note.comment = std::move(text);
             t_game.SetAnnotation(id, std::move(note));
             break;
         }
-        case CommentKind::LINE:
+        case sg::chess::ui::NotationPanel::CommentKind::LINE:
             t_game.SetLineComment(m_editTarget.id, std::move(text));
             break;
         }
@@ -811,7 +823,7 @@ void sg::chess::ui::NotationPanel::DrawEditor(core::GameState& t_game)
     ImGui::SameLine();
 
     // The Escape key cancels, like the button.
-    if (ImGui::Button(core::tr("Cancel")) || ImGui::IsKeyPressed(ImGuiKey_Escape))
+    if (ImGui::Button(sg::chess::core::tr("Cancel")) || ImGui::IsKeyPressed(ImGuiKey_Escape))
     {
         ImGui::CloseCurrentPopup();
     }

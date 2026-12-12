@@ -52,14 +52,12 @@ namespace
     // The name of the other side, in lower case. If the user was not in the game: both names.
     std::string OpponentKey(const sg::chess::core::GameSummary& t_game)
     {
-        using sg::chess::core::Color;
-
         if (!t_game.userColor)
         {
             return Lower(t_game.white + " " + t_game.black);
         }
 
-        return Lower(*t_game.userColor == Color::WHITE ? t_game.black : t_game.white);
+        return Lower(*t_game.userColor == sg::chess::core::Color::WHITE ? t_game.black : t_game.white);
     }
 
     std::optional<double> UserAccuracy(const sg::chess::core::GameSummary& t_game)
@@ -70,15 +68,13 @@ namespace
     // Result: wins, draws, losses, and games without a result last.
     int ResultRank(const sg::chess::core::GameSummary& t_game)
     {
-        using sg::chess::core::Outcome;
-
         switch (t_game.outcome)
         {
-        case Outcome::WIN:
+        case sg::chess::core::Outcome::WIN:
             return 0;
-        case Outcome::DRAW:
+        case sg::chess::core::Outcome::DRAW:
             return 1;
-        case Outcome::LOSS:
+        case sg::chess::core::Outcome::LOSS:
             return 2;
         default:
             return 3;
@@ -90,9 +86,6 @@ namespace
     int CompareBy(const sg::chess::core::GameSummary& t_a, const sg::chess::core::GameSummary& t_b,
                   const sg::chess::core::SortKey& t_key)
     {
-        using sg::chess::core::Color;
-        using sg::chess::core::SortColumn;
-
         // Missing values: both missing is a tie, one missing is last.
         const auto withMissing = [&](const bool t_aMissing, const bool t_bMissing, const int t_order)
         {
@@ -108,30 +101,31 @@ namespace
 
         switch (t_key.column)
         {
-        case SortColumn::RESULT:
+        case sg::chess::core::SortColumn::RESULT:
             order = Order(ResultRank(t_a), ResultRank(t_b));
             break;
-        case SortColumn::COLOR:
+        case sg::chess::core::SortColumn::COLOR:
             // Games without a user color are last in the same way as a black game: they are not "White".
-            order = Order(t_a.userColor == Color::WHITE ? 0 : 1, t_b.userColor == Color::WHITE ? 0 : 1);
+            order = Order(t_a.userColor == sg::chess::core::Color::WHITE ? 0 : 1,
+                          t_b.userColor == sg::chess::core::Color::WHITE ? 0 : 1);
             break;
-        case SortColumn::OPPONENT:
+        case sg::chess::core::SortColumn::OPPONENT:
             order = Order(OpponentKey(t_a), OpponentKey(t_b));
             break;
-        case SortColumn::TIME:
+        case sg::chess::core::SortColumn::TIME:
             order = Order(sg::chess::core::estimated_duration(t_a.timeControl),
                           sg::chess::core::estimated_duration(t_b.timeControl));
             break;
-        case SortColumn::ACCURACY:
+        case sg::chess::core::SortColumn::ACCURACY:
             return withMissing(!UserAccuracy(t_a), !UserAccuracy(t_b),
                                Order(UserAccuracy(t_a).value_or(0.0), UserAccuracy(t_b).value_or(0.0)));
-        case SortColumn::MOVES:
+        case sg::chess::core::SortColumn::MOVES:
             order = Order(t_a.moves, t_b.moves);
             break;
-        case SortColumn::DATE:
+        case sg::chess::core::SortColumn::DATE:
             order = Order(t_a.endTime, t_b.endTime);
             break;
-        case SortColumn::OPENING:
+        case sg::chess::core::SortColumn::OPENING:
             return withMissing(t_a.opening.empty(), t_b.opening.empty(),
                                Order(Lower(t_a.opening), Lower(t_b.opening)));
         }

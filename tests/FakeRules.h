@@ -28,10 +28,6 @@
 
 namespace sg::chess::tests
 {
-    using core::Move;
-    using core::Position;
-    using core::PositionInfo;
-
     constexpr const char* AFTER_E4{ "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1" };
     constexpr const char* AFTER_E4_E5{ "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2" };
     constexpr const char* AFTER_E4_E5_NF3{ "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2" };
@@ -46,13 +42,13 @@ namespace sg::chess::tests
      *
      * It knows exactly the positions and moves listed in the constructor. Everything else has no legal move.
      */
-    class FakeRules final : public core::RulesProvider
+    class FakeRules final : public sg::chess::core::RulesProvider
     {
     public:
         FakeRules()
         {
-            Add(Position::START_FEN, "e2e4", AFTER_E4);
-            Add(Position::START_FEN, "d2d4", AFTER_D4);
+            Add(sg::chess::core::Position::START_FEN, "e2e4", AFTER_E4);
+            Add(sg::chess::core::Position::START_FEN, "d2d4", AFTER_D4);
             Add(AFTER_E4, "e7e5", AFTER_E4_E5);
             Add(AFTER_E4, "c7c5", AFTER_E4_C5);
             Add(AFTER_E4_E5, "g1f3", AFTER_E4_E5_NF3);
@@ -61,31 +57,33 @@ namespace sg::chess::tests
             Add(AFTER_D4, "g8f6", AFTER_D4_NF6);
         }
 
-        [[nodiscard]] PositionInfo Describe(const Position& t_position) override
+        [[nodiscard]] sg::chess::core::PositionInfo Describe(const sg::chess::core::Position& t_position) override
         {
-            PositionInfo info;
+            sg::chess::core::PositionInfo info;
             info.position = t_position;
 
             for (const auto& [key, next] : m_next)
             {
                 if (key.first == t_position.ToFen())
                 {
-                    info.legalMoves.push_back(*Move::FromUci(key.second));
+                    info.legalMoves.push_back(*sg::chess::core::Move::FromUci(key.second));
                 }
             }
 
             return info;
         }
 
-        [[nodiscard]] PositionInfo Play(const Position& t_position, const Move& t_move) override
+        [[nodiscard]] sg::chess::core::PositionInfo Play(const sg::chess::core::Position& t_position,
+                                                         const sg::chess::core::Move& t_move) override
         {
-            return Describe(Position::FromFen(m_next.at({ t_position.ToFen(), t_move.ToUci() })));
+            return Describe(sg::chess::core::Position::FromFen(m_next.at({ t_position.ToFen(), t_move.ToUci() })));
         }
 
     private:
         void Add(const std::string_view t_from, const std::string& t_uci, const std::string_view t_to)
         {
-            m_next[{ Position::FromFen(t_from).ToFen(), t_uci }] = Position::FromFen(t_to).ToFen();
+            m_next[{ sg::chess::core::Position::FromFen(t_from).ToFen(),
+                     t_uci }] = sg::chess::core::Position::FromFen(t_to).ToFen();
         }
 
         std::map<std::pair<std::string, std::string>, std::string> m_next;

@@ -26,10 +26,8 @@
 
 namespace
 {
-    namespace core = sg::chess::core;
-
     // The relative luminance of a colour as WCAG defines it (sRGB, 0 = black, 1 = white).
-    double Luminance(const core::Rgb& t_color)
+    double Luminance(const sg::chess::core::Rgb& t_color)
     {
         const auto channel = [](const unsigned char t_value)
         {
@@ -44,19 +42,21 @@ namespace
     void TestDefault()
     {
         // The look of the program from the start must not change.
-        CHECK(core::DEFAULT_BOARD_THEME == core::BoardTheme::BROWN);
-        CHECK(core::board_colors(core::BoardTheme::BROWN).light == (core::Rgb{ 240, 217, 181 }));
-        CHECK(core::board_colors(core::BoardTheme::BROWN).dark == (core::Rgb{ 181, 136, 99 }));
-        CHECK(core::ALL_BOARD_THEMES.front() == core::DEFAULT_BOARD_THEME);
+        CHECK(sg::chess::core::DEFAULT_BOARD_THEME == sg::chess::core::BoardTheme::BROWN);
+        CHECK(sg::chess::core::board_colors(sg::chess::core::BoardTheme::BROWN).light
+              == (sg::chess::core::Rgb{ 240, 217, 181 }));
+        CHECK(sg::chess::core::board_colors(sg::chess::core::BoardTheme::BROWN).dark
+              == (sg::chess::core::Rgb{ 181, 136, 99 }));
+        CHECK(sg::chess::core::ALL_BOARD_THEMES.front() == sg::chess::core::DEFAULT_BOARD_THEME);
     }
 
     void TestColors()
     {
         std::set<std::tuple<int, int, int>> seen;
 
-        for (const core::BoardTheme theme : core::ALL_BOARD_THEMES)
+        for (const sg::chess::core::BoardTheme theme : sg::chess::core::ALL_BOARD_THEMES)
         {
-            const core::BoardColors colors{ core::board_colors(theme) };
+            const sg::chess::core::BoardColors colors{ sg::chess::core::board_colors(theme) };
             const double light{ Luminance(colors.light) };
             const double dark{ Luminance(colors.dark) };
 
@@ -69,37 +69,37 @@ namespace
             CHECK(seen.insert({ colors.dark.r, colors.dark.g, colors.dark.b }).second);
         }
 
-        CHECK(seen.size() == core::ALL_BOARD_THEMES.size() * 2);
+        CHECK(seen.size() == sg::chess::core::ALL_BOARD_THEMES.size() * 2);
 
         // The green and the blue board have a green and a blue dark square: the name says what it looks like.
-        const core::Rgb green{ core::board_colors(core::BoardTheme::GREEN).dark };
+        const sg::chess::core::Rgb green{ sg::chess::core::board_colors(sg::chess::core::BoardTheme::GREEN).dark };
         CHECK(green.g > green.r && green.g > green.b);
-        const core::Rgb blue{ core::board_colors(core::BoardTheme::BLUE).dark };
+        const sg::chess::core::Rgb blue{ sg::chess::core::board_colors(sg::chess::core::BoardTheme::BLUE).dark };
         CHECK(blue.b > blue.r && blue.b > blue.g);
-        const core::Rgb gray{ core::board_colors(core::BoardTheme::GRAY).dark };
+        const sg::chess::core::Rgb gray{ sg::chess::core::board_colors(sg::chess::core::BoardTheme::GRAY).dark };
         CHECK(gray.r == gray.g && gray.g == gray.b);
-        const core::Rgb purple{ core::board_colors(core::BoardTheme::PURPLE).dark };
+        const sg::chess::core::Rgb purple{ sg::chess::core::board_colors(sg::chess::core::BoardTheme::PURPLE).dark };
         CHECK(purple.b > purple.g && purple.r > purple.g);
     }
 
     void TestCodes()
     {
-        CHECK(core::board_theme_code(core::BoardTheme::BROWN) == "brown");
-        CHECK(core::board_theme_code(core::BoardTheme::GREEN) == "green");
-        CHECK(core::board_theme_code(core::BoardTheme::BLUE) == "blue");
-        CHECK(core::board_theme_code(core::BoardTheme::GRAY) == "gray");
-        CHECK(core::board_theme_code(core::BoardTheme::PURPLE) == "purple");
+        CHECK(sg::chess::core::board_theme_code(sg::chess::core::BoardTheme::BROWN) == "brown");
+        CHECK(sg::chess::core::board_theme_code(sg::chess::core::BoardTheme::GREEN) == "green");
+        CHECK(sg::chess::core::board_theme_code(sg::chess::core::BoardTheme::BLUE) == "blue");
+        CHECK(sg::chess::core::board_theme_code(sg::chess::core::BoardTheme::GRAY) == "gray");
+        CHECK(sg::chess::core::board_theme_code(sg::chess::core::BoardTheme::PURPLE) == "purple");
 
         // Every theme is read back from its code, and nothing else is read.
-        for (const core::BoardTheme theme : core::ALL_BOARD_THEMES)
+        for (const sg::chess::core::BoardTheme theme : sg::chess::core::ALL_BOARD_THEMES)
         {
-            CHECK(core::board_theme_from_code(core::board_theme_code(theme)) == theme);
+            CHECK(sg::chess::core::board_theme_from_code(sg::chess::core::board_theme_code(theme)) == theme);
         }
 
-        CHECK(!core::board_theme_from_code("").has_value());
-        CHECK(!core::board_theme_from_code("Green").has_value());
-        CHECK(!core::board_theme_from_code("grey").has_value());
-        CHECK(!core::board_theme_from_code("green ").has_value());
+        CHECK(!sg::chess::core::board_theme_from_code("").has_value());
+        CHECK(!sg::chess::core::board_theme_from_code("Green").has_value());
+        CHECK(!sg::chess::core::board_theme_from_code("grey").has_value());
+        CHECK(!sg::chess::core::board_theme_from_code("green ").has_value());
     }
 } // namespace
 
