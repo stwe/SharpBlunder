@@ -180,6 +180,36 @@ namespace
         CHECK(sg::chess::core::data_usage(data, sg::chess::core::DataKind::ANALYSES).files == 3);
     }
 
+    void TestClearAll()
+    {
+        const std::filesystem::path data{ MakeData("data-clear-all") };
+        const auto result{ sg::chess::core::clear_all_data(data) };
+
+        // 6 files of chess.com, 3 analyses and 2 PGN files of the analysis board.
+        CHECK(result.removed == 11);
+        CHECK(result.failed == 0);
+
+        for (const sg::chess::core::DataKind kind : sg::chess::core::ALL_DATA_KINDS)
+        {
+            CHECK(sg::chess::core::data_usage(data, kind).files == 0);
+        }
+
+        // The settings and the files that are none of the program's stay.
+        CHECK(std::filesystem::exists(data / "settings.json"));
+        CHECK(std::filesystem::exists(data / "games/c.PGN"));
+        CHECK(std::filesystem::exists(data / "games/sub/d.pgn"));
+        CHECK(std::filesystem::exists(data / "analysis/chesscom/readme.md"));
+        CHECK(std::filesystem::exists(data / "chesscom/stray.json"));
+
+        // A second time there is nothing to do, and a folder that is not there is no error.
+        CHECK(sg::chess::core::clear_all_data(data).removed == 0);
+
+        const std::filesystem::path empty{ std::filesystem::temp_directory_path() / "sharpblunder-test-data-none" };
+        std::filesystem::remove_all(empty);
+        CHECK(sg::chess::core::clear_all_data(empty).removed == 0);
+        CHECK(sg::chess::core::clear_all_data(empty).failed == 0);
+    }
+
     void TestLinksAreNotFollowed()
     {
         const std::filesystem::path data{ MakeData("data-links") };
@@ -233,6 +263,7 @@ int main()
     TestClearCache();
     TestClearAnalyses();
     TestClearGames();
+    TestClearAll();
     TestLinksAreNotFollowed();
     TestFormatBytes();
 

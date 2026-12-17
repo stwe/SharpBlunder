@@ -228,6 +228,20 @@ sg::chess::core::ClearResult sg::chess::core::clear_data(const std::filesystem::
     return result;
 }
 
+sg::chess::core::ClearResult sg::chess::core::clear_all_data(const std::filesystem::path& t_dataDir)
+{
+    ClearResult total;
+
+    for (const DataKind kind : ALL_DATA_KINDS)
+    {
+        const ClearResult result{ clear_data(t_dataDir, kind) };
+        total.removed += result.removed;
+        total.failed += result.failed;
+    }
+
+    return total;
+}
+
 std::string sg::chess::core::format_bytes(const std::uintmax_t t_bytes)
 {
     constexpr std::array<const char*, 4> UNITS{ "B", "KB", "MB", "GB" };

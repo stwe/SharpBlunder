@@ -34,12 +34,13 @@ namespace sg::chess::core
      * @brief The kinds of files that the program keeps in its data folder and that the user may delete.
      *
      * The settings are not one of them: the settings page resets them in memory and writes the file anew.
+     * The log file is not one either.
      */
     enum class DataKind : std::uint8_t
     {
         CHESSCOM_CACHE, ///< The answers of chess.com: "chesscom/<user>/archives.json", "2026-11.json", ...
         ANALYSES, ///< The analyses of games: "analysis/<source>/<id>.json"
-        GAMES ///< The PGN files that the user saved: "games/*.pgn". They exist only here
+        GAMES ///< The PGN files of the analysis board (saved or opened): "games/*.pgn". They exist only here
     };
 
     /**
@@ -104,6 +105,17 @@ namespace sg::chess::core
      * @return How many files were deleted and how many could not be.
      */
     ClearResult clear_data(const std::filesystem::path& t_dataDir, DataKind t_kind);
+
+    /**
+     * @brief Deletes the files of all kinds (see ALL_DATA_KINDS), the PGN files of the analysis board included.
+     *
+     * The settings and the log file are not touched.
+     *
+     * @param t_dataDir The data folder.
+     *
+     * @return How many files were deleted and how many could not be, over all kinds.
+     */
+    ClearResult clear_all_data(const std::filesystem::path& t_dataDir);
 
     //-------------------------------------------------
     // Text
