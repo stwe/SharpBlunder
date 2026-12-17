@@ -51,11 +51,13 @@ Working today:
 - The colours of the board are chosen on the settings page: brown (the default), green, blue, gray or purple. A small
   board shows each choice, and the board changes at once (`appearance.boardTheme` in `settings.json`)
 - The tab "Data" of the settings page shows what the program has stored in `~/SharpBlunder` (the answers of chess.com,
-  the saved analyses and the saved games) with the number of files and their size. Each kind can be deleted after a
-  question. The saved games (`games/*.pgn`) are your own files and cannot be restored, so they are asked about
-  alone. "Reset settings" sets the settings back to the defaults. "Factory reset" does that and also deletes the
-  chess.com data and the analyses, but never the saved games. Only files that the program makes itself are
-  deleted: other files in these folders stay, and links are not followed
+  the game analyses and the files of the analysis board) with the number of files and their size. Each kind can be
+  deleted after a question. The files of the analysis board (`games/*.pgn`, the PGN files that you saved or opened
+  there) are your own files and cannot be restored, so they are asked about alone. "Reset settings" sets the settings
+  back to the defaults and deletes no file. "Delete everything" deletes the settings, the chess.com data, the game
+  analyses and the files of the analysis board, after a question that lists the number of files of each kind. The log
+  file stays. Only files that the program makes itself are deleted: other files in these folders stay, and links are
+  not followed
 - English and German. The language is chosen on the settings page (`auto` follows the system). The chess notation is not translated: moves stay `Nc6` and PGN files always use English tags and values,
   so they work everywhere. Terms such as Remis, Matt and Patt are used in German
 - The page My Games (Meine Partien) fetches your games from chess.com with its public API and lists them: result,
@@ -72,8 +74,8 @@ Working today:
   only use what the engine has found; no language model yet). "Try the better move" plays the move of the engine as
   a variation, and "Continue on board" takes the position to the analysis board. See [Analysis](#analysis) below
 - The analysis board has no tutor and no marks: it is for free analysis, openings and games that you paste
-- The search depth is set on the settings page: for the live analysis (the engine stops there, 0 means no limit) and
-  for the analysis of a game
+- The search depth is set on the settings page: for the analysis board (the engine stops there, 0 means no limit) and
+  for the game analysis
 - Sidebar navigation between the pages
 
 Planned, not implemented yet:

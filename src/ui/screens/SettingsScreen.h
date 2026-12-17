@@ -113,10 +113,10 @@ namespace sg::chess::ui
         {
             NONE, ///< Nothing
             CLEAR_CACHE, ///< Delete the chess.com data
-            CLEAR_ANALYSES, ///< Delete the saved analyses
-            CLEAR_GAMES, ///< Delete the saved games
+            CLEAR_ANALYSES, ///< Delete the game analyses
+            CLEAR_GAMES, ///< Delete the files of the analysis board
             RESET_SETTINGS, ///< Set the settings back to the defaults
-            RESET_ALL ///< Settings, chess.com data and analyses (not the saved games)
+            DELETE_ALL ///< Settings, chess.com data, game analyses and the files of the analysis board
         };
 
         //-------------------------------------------------
@@ -162,6 +162,12 @@ namespace sg::chess::ui
          * @brief Draws the question before something is deleted. It is a popup that is opened by DrawData().
          */
         void DrawConfirmation();
+
+        /**
+         * @brief Draws the list in the question of "Delete everything": the settings and every kind of data with the
+         *        number of files and their size. The files of the analysis board are red.
+         */
+        void DrawDeleteAllList();
 
         /**
          * @brief Does what the user has confirmed, and writes the message that the page shows.
