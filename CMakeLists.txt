@@ -398,6 +398,24 @@ target_link_libraries(RepertoireTests PRIVATE SharpBlunderLog)
 
 add_test(NAME RepertoireTests COMMAND RepertoireTests)
 
+add_executable(RepertoireStoreTests
+        tests/RepertoireStoreTests.cpp
+
+        src/core/Move.cpp
+        src/core/Position.cpp
+        src/core/Repertoire.cpp
+        src/core/RepertoireStore.cpp
+        src/core/Square.cpp
+        src/core/Util.cpp
+        src/core/Uuid.cpp
+)
+
+target_include_directories(RepertoireStoreTests PRIVATE src tests)
+target_compile_options(RepertoireStoreTests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(RepertoireStoreTests PRIVATE nlohmann_json::nlohmann_json SharpBlunderLog)
+
+add_test(NAME RepertoireStoreTests COMMAND RepertoireStoreTests)
+
 add_executable(EngineTests
         tests/EngineTests.cpp
 
