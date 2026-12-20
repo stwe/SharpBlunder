@@ -381,6 +381,23 @@ target_compile_options(UuidTests PRIVATE -Wall -Wextra -Wpedantic)
 
 add_test(NAME UuidTests COMMAND UuidTests)
 
+add_executable(RepertoireTests
+        tests/RepertoireTests.cpp
+
+        src/core/Move.cpp
+        src/core/Position.cpp
+        src/core/Repertoire.cpp
+        src/core/Square.cpp
+        src/core/Util.cpp
+        src/core/Uuid.cpp
+)
+
+target_include_directories(RepertoireTests PRIVATE src tests)
+target_compile_options(RepertoireTests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(RepertoireTests PRIVATE SharpBlunderLog)
+
+add_test(NAME RepertoireTests COMMAND RepertoireTests)
+
 add_executable(EngineTests
         tests/EngineTests.cpp
 
