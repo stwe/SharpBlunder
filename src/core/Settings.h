@@ -176,6 +176,49 @@ namespace sg::chess::core
         };
 
         /**
+         * @brief The opening training.
+         */
+        struct Training
+        {
+            /**
+             * @brief The smallest number of new cards per day.
+             */
+            static constexpr int MIN_NEW_CARDS{ 1 };
+
+            /**
+             * @brief The largest number of new cards per day.
+             */
+            static constexpr int MAX_NEW_CARDS{ 200 };
+
+            /**
+             * @brief The number of new cards per day if the user did not choose one.
+             */
+            static constexpr int DEFAULT_NEW_CARDS{ 10 };
+
+            std::string deviceId; ///< The id of this device (see is_valid_id()). Empty until it is made, see below
+            int newCardsPerDay{ DEFAULT_NEW_CARDS }; ///< How many new cards are started in one day
+
+            /**
+             * @brief Brings a number of new cards per day into the allowed range.
+             *
+             * @param t_count The number.
+             *
+             * @return The number, at least MIN_NEW_CARDS and at most MAX_NEW_CARDS.
+             */
+            [[nodiscard]] static constexpr int ClampNewCards(const int t_count) noexcept
+            {
+                return t_count < MIN_NEW_CARDS ? MIN_NEW_CARDS : (t_count > MAX_NEW_CARDS ? MAX_NEW_CARDS : t_count);
+            }
+
+            /**
+             * @brief Compares the training settings.
+             *
+             * @return True if everything is the same.
+             */
+            [[nodiscard]] bool operator==(const Training&) const = default;
+        };
+
+        /**
          * @brief The longest user name that is kept. Names on chess.com are shorter. A longer text is a mistake.
          */
         static constexpr std::size_t MAX_USERNAME_LENGTH{ 50 };
@@ -195,6 +238,7 @@ namespace sg::chess::core
         Engine engine;                          ///< The chess engine
         Analysis analysis;                      ///< The analysis page
         Accounts accounts;                      ///< The accounts on websites
+        Training training;                      ///< The opening training
 
         std::string extra;  ///< Entries of the file that this version does not know, as JSON text. Kept, not used
 
@@ -275,4 +319,17 @@ namespace sg::chess::core
      * @return The text.
      */
     [[nodiscard]] std::string settings_to_json(const Settings& t_settings);
+
+    /**
+     * @brief Makes sure that the settings have an id for this device.
+     *
+     * The id names the file of the learning protocol of this device. It belongs to the device and so it is kept in the
+     * settings and not in the folder of the repertoires, which can be synchronized with other devices: two devices
+     * would get the same id then, and write to the same file.
+     *
+     * @param t_settings The settings. If they have no valid id, a new one is made.
+     *
+     * @return True if an id was made. The settings have to be saved then.
+     */
+    [[nodiscard]] bool ensure_device_id(Settings& t_settings);
 } // namespace sg::chess::core

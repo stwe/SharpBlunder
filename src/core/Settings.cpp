@@ -30,6 +30,7 @@
 #include "core/Period.h"
 #include "core/Settings.h"
 #include "core/Util.h"
+#include "core/Uuid.h"
 
 namespace
 {
@@ -113,6 +114,8 @@ namespace
         known["analysis"]["assessmentDepth"] = nullptr;
         known["accounts"]["chesscom"]["username"] = nullptr;
         known["accounts"]["chesscom"]["period"] = nullptr;
+        known["training"]["deviceId"] = nullptr;
+        known["training"]["newCardsPerDay"] = nullptr;
 
         return known;
     }
@@ -345,6 +348,17 @@ std::optional<sg::chess::core::Settings> sg::chess::core::settings_from_json(con
         }
     }
 
+    if (const auto it{ document.find("training") }; it != document.end() && it->is_object())
+    {
+        // A text that cannot be a file name is no id: a new one is made when it is needed.
+        std::string deviceId;
+        Read(*it, "deviceId", deviceId);
+        settings.training.deviceId = is_valid_id(deviceId) ? deviceId : std::string{};
+
+        Read(*it, "newCardsPerDay", settings.training.newCardsPerDay);
+        settings.training.newCardsPerDay = Settings::Training::ClampNewCards(settings.training.newCardsPerDay);
+    }
+
     if (const Json extra = UnknownEntries(document, KnownEntries()); !extra.empty())
     {
         // With sorted keys, the same entries are always the same text, whatever the order in the file was.
@@ -368,6 +382,8 @@ std::string sg::chess::core::settings_to_json(const Settings& t_settings)
         Settings::Analysis::ClampAssessmentDepth(t_settings.analysis.assessmentDepth);
     document["accounts"]["chesscom"]["username"] = CleanUsername(t_settings.accounts.chesscom.username);
     document["accounts"]["chesscom"]["period"] = std::string{ period_code(t_settings.accounts.chesscom.period) };
+    document["training"]["deviceId"] = is_valid_id(t_settings.training.deviceId) ? t_settings.training.deviceId : "";
+    document["training"]["newCardsPerDay"] = Settings::Training::ClampNewCards(t_settings.training.newCardsPerDay);
 
     if (!t_settings.extra.empty())
     {
@@ -378,4 +394,16 @@ std::string sg::chess::core::settings_to_json(const Settings& t_settings)
     }
 
     return document.dump(INDENT) + "\n";
+}
+
+bool sg::chess::core::ensure_device_id(Settings& t_settings)
+{
+    if (is_valid_id(t_settings.training.deviceId))
+    {
+        return false;
+    }
+
+    t_settings.training.deviceId = make_uuid();
+
+    return true;
 }

@@ -22,6 +22,7 @@
 #include <string>
 #include "Check.h"
 #include "core/Settings.h"
+#include "core/Uuid.h"
 
 namespace
 {
@@ -81,7 +82,8 @@ namespace
                       "    \"path\": \"/opt/stockfish/stockfish\"\n  },\n  \"analysis\": {\n"
                       "    \"engineOnAtStart\": false,\n    \"maxDepth\": 22,\n    \"assessmentDepth\": 16\n  },\n"
                       "  \"accounts\": {\n    \"chesscom\": {\n"
-                      "      \"username\": \"SteffenGo\",\n      \"period\": \"1y\"\n    }\n  }\n}\n");
+                      "      \"username\": \"SteffenGo\",\n      \"period\": \"1y\"\n    }\n  },\n"
+                      "  \"training\": {\n    \"deviceId\": \"\",\n    \"newCardsPerDay\": 10\n  }\n}\n");
         CHECK(sg::chess::core::settings_from_json(text) == settings);
     }
 
@@ -375,6 +377,81 @@ namespace
 
         std::filesystem::remove_all(folder);
     }
+
+    void TestTraining()
+    {
+        // Defaults: no device id yet, ten new cards a day.
+        const sg::chess::core::Settings defaults;
+        CHECK(defaults.training.deviceId.empty());
+        CHECK(defaults.training.newCardsPerDay == 10);
+
+        // Read and write.
+        const auto read{ sg::chess::core::settings_from_json(
+            R"({"training": {"deviceId": "laptop-1", "newCardsPerDay": 25}})") };
+        CHECK(read.has_value() && read->training.deviceId == "laptop-1" && read->training.newCardsPerDay == 25);
+        CHECK(read.has_value()
+              && sg::chess::core::settings_from_json(sg::chess::core::settings_to_json(*read)) == read);
+
+        // An id that cannot be a file name is dropped. So is a value of the wrong type.
+        CHECK(sg::chess::core::settings_from_json(R"({"training": {"deviceId": "../evil"}})")
+                  ->training.deviceId.empty());
+        CHECK(sg::chess::core::settings_from_json(R"({"training": {"deviceId": "a/b"}})")->training.deviceId.empty());
+        CHECK(sg::chess::core::settings_from_json(R"({"training": {"deviceId": 5}})")->training.deviceId.empty());
+        CHECK(sg::chess::core::settings_from_json(R"({"training": {"newCardsPerDay": "many"}})")
+                  ->training.newCardsPerDay
+              == 10);
+
+        // The number of new cards stays in its range, when it is read and when it is written.
+        CHECK(sg::chess::core::settings_from_json(R"({"training": {"newCardsPerDay": 0}})")->training.newCardsPerDay
+              == 1);
+        CHECK(sg::chess::core::settings_from_json(R"({"training": {"newCardsPerDay": -4}})")->training.newCardsPerDay
+              == 1);
+        CHECK(sg::chess::core::settings_from_json(R"({"training": {"newCardsPerDay": 500}})")->training.newCardsPerDay
+              == 200);
+
+        sg::chess::core::Settings wild;
+        wild.training.newCardsPerDay = 9999;
+        wild.training.deviceId = "bad id";
+        const std::string text{ sg::chess::core::settings_to_json(wild) };
+        CHECK(text.find("\"newCardsPerDay\": 200") != std::string::npos);
+        CHECK(text.find("\"deviceId\": \"\"") != std::string::npos);
+
+        // Entries of the group that this version does not know are kept.
+        const auto future{ sg::chess::core::settings_from_json(
+            R"({"training": {"deviceId": "d1", "future": [1, 2]}})") };
+        CHECK(future.has_value()
+              && sg::chess::core::settings_to_json(*future).find("\"future\"") != std::string::npos);
+    }
+
+    void TestDeviceId()
+    {
+        sg::chess::core::Settings settings;
+
+        // No id: one is made, and the caller is told to save.
+        CHECK(sg::chess::core::ensure_device_id(settings));
+        CHECK(sg::chess::core::is_uuid(settings.training.deviceId));
+
+        // An id that is there stays.
+        const std::string id{ settings.training.deviceId };
+        CHECK(!sg::chess::core::ensure_device_id(settings));
+        CHECK(settings.training.deviceId == id);
+
+        sg::chess::core::Settings named;
+        named.training.deviceId = "my-phone";
+        CHECK(!sg::chess::core::ensure_device_id(named));
+        CHECK(named.training.deviceId == "my-phone");
+
+        // An id that cannot be used is replaced.
+        sg::chess::core::Settings broken;
+        broken.training.deviceId = "../x";
+        CHECK(sg::chess::core::ensure_device_id(broken));
+        CHECK(sg::chess::core::is_uuid(broken.training.deviceId));
+
+        // Two devices get different ids.
+        sg::chess::core::Settings other;
+        CHECK(sg::chess::core::ensure_device_id(other));
+        CHECK(other.training.deviceId != id);
+    }
 } // namespace
 
 int main()
@@ -386,6 +463,8 @@ int main()
     TestUnknownEntries();
     TestDepths();
     TestAccounts();
+    TestTraining();
+    TestDeviceId();
     TestFiles();
     TestBrokenFile();
     TestUnwritable();

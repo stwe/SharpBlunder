@@ -105,6 +105,7 @@ add_executable(SharpBlunder
         src/core/TimeControl.cpp
         src/core/TutorText.cpp
         src/core/Util.cpp
+        src/core/Uuid.cpp
 
         src/engine/AnalysisWorker.cpp
         src/engine/Analyzer.cpp
@@ -362,6 +363,7 @@ add_executable(SettingsTests
         src/core/BoardTheme.cpp
         src/core/Settings.cpp
         src/core/Util.cpp
+        src/core/Uuid.cpp
 )
 
 target_include_directories(SettingsTests PRIVATE src tests)
