@@ -477,6 +477,33 @@ target_link_libraries(StudyImportTests PRIVATE SharpBlunderLog)
 
 add_test(NAME StudyImportTests COMMAND StudyImportTests)
 
+add_executable(RepertoireStockfishTests
+        tests/RepertoireStockfishTests.cpp
+
+        src/core/GameState.cpp
+        src/core/I18n.cpp
+        src/core/Move.cpp
+        src/core/Pgn.cpp
+        src/core/Position.cpp
+        src/core/PositionCheck.cpp
+        src/core/Repertoire.cpp
+        src/core/San.cpp
+        src/core/Square.cpp
+        src/core/StudyImport.cpp
+        src/core/Util.cpp
+        src/core/Uuid.cpp
+
+        src/engine/Engine.cpp
+        src/engine/StockfishRules.cpp
+)
+
+target_include_directories(RepertoireStockfishTests PRIVATE src tests)
+target_compile_options(RepertoireStockfishTests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(RepertoireStockfishTests PRIVATE SharpBlunderLog)
+
+add_test(NAME RepertoireStockfishTests COMMAND RepertoireStockfishTests)
+set_tests_properties(RepertoireStockfishTests PROPERTIES SKIP_RETURN_CODE 77)
+
 add_executable(EngineTests
         tests/EngineTests.cpp
 
