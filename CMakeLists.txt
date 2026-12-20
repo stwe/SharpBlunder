@@ -452,6 +452,29 @@ target_link_libraries(SchedulerTests PRIVATE SharpBlunderLog)
 
 add_test(NAME SchedulerTests COMMAND SchedulerTests)
 
+add_executable(StudyImportTests
+        tests/StudyImportTests.cpp
+
+        src/core/GameState.cpp
+        src/core/I18n.cpp
+        src/core/Move.cpp
+        src/core/Pgn.cpp
+        src/core/Position.cpp
+        src/core/PositionCheck.cpp
+        src/core/Repertoire.cpp
+        src/core/San.cpp
+        src/core/Square.cpp
+        src/core/StudyImport.cpp
+        src/core/Util.cpp
+        src/core/Uuid.cpp
+)
+
+target_include_directories(StudyImportTests PRIVATE src tests)
+target_compile_options(StudyImportTests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(StudyImportTests PRIVATE SharpBlunderLog)
+
+add_test(NAME StudyImportTests COMMAND StudyImportTests)
+
 add_executable(EngineTests
         tests/EngineTests.cpp
 
