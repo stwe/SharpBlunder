@@ -434,6 +434,24 @@ target_link_libraries(ReviewLogTests PRIVATE nlohmann_json::nlohmann_json SharpB
 
 add_test(NAME ReviewLogTests COMMAND ReviewLogTests)
 
+add_executable(SchedulerTests
+        tests/SchedulerTests.cpp
+
+        src/core/Move.cpp
+        src/core/Position.cpp
+        src/core/Repertoire.cpp
+        src/core/Scheduler.cpp
+        src/core/Square.cpp
+        src/core/Util.cpp
+        src/core/Uuid.cpp
+)
+
+target_include_directories(SchedulerTests PRIVATE src tests)
+target_compile_options(SchedulerTests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(SchedulerTests PRIVATE SharpBlunderLog)
+
+add_test(NAME SchedulerTests COMMAND SchedulerTests)
+
 add_executable(EngineTests
         tests/EngineTests.cpp
 
