@@ -130,6 +130,18 @@ namespace sg::chess::core
                                     const std::string& t_uci) const;
 
         /**
+         * @brief Counts the cards, of all repertoires, whose first answer was given on a day.
+         *
+         * Cards that are not in a repertoire any more (the repertoire or the move was deleted) are counted as well:
+         * the user did learn them on that day.
+         *
+         * @param t_day The day, see day_number().
+         *
+         * @return The number of cards.
+         */
+        [[nodiscard]] std::size_t StartedOn(std::int64_t t_day) const noexcept;
+
+        /**
          * @brief Changes the state of a card by one more answer, as if the event had been in the protocol.
          *
          * It is used while the user trains, so the next card can be chosen without reading the files again.
@@ -170,6 +182,19 @@ namespace sg::chess::core
                                          std::int64_t t_day);
 
     /**
+     * @brief Tells how many new cards the user may still start today.
+     *
+     * The limit is for all repertoires together: a card that was started today in any repertoire counts.
+     *
+     * @param t_state The state of the cards.
+     * @param t_day Today, see day_number().
+     * @param t_newPerDay The most new cards in one day. 0 or less: no new cards.
+     *
+     * @return The number of new cards that are left for today. It is never negative.
+     */
+    [[nodiscard]] std::size_t new_cards_left(const ReviewState& t_state, std::int64_t t_day, int t_newPerDay) noexcept;
+
+    /**
      * @brief The cards that the user is to train today.
      */
     struct TrainingQueue
@@ -181,9 +206,9 @@ namespace sg::chess::core
     /**
      * @brief Chooses the cards for today.
      *
-     * The due cards are all of them. Of the new cards only so many are chosen that, together with those that were
-     * started today already, they do not exceed the limit for a day. The user can train more if the program lets
-     * him ask for further cards later.
+     * The due cards are all of them. Of the new cards only so many are chosen as new_cards_left() allows: the limit
+     * is for all repertoires together, so cards that were started today in another repertoire count as well. The
+     * user can train more if the program lets him ask for further cards later.
      *
      * @param t_repertoire The repertoire.
      * @param t_state The state of the cards.

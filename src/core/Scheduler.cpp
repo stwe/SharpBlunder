@@ -67,6 +67,12 @@ sg::chess::core::CardState sg::chess::core::ReviewState::Get(const std::string& 
     return it != m_cards.end() ? it->second : CardState{};
 }
 
+std::size_t sg::chess::core::ReviewState::StartedOn(const std::int64_t t_day) const noexcept
+{
+    return static_cast<std::size_t>(std::ranges::count_if(
+        m_cards, [t_day](const auto& t_entry) { return !t_entry.second.isNew && t_entry.second.firstDay == t_day; }));
+}
+
 void sg::chess::core::ReviewState::Add(const ReviewEvent& t_event, const std::int64_t t_utcOffset)
 {
     CardState& card{ m_cards[CardKey(t_event.repertoireId, t_event.positionKey, t_event.uci)] };
@@ -124,6 +130,20 @@ sg::chess::core::CardCounts sg::chess::core::count_cards(const Repertoire& t_rep
     return counts;
 }
 
+std::size_t sg::chess::core::new_cards_left(const ReviewState& t_state, const std::int64_t t_day,
+                                            const int t_newPerDay) noexcept
+{
+    if (t_newPerDay <= 0)
+    {
+        return 0;
+    }
+
+    const std::size_t limit{ static_cast<std::size_t>(t_newPerDay) };
+    const std::size_t started{ t_state.StartedOn(t_day) };
+
+    return started >= limit ? 0 : limit - started;
+}
+
 sg::chess::core::TrainingQueue sg::chess::core::build_queue(const Repertoire& t_repertoire,
                                                             const ReviewState& t_state, const std::int64_t t_day,
                                                             const int t_newPerDay)
@@ -137,7 +157,6 @@ sg::chess::core::TrainingQueue sg::chess::core::build_queue(const Repertoire& t_
 
     std::vector<DueCard> due;
     std::vector<Card> fresh;
-    int startedToday{ 0 };
 
     for (const Card& card : t_repertoire.Cards())
     {
@@ -147,11 +166,6 @@ sg::chess::core::TrainingQueue sg::chess::core::build_queue(const Repertoire& t_
         {
             fresh.push_back(card);
             continue;
-        }
-
-        if (state.firstDay == t_day)
-        {
-            ++startedToday;
         }
 
         if (state.IsDue(t_day))
@@ -169,8 +183,7 @@ sg::chess::core::TrainingQueue sg::chess::core::build_queue(const Repertoire& t_
         queue.due.push_back(std::move(entry.card));
     }
 
-    const int allowed{ std::max(0, t_newPerDay - startedToday) };
-    const std::size_t count{ std::min(fresh.size(), static_cast<std::size_t>(allowed)) };
+    const std::size_t count{ std::min(fresh.size(), new_cards_left(t_state, t_day, t_newPerDay)) };
     queue.fresh.assign(fresh.begin(), fresh.begin() + static_cast<std::ptrdiff_t>(count));
 
     return queue;

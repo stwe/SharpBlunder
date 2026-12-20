@@ -299,6 +299,57 @@ namespace
                                                             0) };
         CHECK(fresh(repeated, 1).size() == 1);
     }
+
+    void TestNewCardLimitIsGlobal()
+    {
+        using sg::chess::core::ReviewState;
+
+        const sg::chess::core::Repertoire repertoire{ MakeChain() };
+
+        // Two cards were started today in another repertoire: they count against the limit of this one.
+        const ReviewState other{ ReviewState::FromEvents({ Event(At(200), START, "e2e4", true, "r2"),
+                                                           Event(At(200), KEY_B, "g1f3", true, "r2") },
+                                                         0) };
+
+        CHECK(other.StartedOn(200) == 2);
+        CHECK(other.StartedOn(199) == 0);
+        CHECK(other.StartedOn(201) == 0);
+
+        CHECK(sg::chess::core::new_cards_left(other, 200, 5) == 3);
+        CHECK(sg::chess::core::new_cards_left(other, 200, 2) == 0);
+        CHECK(sg::chess::core::new_cards_left(other, 200, 1) == 0); // more started than allowed: not negative
+        CHECK(sg::chess::core::new_cards_left(other, 200, 0) == 0);
+        CHECK(sg::chess::core::new_cards_left(other, 200, -3) == 0);
+        CHECK(sg::chess::core::new_cards_left(other, 201, 5) == 5);
+
+        CHECK(sg::chess::core::build_queue(repertoire, other, 200, 3).fresh.size() == 1);
+        CHECK(sg::chess::core::build_queue(repertoire, other, 200, 2).fresh.empty());
+        CHECK(sg::chess::core::build_queue(repertoire, other, 200, 10).fresh.size() == 4);
+        CHECK(sg::chess::core::build_queue(repertoire, other, 201, 3).fresh.size() == 3);
+
+        // A card of this repertoire and a card of another one count together, and a card is counted once, however
+        // often it is answered.
+        const ReviewState both{ ReviewState::FromEvents({ Event(At(200), START, "e2e4", true, "r2"),
+                                                          Event(At(200), START, "e2e4", false, "r2"),
+                                                          Event(At(200), START, "e2e4", true) },
+                                                        0) };
+        CHECK(both.StartedOn(200) == 2);
+        CHECK(sg::chess::core::build_queue(repertoire, both, 200, 3).fresh.size() == 1);
+
+        // A card that is not in any repertoire (its move was changed) still counts: it was learned today.
+        const ReviewState gone{ ReviewState::FromEvents({ Event(At(200), START, "d2d4", true) }, 0) };
+        CHECK(sg::chess::core::build_queue(repertoire, gone, 200, 2).fresh.size() == 1);
+
+        // The state that is updated while the user trains shrinks the allowance with every new card.
+        ReviewState training;
+        CHECK(sg::chess::core::new_cards_left(training, 200, 2) == 2);
+        training.Add(Event(At(200), START, "e2e4", true), 0);
+        CHECK(sg::chess::core::new_cards_left(training, 200, 2) == 1);
+        training.Add(Event(At(200), START, "e2e4", false), 0);
+        CHECK(sg::chess::core::new_cards_left(training, 200, 2) == 1);
+        training.Add(Event(At(200), KEY_B, "g1f3", true, "r2"), 0);
+        CHECK(sg::chess::core::new_cards_left(training, 200, 2) == 0);
+    }
 } // namespace
 
 int main()
@@ -311,6 +362,7 @@ int main()
     TestCounts();
     TestQueue();
     TestNewCardLimit();
+    TestNewCardLimitIsGlobal();
 
     if (sg::chess::tests::failures() != 0)
     {
