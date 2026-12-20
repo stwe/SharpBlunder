@@ -370,6 +370,17 @@ target_link_libraries(SettingsTests PRIVATE nlohmann_json::nlohmann_json SharpBl
 
 add_test(NAME SettingsTests COMMAND SettingsTests)
 
+add_executable(UuidTests
+        tests/UuidTests.cpp
+
+        src/core/Uuid.cpp
+)
+
+target_include_directories(UuidTests PRIVATE src tests)
+target_compile_options(UuidTests PRIVATE -Wall -Wextra -Wpedantic)
+
+add_test(NAME UuidTests COMMAND UuidTests)
+
 add_executable(EngineTests
         tests/EngineTests.cpp
 
