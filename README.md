@@ -4,7 +4,7 @@ A desktop chess opening trainer and analysis board for Linux, written in C++23 w
 [SFML 3](https://www.sfml-dev.org/) and [Dear ImGui](https://github.com/ocornut/imgui).
 The rules of chess come from [Stockfish](https://stockfishchess.org/), which runs as a child process.
 
-> **Status: work in progress.** The analysis board works. The other pages are placeholders.
+> **Status: work in progress.** The analysis board, the game list, the game analysis and the editor of opening repertoires work. Learning and reviewing the repertoires is not finished yet.
 
 ## Features
 
@@ -58,6 +58,18 @@ Working today:
   analyses and the files of the analysis board, after a question that lists the number of files of each kind. The log
   file stays. Only files that the program makes itself are deleted: other files in these folders stay, and links are
   not followed
+- The page Training (Training) holds your opening repertoires, one list for White and Black. A repertoire is a graph
+  of positions with one move of your own per position and any number of replies of the opponent, so transpositions
+  fall together. "New repertoire" makes an empty one, "Import from PGN" reads a PGN file or pasted text (for example
+  the download of a lichess study): every chapter can be chosen, comments, arrows and circles are ignored, chapters with
+  another start position are skipped, and a report says what was imported. If a study has several moves of yours in a
+  position, the first one is used and the number of skipped ones is reported. "Edit" opens a board: every move that
+  is played is put into the repertoire and saved at once. If you play another move of your own in a position, you are
+  asked whether the old one is replaced. The list next to the board shows the moves of the repertoire in the
+  position (a click plays one, "Delete" removes it with the line that follows). The overview counts new, due and
+  learned cards per repertoire. The files are in `~/SharpBlunder/repertoire/` (`repertoires/<id>.json`, and the
+  learning history in `reviews/<device>.jsonl`, one file per device), so that the folder can be synchronised, e.g.
+  with Nextcloud. Learning and reviewing the cards follows in a later step
 - English and German. The language is chosen on the settings page (`auto` follows the system). The chess notation is not translated: moves stay `Nc6` and PGN files always use English tags and values,
   so they work everywhere. Terms such as Remis, Matt and Patt are used in German
 - The page My Games (Meine Partien) fetches your games from chess.com with its public API and lists them: result,
@@ -81,7 +93,7 @@ Working today:
 Planned, not implemented yet:
 
 - Import and analysis of your games from lichess.org
-- Training of your own opening repertoire with spaced repetition
+- Learning and reviewing the cards of the opening repertoires (spaced repetition), evaluations of the moves in the list
 - Synchronization of the learning data with a server, and an Android app that uses it
 
 ## Requirements
@@ -174,7 +186,9 @@ src/core/      chess model without any graphics: Position, Move, Piece, SAN nota
                Score, OpeningBook, DrawRules, TimeControl, PgnTags, Settings, I18n, GameSummary, ChessComParser, GameList,
                Log and Assert (the log file, and the checks of a debug build), DataFiles (the stored data and its removal),
                and for the analysis of a game: Assessment (judges the moves), GameAnalysis (the saved file),
-               AnalysisJob (the main line of a game and the run over it), PositionEvaluator (interface), TutorText
+               AnalysisJob (the main line of a game and the run over it), PositionEvaluator (interface), TutorText,
+               and for the opening training: Repertoire (graph of positions), RepertoireStore (JSON files), ReviewLog
+               (learning history), Scheduler (Leitner boxes), StudyImport (PGN of a study), Uuid
 src/engine/    Stockfish as a child process (Engine), the rules from Stockfish (StockfishRules), the live
                analysis (Analyzer), the parser for its UCI lines, StockfishEvaluator (one position after the other for
                the analysis of a game) and AnalysisWorker (runs it in a thread)
