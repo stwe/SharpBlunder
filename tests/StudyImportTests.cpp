@@ -175,6 +175,35 @@ namespace
         CHECK(sg::chess::core::study_color(chapters) == Color::BLACK);
     }
 
+    void TestStudyName()
+    {
+        sg::chess::tests::FakeRules rules;
+
+        // The name is in every chapter of a lichess study. A chapter that cannot be used has it too, and the
+        // first one that has a name wins. Spaces around it are cut.
+        const std::string text{
+            "[ChapterName \"One\"]\n\n1. e4 *\n\n"
+            "[ChapterName \"Two\"]\n[StudyName \"  White vs. 1...d5  \"]\n[Variant \"Crazyhouse\"]\n\n1. e4 *\n\n"
+            "[ChapterName \"Three\"]\n[StudyName \"Other\"]\n\n1. e4 *\n"
+        };
+
+        const std::vector<sg::chess::core::StudyChapter> chapters{ sg::chess::core::read_study(text, rules) };
+        CHECK(chapters.size() == 3);
+        if (chapters.size() != 3)
+        {
+            return;
+        }
+
+        CHECK(chapters[0].studyName.empty());
+        CHECK(chapters[1].studyName == "White vs. 1...d5");
+        CHECK(chapters[2].studyName == "Other");
+        CHECK(sg::chess::core::study_name(chapters) == "White vs. 1...d5");
+
+        // No chapter has a name.
+        CHECK(sg::chess::core::study_name({ chapters[0] }).empty());
+        CHECK(sg::chess::core::study_name({}).empty());
+    }
+
     void TestImportWhite()
     {
         sg::chess::tests::FakeRules rules;
@@ -416,6 +445,7 @@ int main()
     TestSplit();
     TestReadStudy();
     TestChapterNamesAndProblems();
+    TestStudyName();
     TestImportWhite();
     TestSelection();
     TestImportBlack();

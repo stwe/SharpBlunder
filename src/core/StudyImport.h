@@ -65,6 +65,7 @@ namespace sg::chess::core
     {
         std::size_t index{ 0 }; ///< The place in the file, counted from 0
         std::string name; ///< The tag ChapterName, or Event, or "Chapter <n>"
+        std::string studyName; ///< The name of the whole study (tag StudyName). Empty if the chapter has none
         std::optional<Color> orientation; ///< The side at the bottom of the board (tag Orientation), if it is given
         std::optional<PgnGame> game; ///< The moves. Empty if the chapter cannot be read (see problem)
         ChapterProblem problem{ ChapterProblem::NONE }; ///< Why the chapter cannot be used. NONE if it can
@@ -93,6 +94,16 @@ namespace sg::chess::core
      * @return The colour, or std::nullopt if no chapter says it. The user has to say then.
      */
     [[nodiscard]] std::optional<Color> study_color(const std::vector<StudyChapter>& t_chapters);
+
+    /**
+     * @brief Finds the name of a study: the tag StudyName of the first chapter that has one. Chapters that cannot be
+     *        used count too, because every chapter of a lichess study carries the name.
+     *
+     * @param t_chapters The chapters, see read_study().
+     *
+     * @return The name, or an empty text if no chapter has one.
+     */
+    [[nodiscard]] std::string study_name(const std::vector<StudyChapter>& t_chapters);
 
     //-------------------------------------------------
     // Importing

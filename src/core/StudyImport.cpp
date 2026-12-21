@@ -284,6 +284,7 @@ std::vector<sg::chess::core::StudyChapter> sg::chess::core::read_study(const std
             chapter.name = "Chapter " + std::to_string(chapter.index + 1);
         }
 
+        chapter.studyName = std::string{ Trim(TagValue(text, "StudyName")) };
         chapter.orientation = ReadOrientation(TagValue(text, "Orientation"));
 
         if (!IsStandardVariant(TagValue(text, "Variant")))
@@ -327,6 +328,19 @@ std::optional<sg::chess::core::Color> sg::chess::core::study_color(const std::ve
     }
 
     return std::nullopt;
+}
+
+std::string sg::chess::core::study_name(const std::vector<StudyChapter>& t_chapters)
+{
+    for (const StudyChapter& chapter : t_chapters)
+    {
+        if (!chapter.studyName.empty())
+        {
+            return chapter.studyName;
+        }
+    }
+
+    return {};
 }
 
 //-------------------------------------------------
