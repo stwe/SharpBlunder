@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-17 21:29+0000\n"
+"POT-Creation-Date: 2026-12-20 22:48+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -197,13 +197,17 @@ msgstr "Automatisch ({})"
 msgid "Average loss (cp)"
 msgstr "Ø Verlust (cp)"
 
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Back to the list"
+msgstr "Zurück zur Liste"
+
 #: src/core/Pgn.cpp src/core/Score.cpp src/ui/GameBoard.cpp
 #: src/ui/GameDetails.cpp src/ui/NotationPanel.cpp
-#: src/ui/screens/GameAnalysisScreen.cpp
+#: src/ui/screens/GameAnalysisScreen.cpp src/ui/screens/TrainingScreen.cpp
 msgid "Black"
 msgstr "Schwarz"
 
-#: src/ui/GameBoard.cpp
+#: src/ui/GameBoard.cpp src/ui/screens/TrainingScreen.cpp
 msgid "Black to move"
 msgstr "Schwarz am Zug"
 
@@ -266,8 +270,13 @@ msgstr "Bullet"
 #: src/ui/GameDetails.cpp src/ui/NotationPanel.cpp src/ui/PgnMenu.cpp
 #: src/ui/screens/AnalysisScreen.cpp src/ui/screens/GameAnalysisScreen.cpp
 #: src/ui/screens/MyGamesScreen.cpp src/ui/screens/SettingsScreen.cpp
+#: src/ui/screens/TrainingScreen.cpp
 msgid "Cancel"
 msgstr "Abbrechen"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Chapters"
+msgstr "Kapitel"
 
 #: src/core/GameSummary.cpp
 msgid "Checkmate"
@@ -285,12 +294,28 @@ msgstr "chess.com-Daten"
 msgid "Chess.com username"
 msgstr "Name bei chess.com"
 
+#: src/ui/screens/TrainingScreen.cpp
+msgid ""
+"Choose a PGN file, for example the download of a lichess study, or paste its"
+" text. Comments, arrows and circles are ignored."
+msgstr ""
+"PGN-Datei wählen, zum Beispiel den Download einer lichess-Studie, oder deren"
+" Text einfügen. Kommentare, Pfeile und Kreise werden ignoriert."
+
 #: src/ui/EnginePanel.cpp
 msgid "Click to play this move"
 msgstr "Klicken, um diesen Zug zu spielen"
 
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Close"
+msgstr "Schließen"
+
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Color"
+msgstr "Farbe"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Colour"
 msgstr "Farbe"
 
 #: src/ui/NotationPanel.cpp
@@ -329,6 +354,10 @@ msgstr "FEN dieser Stellung kopieren"
 msgid "Copy PGN to clipboard"
 msgstr "PGN in die Zwischenablage kopieren"
 
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Create"
+msgstr "Anlegen"
+
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Daily"
 msgstr "Tagesschach"
@@ -341,7 +370,7 @@ msgstr "Daten"
 msgid "Date"
 msgstr "Datum"
 
-#: src/ui/screens/SettingsScreen.cpp
+#: src/ui/screens/SettingsScreen.cpp src/ui/screens/TrainingScreen.cpp
 msgid "Delete"
 msgstr "Löschen"
 
@@ -352,6 +381,22 @@ msgstr "Alles löschen"
 #: src/ui/NotationPanel.cpp
 msgid "Delete from here"
 msgstr "Ab hier löschen"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Delete line"
+msgstr "Linie löschen"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Delete repertoire"
+msgstr "Repertoire löschen"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Delete the repertoire \"{}\" with {} moves?"
+msgstr "Das Repertoire „{}“ mit {} Zügen löschen?"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Delete this move and the line that follows it?"
+msgstr "Diesen Zug und die darauf folgende Linie löschen?"
 
 #: src/ui/screens/SettingsScreen.cpp
 msgid ""
@@ -372,6 +417,14 @@ msgstr "Remis"
 #: src/ui/GameBoard.cpp
 msgid "Draw - {}"
 msgstr "Remis - {}"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Due"
+msgstr "Fällig"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Edit"
+msgstr "Bearbeiten"
 
 #: src/ui/NotationPanel.cpp
 msgid "Edit comment on variation..."
@@ -397,7 +450,7 @@ msgstr "Engine"
 msgid "Equal"
 msgstr "Ausgeglichen"
 
-#: src/ui/PgnMenu.cpp
+#: src/ui/PgnMenu.cpp src/ui/screens/TrainingScreen.cpp
 msgid "Error"
 msgstr "Fehler"
 
@@ -422,6 +475,7 @@ msgid "Files that could not be deleted: {}"
 msgstr "Dateien, die nicht gelöscht werden konnten: {}"
 
 #: src/ui/screens/AnalysisScreen.cpp src/ui/screens/GameAnalysisScreen.cpp
+#: src/ui/screens/TrainingScreen.cpp
 msgid "Flip"
 msgstr "Drehen"
 
@@ -483,6 +537,26 @@ msgstr ""
 "Wie tief die Engine auf dem Analysebrett sucht. Dort hört sie auf. 0 "
 "bedeutet keine Grenze: Sie rechnet weiter, bis die Stellung verlassen wird."
 
+#: src/ui/screens/TrainingScreen.cpp
+msgid ""
+"If the folder is synchronised (e.g. with Nextcloud), the file goes there "
+"too."
+msgstr ""
+"Ist der Ordner synchronisiert (z. B. mit Nextcloud), wird die Datei auch "
+"dort gelöscht."
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Import"
+msgstr "Importieren"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Import from PGN"
+msgstr "Aus PGN importieren"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "In this position the repertoire has the move {} for you."
+msgstr "In dieser Stellung ist im Repertoire der Zug {} eingetragen."
+
 #: src/ui/screens/SettingsScreen.cpp
 msgid "In use"
 msgstr "In Benutzung"
@@ -526,6 +600,10 @@ msgstr "Zu wenig Material"
 msgid "It could not be started with \"{}\"."
 msgstr "Mit „{}“ ließ es sich nicht starten."
 
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Keep the old move"
+msgstr "Alten Zug behalten"
+
 #: src/ui/screens/SettingsScreen.cpp
 msgid "Language"
 msgstr "Sprache"
@@ -546,9 +624,9 @@ msgstr "Letzte 90 Tage"
 msgid "Last year"
 msgstr "Letztes Jahr"
 
-#: src/ui/App.cpp
-msgid "Learn and repeat your opening repertoire."
-msgstr "Lerne und wiederhole dein Eröffnungsrepertoire."
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Learned"
+msgstr "Gelernt"
 
 #: src/ui/screens/SettingsScreen.cpp
 msgid "Live analysis"
@@ -592,7 +670,7 @@ msgstr "Fehler und grobe Patzer"
 msgid "Month {} of {} ({})"
 msgstr "Monat {} von {} ({})"
 
-#: src/ui/screens/MyGamesScreen.cpp
+#: src/ui/screens/MyGamesScreen.cpp src/ui/screens/TrainingScreen.cpp
 msgid "Moves"
 msgstr "Züge"
 
@@ -600,17 +678,26 @@ msgstr "Züge"
 msgid "My Games"
 msgstr "Meine Partien"
 
-#: src/ui/GameDetails.cpp
+#: src/ui/GameDetails.cpp src/ui/screens/TrainingScreen.cpp
 msgid "Name"
 msgstr "Name"
 
-#: src/ui/screens/AnalysisScreen.cpp
+#: src/ui/screens/AnalysisScreen.cpp src/ui/screens/TrainingScreen.cpp
 msgid "New"
 msgstr "Neu"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "New cards that may still be started today: {} (limit {} per day)"
+msgstr ""
+"Neue Karten, die heute noch begonnen werden dürfen: {} (Grenze {} pro Tag)"
 
 #: src/ui/screens/AnalysisScreen.cpp
 msgid "New game"
 msgstr "Neue Partie"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "New repertoire"
+msgstr "Neues Repertoire"
 
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "No games for this period and filter. Try a longer period."
@@ -621,6 +708,10 @@ msgstr ""
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "No games yet. Type your name and press \"Reload\"."
 msgstr "Noch keine Partien. Namen eingeben und „Neu laden“ drücken."
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "No move here yet. Play a move on the board."
+msgstr "Hier gibt es noch keinen Zug. Einen Zug auf dem Brett spielen."
 
 #: src/ui/NotationPanel.cpp
 msgid "No moves yet. Move a piece on the board."
@@ -637,6 +728,10 @@ msgstr "Noch nicht umgesetzt."
 #: src/ui/GameDetails.cpp
 msgid "Not understood. Try 15+10, 5 min + 3 s or 90 s"
 msgstr "Nicht verstanden. Versuche 15+10, 5 min + 3 s oder 90 s"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Nothing was imported, so no repertoire was made."
+msgstr "Es wurde nichts importiert, daher wurde kein Repertoire angelegt."
 
 #: src/ui/PgnMenu.cpp
 msgid "OK"
@@ -682,6 +777,10 @@ msgstr "Einfügen"
 msgid "Paste PGN from clipboard"
 msgstr "PGN aus der Zwischenablage einfügen"
 
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Paste from clipboard"
+msgstr "Aus der Zwischenablage einfügen"
+
 #: src/ui/EngineSetup.cpp src/ui/screens/SettingsScreen.cpp
 msgid "Path of Stockfish"
 msgstr "Pfad zu Stockfish"
@@ -697,6 +796,10 @@ msgstr "Spielbar, aber deutlich schwächer als der beste Zug."
 #: src/ui/PgnMenu.cpp
 msgid "Position (FEN)"
 msgstr "Stellung (FEN)"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Positions that another line reaches stay."
+msgstr "Stellungen, die eine andere Linie erreicht, bleiben erhalten."
 
 #: src/ui/GameDetails.cpp
 msgid "Presets"
@@ -718,6 +821,10 @@ msgstr "Rapid"
 msgid "Rating"
 msgstr "Elo"
 
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Read file"
+msgstr "Datei lesen"
+
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Reload"
 msgstr "Neu laden"
@@ -726,13 +833,25 @@ msgstr "Neu laden"
 msgid "Repetition"
 msgstr "Stellungswiederholung"
 
-#: src/ui/PgnMenu.cpp
+#: src/ui/PgnMenu.cpp src/ui/screens/TrainingScreen.cpp
 msgid "Replace"
 msgstr "Ersetzen"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Replace it with {}?"
+msgstr "Durch {} ersetzen?"
 
 #: src/ui/PgnMenu.cpp
 msgid "Replace the game?"
 msgstr "Partie ersetzen?"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Replace the move?"
+msgstr "Zug ersetzen?"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Replies of the opponent"
+msgstr "Antworten des Gegners"
 
 #: src/ui/screens/SettingsScreen.cpp
 msgid "Reset"
@@ -802,6 +921,14 @@ msgstr "Suchtiefe Partieanalyse"
 msgid "Search opponent or opening"
 msgstr "Gegner oder Eröffnung suchen"
 
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Select all"
+msgstr "Alle auswählen"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Select none"
+msgstr "Keine auswählen"
+
 #: src/ui/PgnMenu.cpp
 msgid "Set up"
 msgstr "Aufstellen"
@@ -825,6 +952,10 @@ msgstr "Alle Kommentare anzeigen"
 #: src/ui/EnginePanel.cpp
 msgid "Show the whole line"
 msgstr "Ganze Zugfolge anzeigen"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Skipped: {} ({})"
+msgstr "Übersprungen: {} ({})"
 
 #: src/core/GameSummary.cpp
 msgid "Stalemate"
@@ -883,7 +1014,7 @@ msgstr "Die Analyse wurde angehalten."
 msgid "The answer of chess.com could not be read."
 msgstr "Die Antwort von chess.com konnte nicht gelesen werden."
 
-#: src/ui/PgnMenu.cpp
+#: src/ui/PgnMenu.cpp src/ui/screens/TrainingScreen.cpp
 msgid "The file cannot be read: {}"
 msgstr "Die Datei kann nicht gelesen werden: {}"
 
@@ -924,6 +1055,10 @@ msgstr ""
 msgid "The games that were fetched from chess.com. They are fetched again."
 msgstr "Die von chess.com geladenen Partien. Sie werden erneut geholt."
 
+#: src/ui/screens/TrainingScreen.cpp
+msgid "The learning progress of the old move is lost."
+msgstr "Der Lernfortschritt des alten Zuges geht verloren."
+
 #: src/ui/screens/SettingsScreen.cpp
 msgid "The page My Games starts with this name. You can change it there."
 msgstr ""
@@ -946,6 +1081,14 @@ msgstr ""
 "Die Stellung auf dem Brett als FEN. Schreibe oder füge eine andere ein, um "
 "eine Partie daraus zu beginnen:"
 
+#: src/ui/screens/TrainingScreen.cpp
+msgid "The repertoire could not be deleted: {}"
+msgstr "Das Repertoire konnte nicht gelöscht werden: {}"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "The repertoire could not be saved: {}"
+msgstr "Das Repertoire konnte nicht gespeichert werden: {}"
+
 #: src/ui/screens/MyGamesScreen.cpp src/ui/screens/SettingsScreen.cpp
 msgid "The settings could not be saved: {}"
 msgstr "Die Einstellungen konnten nicht gespeichert werden: {}"
@@ -953,6 +1096,14 @@ msgstr "Die Einstellungen konnten nicht gespeichert werden: {}"
 #: src/ui/screens/SettingsScreen.cpp
 msgid "The settings were reset."
 msgstr "Die Einstellungen wurden zurückgesetzt."
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "The study does not say the colour: choose it."
+msgstr "Die Studie nennt keine Farbe: bitte wählen."
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "The text could not be read: {}"
+msgstr "Der Text konnte nicht gelesen werden: {}"
 
 #: src/ui/TutorPanel.cpp
 msgid "There is no comment yet. The tutor will write here."
@@ -966,9 +1117,23 @@ msgstr "Keine Verbindung zu chess.com."
 msgid "There is no connection to chess.com. Games that were saved are shown."
 msgstr "Keine Verbindung zu chess.com. Gespeicherte Partien werden angezeigt."
 
+#: src/ui/screens/TrainingScreen.cpp
+msgid "There is no game in this text."
+msgstr "In diesem Text steht keine Partie."
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "There is no repertoire yet. Make a new one or import a study."
+msgstr ""
+"Es gibt noch kein Repertoire. Ein neues anlegen oder eine Studie "
+"importieren."
+
 #: src/ui/EnginePanel.cpp
 msgid "Thinking..."
 msgstr "Denkt nach..."
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "This cannot be undone."
+msgstr "Das kann nicht wiederhergestellt werden."
 
 #: src/ui/screens/SettingsScreen.cpp
 msgid ""
@@ -1023,7 +1188,7 @@ msgstr "Zeit abgelaufen"
 msgid "Time out against insufficient material"
 msgstr "Zeit abgelaufen gegen zu wenig Material"
 
-#: src/ui/App.cpp
+#: src/ui/screens/TrainingScreen.cpp
 msgid "Training"
 msgstr "Training"
 
@@ -1057,11 +1222,11 @@ msgstr "Schwacher Zug: viel schlechter als der beste."
 
 #: src/core/Pgn.cpp src/core/Score.cpp src/ui/GameBoard.cpp
 #: src/ui/GameDetails.cpp src/ui/NotationPanel.cpp
-#: src/ui/screens/GameAnalysisScreen.cpp
+#: src/ui/screens/GameAnalysisScreen.cpp src/ui/screens/TrainingScreen.cpp
 msgid "White"
 msgstr "Weiß"
 
-#: src/ui/GameBoard.cpp
+#: src/ui/GameBoard.cpp src/ui/screens/TrainingScreen.cpp
 msgid "White to move"
 msgstr "Weiß am Zug"
 
@@ -1078,6 +1243,18 @@ msgstr "DD.MM.YYYY"
 #: src/ui/GameDetails.cpp
 msgid "YYYY.MM.DD, e.g. 2026.11.24"
 msgstr "TT.MM.JJJJ, z. B. 24.11.2026"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "You play"
+msgstr "Gespielt wird mit"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Your move in the repertoire"
+msgstr "Eigener Zug im Repertoire"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "cannot be read: {}"
+msgstr "kann nicht gelesen werden: {}"
 
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "chess.com does not know a user with this name."
@@ -1119,9 +1296,21 @@ msgstr "wie sie endete, z. B. Weiß gewann durch Aufgabe"
 msgid "insufficient material"
 msgstr "unzureichendes Material"
 
+#: src/ui/screens/TrainingScreen.cpp
+msgid "is a variant of chess"
+msgstr "ist eine Schachvariante"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "is for the other colour"
+msgstr "ist für die andere Farbe"
+
 #: src/ui/GameDetails.cpp
 msgid "not known"
 msgstr "unbekannt"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "starts from another position"
+msgstr "beginnt in einer anderen Stellung"
 
 #: src/core/DrawRules.cpp
 msgid "threefold repetition"
@@ -1131,9 +1320,21 @@ msgstr "dreifache Stellungswiederholung"
 msgid "{0} mates in {1}"
 msgstr "Matt in {1} für {0}"
 
+#: src/ui/screens/TrainingScreen.cpp
+msgid "{} - {} moves, {} cards"
+msgstr "{} - {} Züge, {} Karten"
+
 #: src/ui/screens/GameAnalysisScreen.cpp
 msgid "{} / {}"
 msgstr "{} / {}"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "{} alternative moves of yours were skipped (one move per position)."
+msgstr "{} weitere eigene Züge wurden übersprungen (ein Zug pro Stellung)."
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "{} chapters imported."
+msgstr "{} Kapitel importiert."
 
 #: src/ui/screens/SettingsScreen.cpp
 msgid "{} file, {}"
@@ -1176,6 +1377,14 @@ msgstr "{} ist der beste Zug."
 msgid "{} is winning"
 msgstr "{} steht auf Gewinn"
 
+#: src/ui/screens/TrainingScreen.cpp
+msgid "{} moves of yours and {} replies were added."
+msgstr "{} eigene Züge und {} Antworten wurden hinzugefügt."
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "{} moves were there already."
+msgstr "{} Züge waren schon vorhanden."
+
 #: src/ui/screens/GameAnalysisScreen.cpp
 msgid "{}, depth {}"
 msgstr "{}, Tiefe {}"
@@ -1183,6 +1392,9 @@ msgstr "{}, Tiefe {}"
 #: src/ui/screens/SettingsScreen.cpp
 msgid "{}: {}"
 msgstr "{}: {}"
+
+#~ msgid "Learn and repeat your opening repertoire."
+#~ msgstr "Lerne und wiederhole dein Eröffnungsrepertoire."
 
 #~ msgid "Factory reset"
 #~ msgstr "Werkseinstellungen"
