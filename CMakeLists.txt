@@ -98,10 +98,15 @@ add_executable(SharpBlunder
         src/core/PgnTags.cpp
         src/core/Position.cpp
         src/core/PositionCheck.cpp
+        src/core/Repertoire.cpp
+        src/core/RepertoireStore.cpp
+        src/core/ReviewLog.cpp
         src/core/San.cpp
+        src/core/Scheduler.cpp
         src/core/Score.cpp
         src/core/Settings.cpp
         src/core/Square.cpp
+        src/core/StudyImport.cpp
         src/core/TimeControl.cpp
         src/core/TutorText.cpp
         src/core/Util.cpp
@@ -143,6 +148,7 @@ add_executable(SharpBlunder
         src/ui/screens/MyGamesScreen.cpp
         src/ui/screens/PlaceholderScreen.cpp
         src/ui/screens/SettingsScreen.cpp
+        src/ui/screens/TrainingScreen.cpp
 )
 
 # Includes are relative to src/, e.g. #include "ui/Window.h"

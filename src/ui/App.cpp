@@ -28,8 +28,8 @@
 #include "ui/screens/AnalysisScreen.h"
 #include "ui/screens/GameAnalysisScreen.h"
 #include "ui/screens/MyGamesScreen.h"
-#include "ui/screens/PlaceholderScreen.h"
 #include "ui/screens/SettingsScreen.h"
+#include "ui/screens/TrainingScreen.h"
 
 namespace
 {
@@ -137,8 +137,9 @@ sg::chess::ui::App::App(const std::string& t_stockfish)
         [this]() { return ApplySettings(); }) };
     MyGamesScreen* myGamesScreen{ myGames.get() };
     m_screens.Add(ScreenId::GAMES, std::move(myGames));
-    m_screens.Add(ScreenId::TRAINING, std::make_unique<PlaceholderScreen>(
-        core::tr_noop("Training"), core::tr_noop("Learn and repeat your opening repertoire.")));
+    auto training{ std::make_unique<TrainingScreen>(m_pieces, m_rules, m_settings, core::data_dir()) };
+    m_trainingScreen = training.get();
+    m_screens.Add(ScreenId::TRAINING, std::move(training));
     m_screens.Add(ScreenId::SETTINGS, std::make_unique<SettingsScreen>(
         m_settings, core::available_languages(std::filesystem::path{ ASSET_DIR } / TRANSLATIONS_DIR),
         m_engine.Name(), core::data_dir(), [this]() { return ApplySettings(); },
@@ -174,6 +175,7 @@ void sg::chess::ui::App::ApplyBoardTheme()
 {
     m_analysisScreen->SetBoardTheme(m_settings.appearance.boardTheme);
     m_gameAnalysisScreen->SetBoardTheme(m_settings.appearance.boardTheme);
+    m_trainingScreen->SetBoardTheme(m_settings.appearance.boardTheme);
 }
 
 std::optional<std::string> sg::chess::ui::App::ApplySettings()

@@ -1,0 +1,355 @@
+// This file is part of the SharpBlunder project.
+//
+// Copyright (c) 2026 stwe <https://github.com/stwe/SharpBlunder>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+#pragma once
+
+#include <SFML/Graphics/RenderTarget.hpp>
+#include <SFML/System/Time.hpp>
+#include <SFML/Window/Event.hpp>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+#include "core/GameState.h"
+#include "core/Piece.h"
+#include "core/Repertoire.h"
+#include "core/RulesProvider.h"
+#include "core/Scheduler.h"
+#include "core/Settings.h"
+#include "core/StudyImport.h"
+#include "ui/BoardView.h"
+#include "ui/MoveInput.h"
+#include "ui/PieceSet.h"
+#include "ui/Screen.h"
+
+namespace sg::chess::ui
+{
+    //-------------------------------------------------
+    // TrainingScreen
+    //-------------------------------------------------
+
+    /**
+     * @brief The page for the opening repertoires.
+     *
+     * The page has two views. The overview lists the repertoires of White and of Black with the number of new, due
+     * and learned cards, and offers "New", "Import" and "Delete". The editor shows a board: the user plays the moves
+     * of the repertoire, and every move that is played is put into the repertoire and saved at once. The list to
+     * the right of the board shows the moves of the repertoire in the position on the board.
+     *
+     * Learning and reviewing the cards is not part of this page yet.
+     */
+    class TrainingScreen final : public Screen
+    {
+    public:
+        //-------------------------------------------------
+        // Ctors. / Dtor.
+        //-------------------------------------------------
+
+        /**
+         * @brief Creates the page. The repertoires are read when the page is shown.
+         *
+         * @param t_pieces The piece images. Not owned: they must outlive this screen.
+         * @param t_rules The source of the rules. Not owned: it must outlive this screen.
+         * @param t_settings The settings (the number of new cards per day is read from them). Not owned.
+         * @param t_dataDir The data folder of the program. The repertoires are in a folder below it.
+         */
+        TrainingScreen(const PieceSet& t_pieces, core::RulesProvider& t_rules, const core::Settings& t_settings,
+                       const std::filesystem::path& t_dataDir);
+
+        TrainingScreen(const TrainingScreen& t_other) = delete;
+        TrainingScreen(TrainingScreen&& t_other) noexcept = delete;
+        TrainingScreen& operator=(const TrainingScreen& t_other) = delete;
+        TrainingScreen& operator=(TrainingScreen&& t_other) noexcept = delete;
+
+        ~TrainingScreen() noexcept override = default;
+
+        //-------------------------------------------------
+        // Screen
+        //-------------------------------------------------
+
+        /**
+         * @brief Returns the name shown in the navigation bar.
+         *
+         * @return The title, "Training".
+         */
+        [[nodiscard]] std::string_view Title() const noexcept override;
+
+        /**
+         * @brief Called when the page is shown: reads the repertoires and the learning history again if the
+         *        overview is shown.
+         */
+        void OnEnter() override;
+
+        /**
+         * @brief Handles the mouse on the board and the keys (arrow keys, Home, End, F) of the editor.
+         *
+         * @param t_event The event.
+         */
+        void HandleEvent(const sf::Event& t_event) override;
+
+        /**
+         * @brief Draws the board of the editor.
+         *
+         * @param t_target The surface to draw on.
+         */
+        void Draw(sf::RenderTarget& t_target) override;
+
+        /**
+         * @brief Builds the overview or the editor, and the dialogs.
+         */
+        void DrawGui() override;
+
+        /**
+         * @brief Chooses the colours of the squares of the board.
+         *
+         * @param t_theme The theme.
+         */
+        void SetBoardTheme(core::BoardTheme t_theme) noexcept;
+
+    private:
+        //-------------------------------------------------
+        // Types
+        //-------------------------------------------------
+
+        /**
+         * @brief The steps of the import dialog.
+         */
+        enum class ImportStage : std::uint8_t
+        {
+            SOURCE, ///< The file or the text is chosen
+            CHAPTERS, ///< The chapters, the name and the colour are chosen
+            REPORT ///< What was imported
+        };
+
+        /**
+         * @brief What the import dialog holds.
+         */
+        struct ImportState
+        {
+            ImportStage stage{ ImportStage::SOURCE }; ///< The step
+            std::array<char, 1024> path{}; ///< The path of the PGN file
+            std::array<char, 256> name{}; ///< The name of the new repertoire
+            std::vector<core::StudyChapter> chapters; ///< The chapters of the study
+            std::vector<bool> selected; ///< Which chapters are to be imported
+            std::optional<core::Color> color; ///< The colour of the repertoire, if it is known
+            std::string error; ///< What went wrong, shown in the dialog. Empty if nothing did
+            std::string report; ///< The result, shown in the last step
+        };
+
+        /**
+         * @brief A move of the user that the repertoire does not take without a question.
+         */
+        struct Conflict
+        {
+            core::Repertoire::NewMove move; ///< The move the user played
+            std::string existingSan; ///< The move that is in the repertoire in this position
+        };
+
+        //-------------------------------------------------
+        // Data
+        //-------------------------------------------------
+
+        /**
+         * @brief Reads all repertoires and the learning history, and counts the cards.
+         */
+        void Reload();
+
+        /**
+         * @brief Counts the new, due and learned cards of every repertoire again.
+         */
+        void RefreshCounts();
+
+        /**
+         * @brief Gives the repertoire that is open in the editor.
+         *
+         * @return The repertoire, or nullptr if the editor is not shown.
+         */
+        [[nodiscard]] core::Repertoire* Open() noexcept;
+
+        /**
+         * @brief Saves a repertoire. A failure is shown in the error dialog.
+         *
+         * @param t_repertoire The repertoire.
+         */
+        void Save(const core::Repertoire& t_repertoire);
+
+        /**
+         * @brief Shows a message in the error dialog.
+         *
+         * @param t_message The text.
+         */
+        void ShowError(std::string t_message);
+
+        //-------------------------------------------------
+        // Editor
+        //-------------------------------------------------
+
+        /**
+         * @brief Opens a repertoire in the editor: the board shows the start position, from the side of the user.
+         *
+         * @param t_id The id of the repertoire.
+         */
+        void OpenEditor(const std::string& t_id);
+
+        /**
+         * @brief Goes back to the overview.
+         */
+        void CloseEditor();
+
+        /**
+         * @brief Takes a move that the user played on the board into the repertoire.
+         *
+         * @param t_move The move. It is legal in the position on the board.
+         */
+        void OnBoardMove(const core::Move& t_move);
+
+        /**
+         * @brief Puts a move into the repertoire and saves it.
+         *
+         * @param t_move The move.
+         * @param t_replace True: an other move of the user in the position is replaced.
+         *
+         * @return What happened.
+         */
+        core::Repertoire::AddResult AddToRepertoire(const core::Repertoire::NewMove& t_move, bool t_replace);
+
+        /**
+         * @brief Plays a move on the board without changing the repertoire.
+         *
+         * @param t_uci The move in UCI notation.
+         */
+        void PlayOnBoard(const std::string& t_uci);
+
+        /**
+         * @brief Builds the text of the moves that lead to the position on the board, e.g. "1. e4 e5 2. Nf3".
+         *
+         * @return The text. Empty at the start position.
+         */
+        [[nodiscard]] std::string LineText() const;
+
+        //-------------------------------------------------
+        // Drawing
+        //-------------------------------------------------
+
+        /**
+         * @brief Builds the list of repertoires.
+         */
+        void DrawOverview();
+
+        /**
+         * @brief Builds the panel of the editor: the buttons, the line and the moves of the position.
+         */
+        void DrawEditor();
+
+        /**
+         * @brief Builds the list of the moves that the repertoire has in the position on the board.
+         */
+        void DrawMoveList();
+
+        /**
+         * @brief Builds all dialogs. A dialog is opened by a flag, because the buttons are drawn in another window.
+         */
+        void DrawPopups();
+
+        /**
+         * @brief Builds the dialog for a new repertoire.
+         */
+        void DrawNewPopup();
+
+        /**
+         * @brief Builds the dialog that asks before a repertoire is deleted.
+         */
+        void DrawDeleteRepertoirePopup();
+
+        /**
+         * @brief Builds the dialog that asks before a move and its line are deleted.
+         */
+        void DrawDeleteMovePopup();
+
+        /**
+         * @brief Builds the dialog that asks whether the move of the user is replaced.
+         */
+        void DrawConflictPopup();
+
+        /**
+         * @brief Builds the dialog with an error message.
+         */
+        void DrawErrorPopup();
+
+        /**
+         * @brief Builds the import dialog.
+         */
+        void DrawImportPopup();
+
+        //-------------------------------------------------
+        // Import
+        //-------------------------------------------------
+
+        /**
+         * @brief Reads the chapters from a text and goes to the next step of the import dialog.
+         *
+         * @param t_text The PGN text.
+         */
+        void ReadStudy(const std::string& t_text);
+
+        /**
+         * @brief Imports the chosen chapters into a new repertoire, saves it and writes the report.
+         */
+        void RunImport();
+
+        //-------------------------------------------------
+        // Member
+        //-------------------------------------------------
+
+        core::RulesProvider& m_rules; ///< The source of the rules (not owned)
+        const core::Settings& m_settings; ///< The settings (not owned)
+        std::filesystem::path m_folder; ///< The folder of the repertoires and of the learning history
+
+        std::vector<core::Repertoire> m_repertoires; ///< All repertoires, White first, then by name
+        std::vector<core::CardCounts> m_counts; ///< The cards of each repertoire, in the same order
+        std::vector<std::string> m_problems; ///< What was wrong with files when they were read (English)
+        core::ReviewState m_state; ///< The learning state, from the history of all devices
+        std::int64_t m_utcOffset{ 0 }; ///< The offset of the local time to UTC in seconds
+        std::size_t m_newLeft{ 0 }; ///< The new cards that may still be started today
+
+        BoardView m_view; ///< The board of the editor
+        MoveInput m_input; ///< The mouse input on the board
+        core::GameState m_game; ///< What was played on the board
+        std::string m_openId; ///< The id of the repertoire in the editor. Empty: the overview is shown
+
+        std::array<char, 256> m_newName{}; ///< The name in the dialog for a new repertoire
+        core::Color m_newColor{ core::Color::WHITE }; ///< The colour in that dialog
+        std::string m_deleteRepertoireId; ///< The repertoire that the user wants to delete
+        std::string m_deleteMoveId; ///< The move whose line the user wants to delete
+        std::optional<Conflict> m_conflict; ///< The move that waits for the answer
+        std::string m_error; ///< The text of the error dialog
+        ImportState m_import; ///< The import dialog
+
+        std::optional<std::string> m_clickedMove; ///< A move of the list to be played, after the list is drawn
+
+        bool m_openNew{ false }; ///< The dialog for a new repertoire is to be opened
+        bool m_openImport{ false }; ///< The import dialog is to be opened
+        bool m_openDeleteRepertoire{ false }; ///< The question for deleting a repertoire is to be opened
+        bool m_openDeleteMove{ false }; ///< The question for deleting a line is to be opened
+        bool m_openConflict{ false }; ///< The question for replacing a move is to be opened
+        bool m_openError{ false }; ///< The error dialog is to be opened
+    };
+}

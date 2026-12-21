@@ -40,6 +40,7 @@ namespace sg::chess::ui
 {
     class AnalysisScreen;
     class GameAnalysisScreen;
+    class TrainingScreen;
 
     //-------------------------------------------------
     // App
@@ -155,6 +156,7 @@ namespace sg::chess::ui
         NavigationBar m_navigation;      ///< The menu on the left
         AnalysisScreen* m_analysisScreen{ nullptr };         ///< The analysis board, owned by m_screens
         GameAnalysisScreen* m_gameAnalysisScreen{ nullptr }; ///< The page of a game, owned by m_screens
+        TrainingScreen* m_trainingScreen{ nullptr };         ///< The page of the repertoires, owned by m_screens
         sf::Clock m_clock;               ///< Measures the time of a frame
     };
 }
