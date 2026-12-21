@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-20 22:48+0000\n"
+"POT-Creation-Date: 2026-12-21 19:53+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -272,6 +272,10 @@ msgstr ""
 #: src/ui/screens/MyGamesScreen.cpp src/ui/screens/SettingsScreen.cpp
 #: src/ui/screens/TrainingScreen.cpp
 msgid "Cancel"
+msgstr ""
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Cards"
 msgstr ""
 
 #: src/ui/screens/TrainingScreen.cpp
@@ -652,7 +656,7 @@ msgstr ""
 msgid "Month {} of {} ({})"
 msgstr ""
 
-#: src/ui/screens/MyGamesScreen.cpp src/ui/screens/TrainingScreen.cpp
+#: src/ui/screens/MyGamesScreen.cpp
 msgid "Moves"
 msgstr ""
 
@@ -689,7 +693,7 @@ msgid "No games yet. Type your name and press \"Reload\"."
 msgstr ""
 
 #: src/ui/screens/TrainingScreen.cpp
-msgid "No move here yet. Play a move on the board."
+msgid "No move yet. Play one on the board."
 msgstr ""
 
 #: src/ui/NotationPanel.cpp
@@ -1275,7 +1279,7 @@ msgid "{0} mates in {1}"
 msgstr ""
 
 #: src/ui/screens/TrainingScreen.cpp
-msgid "{} - {} moves, {} cards"
+msgid "{} - {} cards (your moves), {} moves in all"
 msgstr ""
 
 #: src/ui/screens/GameAnalysisScreen.cpp
@@ -1336,6 +1340,10 @@ msgstr ""
 
 #: src/ui/screens/TrainingScreen.cpp
 msgid "{} moves were there already."
+msgstr ""
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "{} of {}"
 msgstr ""
 
 #: src/ui/screens/GameAnalysisScreen.cpp

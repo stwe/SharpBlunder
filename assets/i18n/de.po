@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-20 22:48+0000\n"
+"POT-Creation-Date: 2026-12-21 19:53+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -275,6 +275,10 @@ msgid "Cancel"
 msgstr "Abbrechen"
 
 #: src/ui/screens/TrainingScreen.cpp
+msgid "Cards"
+msgstr "Karten"
+
+#: src/ui/screens/TrainingScreen.cpp
 msgid "Chapters"
 msgstr "Kapitel"
 
@@ -299,8 +303,8 @@ msgid ""
 "Choose a PGN file, for example the download of a lichess study, or paste its"
 " text. Comments, arrows and circles are ignored."
 msgstr ""
-"PGN-Datei wählen, zum Beispiel den Download einer lichess-Studie, oder deren"
-" Text einfügen. Kommentare, Pfeile und Kreise werden ignoriert."
+"PGN-Datei wählen, zum Beispiel den Download einer lichess-Studie oder deren "
+"Text einfügen. Kommentare, Pfeile und Kreise werden ignoriert."
 
 #: src/ui/EnginePanel.cpp
 msgid "Click to play this move"
@@ -670,7 +674,7 @@ msgstr "Fehler und grobe Patzer"
 msgid "Month {} of {} ({})"
 msgstr "Monat {} von {} ({})"
 
-#: src/ui/screens/MyGamesScreen.cpp src/ui/screens/TrainingScreen.cpp
+#: src/ui/screens/MyGamesScreen.cpp
 msgid "Moves"
 msgstr "Züge"
 
@@ -710,8 +714,8 @@ msgid "No games yet. Type your name and press \"Reload\"."
 msgstr "Noch keine Partien. Namen eingeben und „Neu laden“ drücken."
 
 #: src/ui/screens/TrainingScreen.cpp
-msgid "No move here yet. Play a move on the board."
-msgstr "Hier gibt es noch keinen Zug. Einen Zug auf dem Brett spielen."
+msgid "No move yet. Play one on the board."
+msgstr "Noch kein Zug vorhanden. Zug auf dem Brett ausführen."
 
 #: src/ui/NotationPanel.cpp
 msgid "No moves yet. Move a piece on the board."
@@ -1321,8 +1325,8 @@ msgid "{0} mates in {1}"
 msgstr "Matt in {1} für {0}"
 
 #: src/ui/screens/TrainingScreen.cpp
-msgid "{} - {} moves, {} cards"
-msgstr "{} - {} Züge, {} Karten"
+msgid "{} - {} cards (your moves), {} moves in all"
+msgstr "{} - {} Karten (eigene Züge), {} Züge insgesamt"
 
 #: src/ui/screens/GameAnalysisScreen.cpp
 msgid "{} / {}"
@@ -1385,6 +1389,10 @@ msgstr "{} eigene Züge und {} Antworten wurden hinzugefügt."
 msgid "{} moves were there already."
 msgstr "{} Züge waren schon vorhanden."
 
+#: src/ui/screens/TrainingScreen.cpp
+msgid "{} of {}"
+msgstr "{} von {}"
+
 #: src/ui/screens/GameAnalysisScreen.cpp
 msgid "{}, depth {}"
 msgstr "{}, Tiefe {}"
@@ -1392,6 +1400,9 @@ msgstr "{}, Tiefe {}"
 #: src/ui/screens/SettingsScreen.cpp
 msgid "{}: {}"
 msgstr "{}: {}"
+
+#~ msgid "{} - {} moves, {} cards"
+#~ msgstr "{} - {} Züge, {} Karten"
 
 #~ msgid "Learn and repeat your opening repertoire."
 #~ msgstr "Lerne und wiederhole dein Eröffnungsrepertoire."

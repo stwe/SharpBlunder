@@ -47,7 +47,6 @@ namespace
     constexpr ImVec4 ERROR_COLOR{ 0.95f, 0.45f, 0.40f, 1.0f };
 
     constexpr float EDITOR_BUTTON_WIDTH{ 44.0f };
-    constexpr float DELETE_BUTTON_WIDTH{ 70.0f };
     constexpr float IMPORT_DIALOG_WIDTH{ 640.0f };
     constexpr float CHAPTER_LIST_HEIGHT{ 150.0f };
     // The import dialog is tall, so it hangs from the top of the window instead of being centred.
@@ -131,6 +130,12 @@ namespace
     const char* ColorName(const sg::chess::core::Color t_color)
     {
         return t_color == sg::chess::core::Color::WHITE ? sg::chess::core::tr("White") : sg::chess::core::tr("Black");
+    }
+
+    // The width of a button with a text, as ImGui makes it. The texts are longer in German, so no width is fixed.
+    float ButtonWidth(const char* t_text)
+    {
+        return ImGui::CalcTextSize(t_text).x + 2.0f * ImGui::GetStyle().FramePadding.x;
     }
 
     // Opens a dialog in the middle of the window.
@@ -513,6 +518,9 @@ void sg::chess::ui::TrainingScreen::DrawOverview()
 
         ImGui::Spacing();
 
+        // "Bearbeiten" is longer than "Edit": both buttons are as wide as the longer text.
+        const float actionWidth{ std::max(ButtonWidth(core::tr("Edit")), ButtonWidth(core::tr("Delete"))) };
+
         if (m_repertoires.empty())
         {
             ImGui::TextWrapped("%s", core::tr("There is no repertoire yet. Make a new one or import a study."));
@@ -523,11 +531,13 @@ void sg::chess::ui::TrainingScreen::DrawOverview()
         {
             ImGui::TableSetupColumn(core::tr("Name"), ImGuiTableColumnFlags_WidthStretch, 3.0f);
             ImGui::TableSetupColumn(core::tr("Colour"));
+            ImGui::TableSetupColumn(core::tr("Cards"));
             ImGui::TableSetupColumn(core::tr("New"));
             ImGui::TableSetupColumn(core::tr("Due"));
             ImGui::TableSetupColumn(core::tr("Learned"));
-            ImGui::TableSetupColumn(core::tr("Moves"));
-            ImGui::TableSetupColumn("##actions", ImGuiTableColumnFlags_WidthFixed, 2.0f * DELETE_BUTTON_WIDTH + 24.0f);
+            ImGui::TableSetupColumn("##actions", ImGuiTableColumnFlags_WidthFixed,
+                                    actionWidth * 2.0f + ImGui::GetStyle().ItemSpacing.x
+                                        + 2.0f * ImGui::GetStyle().CellPadding.x);
             ImGui::TableHeadersRow();
 
             for (std::size_t i{ 0 }; i < m_repertoires.size(); ++i)
@@ -543,16 +553,21 @@ void sg::chess::ui::TrainingScreen::DrawOverview()
                 ImGui::TableNextColumn();
                 ImGui::TextUnformatted(ColorName(repertoire.GetColor()));
                 ImGui::TableNextColumn();
-                ImGui::Text("%zu", std::min(counts.fresh, m_newLeft));
+                ImGui::Text("%zu", counts.fresh + counts.due + counts.learned);
+                ImGui::TableNextColumn();
+
+                // The limit per day may hold back new cards: "10 of 104".
+                const std::size_t newToday{ std::min(counts.fresh, m_newLeft) };
+                ImGui::TextUnformatted(newToday == counts.fresh
+                                           ? std::to_string(newToday).c_str()
+                                           : core::tr_format("{} of {}", newToday, counts.fresh).c_str());
                 ImGui::TableNextColumn();
                 ImGui::Text("%zu", counts.due);
                 ImGui::TableNextColumn();
                 ImGui::Text("%zu", counts.learned);
                 ImGui::TableNextColumn();
-                ImGui::Text("%zu", repertoire.LiveMoveCount());
-                ImGui::TableNextColumn();
 
-                if (ImGui::Button(core::tr("Edit"), { DELETE_BUTTON_WIDTH, 0.0f }))
+                if (ImGui::Button(core::tr("Edit"), { actionWidth, 0.0f }))
                 {
                     OpenEditor(repertoire.Id());
                 }
@@ -560,7 +575,7 @@ void sg::chess::ui::TrainingScreen::DrawOverview()
                 ImGui::SameLine();
                 PushDangerButton();
 
-                if (ImGui::Button(core::tr("Delete"), { DELETE_BUTTON_WIDTH, 0.0f }))
+                if (ImGui::Button(core::tr("Delete"), { actionWidth, 0.0f }))
                 {
                     m_deleteRepertoireId = repertoire.Id();
                     m_openDeleteRepertoire = true;
@@ -622,9 +637,12 @@ void sg::chess::ui::TrainingScreen::DrawEditor()
         }
 
         ImGui::SeparatorText(repertoire->Name().c_str());
-        ImGui::TextDisabled("%s", core::tr_format("{} - {} moves, {} cards", ColorName(repertoire->GetColor()),
-                                                  repertoire->LiveMoveCount(), repertoire->Cards().size())
-                                      .c_str());
+        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyle().Colors[ImGuiCol_TextDisabled]);
+        ImGui::TextWrapped("%s", core::tr_format("{} - {} cards (your moves), {} moves in all",
+                                                 ColorName(repertoire->GetColor()), repertoire->Cards().size(),
+                                                 repertoire->LiveMoveCount())
+                                     .c_str());
+        ImGui::PopStyleColor();
 
         ImGui::Spacing();
         ImGui::TextUnformatted(m_game.Current().info.position.SideToMove() == core::Color::WHITE
@@ -693,19 +711,20 @@ void sg::chess::ui::TrainingScreen::DrawMoveList()
 
     if (moves.empty())
     {
-        ImGui::TextDisabled("%s", core::tr("No move here yet. Play a move on the board."));
+        ImGui::TextDisabled("%s", core::tr("No move yet. Play one on the board."));
 
         return;
     }
 
     std::optional<std::string> clicked;
+    const float deleteWidth{ ButtonWidth(core::tr("Delete")) };
+    const float rowWidth{ ImGui::GetContentRegionAvail().x - deleteWidth - ImGui::GetStyle().ItemSpacing.x };
 
     for (std::size_t i{ 0 }; i < moves.size(); ++i)
     {
         ImGui::PushID(static_cast<int>(i));
 
-        if (ImGui::Selectable(moves[i]->san.c_str(), false, 0,
-                              { ImGui::GetContentRegionAvail().x - DELETE_BUTTON_WIDTH - 8.0f, 0.0f }))
+        if (ImGui::Selectable(moves[i]->san.c_str(), false, 0, { rowWidth, 0.0f }))
         {
             clicked = moves[i]->uci;
         }
@@ -1183,9 +1202,15 @@ void sg::chess::ui::TrainingScreen::ReadStudy(const std::string& t_text)
 
     m_import.color = core::study_color(m_import.chapters);
 
-    // The name of the first chapter is a fair name for a study with a single chapter, else the user is asked.
-    const std::filesystem::path path{ Trimmed(m_import.path.data()) };
-    SetText(m_import.name, path.stem().string());
+    // The name of the study is a fair name for the repertoire, else the name of the file.
+    std::string name{ core::study_name(m_import.chapters) };
+
+    if (name.empty())
+    {
+        name = std::filesystem::path{ Trimmed(m_import.path.data()) }.stem().string();
+    }
+
+    SetText(m_import.name, name);
     m_import.stage = ImportStage::CHAPTERS;
 
     core::Log::Info("Training: a study with {} chapters was read", m_import.chapters.size());
