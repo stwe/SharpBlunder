@@ -1242,7 +1242,8 @@ void sg::chess::ui::TrainingScreen::RunImport()
 
     if (report.alreadyThere > 0)
     {
-        text += "\n" + core::tr_format("{} moves were there already.", report.alreadyThere);
+        text += "\n"
+                + core::tr_format("{} moves are in several chapters and were stored only once.", report.alreadyThere);
     }
 
     if (report.alternativesSkipped > 0)

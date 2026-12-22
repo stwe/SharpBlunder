@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-21 19:53+0000\n"
+"POT-Creation-Date: 2026-12-22 06:32+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1335,11 +1335,11 @@ msgid "{} is winning"
 msgstr ""
 
 #: src/ui/screens/TrainingScreen.cpp
-msgid "{} moves of yours and {} replies were added."
+msgid "{} moves are in several chapters and were stored only once."
 msgstr ""
 
 #: src/ui/screens/TrainingScreen.cpp
-msgid "{} moves were there already."
+msgid "{} moves of yours and {} replies were added."
 msgstr ""
 
 #: src/ui/screens/TrainingScreen.cpp

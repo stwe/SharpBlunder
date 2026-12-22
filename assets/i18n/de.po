@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-21 19:53+0000\n"
+"POT-Creation-Date: 2026-12-22 06:32+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1382,12 +1382,13 @@ msgid "{} is winning"
 msgstr "{} steht auf Gewinn"
 
 #: src/ui/screens/TrainingScreen.cpp
-msgid "{} moves of yours and {} replies were added."
-msgstr "{} eigene Züge und {} Antworten wurden hinzugefügt."
+msgid "{} moves are in several chapters and were stored only once."
+msgstr ""
+"{} Züge kommen in mehreren Kapiteln vor und wurden nur einmal gespeichert."
 
 #: src/ui/screens/TrainingScreen.cpp
-msgid "{} moves were there already."
-msgstr "{} Züge waren schon vorhanden."
+msgid "{} moves of yours and {} replies were added."
+msgstr "{} eigene Züge und {} Antworten wurden hinzugefügt."
 
 #: src/ui/screens/TrainingScreen.cpp
 msgid "{} of {}"
@@ -1400,6 +1401,9 @@ msgstr "{}, Tiefe {}"
 #: src/ui/screens/SettingsScreen.cpp
 msgid "{}: {}"
 msgstr "{}: {}"
+
+#~ msgid "{} moves were there already."
+#~ msgstr "{} Züge waren schon vorhanden."
 
 #~ msgid "{} - {} moves, {} cards"
 #~ msgstr "{} - {} Züge, {} Karten"
