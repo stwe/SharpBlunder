@@ -77,11 +77,12 @@ namespace sg::chess::core
     };
 
     /**
-     * @brief Writes a repertoire as JSON text (format version 1).
+     * @brief Writes a repertoire as JSON text (format version 2).
      *
      * The text is an object with "version", "id", "name", "color" ("white" or "black"), "source", "createdAt",
-     * "updatedAt" (seconds since 1970) and "moves": a list of objects with "id", "from", "to" (position keys),
-     * "uci", "san", "chapters", "updatedAt" and "deleted". Each move is on a line of its own, so the file works
+     * "updatedAt" (seconds since 1970), "chapters" (the names of the chapters, each once) and "moves": a list of
+     * objects with "id", "from", "to" (position keys), "uci", "san", "chapters" (numbers: places in the list of
+     * chapter names), "updatedAt" and "deleted". Each move is on a line of its own, so the file works
      * with tools that compare text. Entries that this version does not know, and that were in the file that was read,
      * are written again.
      *
@@ -94,10 +95,11 @@ namespace sg::chess::core
     /**
      * @brief Reads a repertoire from JSON text.
      *
-     * A text that is not JSON, that is not a repertoire, that has no usable id or colour or that was made by a newer
-     * version of the program cannot be used. A move that is not valid (a missing field, a position key or a move that
-     * is not written the way the program writes it, an id that is not usable) is left out and counted. Entries that
-     * this version does not know are kept.
+     * A text that is not JSON, that is not a repertoire, that has no usable id or colour, whose list of chapters is
+     * not a list of names, or that was made by another version of the program (an older one too) cannot be used.
+     * A move that is not valid (a missing field, a position key or a move that is not written the way the program
+     * writes it, an id that is not usable) is left out and counted. Entries that this version does not know are
+     * kept.
      *
      * @param t_text The text.
      *

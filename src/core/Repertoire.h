@@ -109,7 +109,7 @@ namespace sg::chess::core
         std::string to; ///< The key of the position after the move
         std::string uci; ///< The move in UCI notation, e.g. "g1f3"
         std::string san; ///< The move in SAN, e.g. "Nf3". For display
-        std::vector<std::string> chapters; ///< The chapters of a study that contain the move. Empty: none
+        std::vector<std::size_t> chapters; ///< The chapters of a study that contain the move, as places in Chapters()
         std::int64_t updatedAt{ 0 }; ///< When the move was last changed, in seconds since 1970 (UTC)
         bool deleted{ false }; ///< True if the move was removed
         std::string extra; ///< Entries of the file that this version does not know, as JSON text. Kept, not used
@@ -223,7 +223,9 @@ namespace sg::chess::core
          * @param t_createdAt When the repertoire was made.
          * @param t_updatedAt When it was last changed.
          * @param t_extra Entries of the file that this version does not know, as JSON text.
-         * @param t_moves All moves, the deleted ones included.
+         * @param t_chapters The names of the chapters, see Chapters().
+         * @param t_moves All moves, the deleted ones included. A chapter number that is not in t_chapters, and a
+         *        number that is there twice, is removed from the move.
          * @param t_report What had to be repaired. It can be null.
          *
          * @return The repertoire.
@@ -231,6 +233,7 @@ namespace sg::chess::core
         [[nodiscard]] static Repertoire Restore(std::string t_id, std::string t_name, Color t_color,
                                                 RepertoireSource t_source, std::int64_t t_createdAt,
                                                 std::int64_t t_updatedAt, std::string t_extra,
+                                                std::vector<std::string> t_chapters,
                                                 std::vector<RepertoireMove> t_moves,
                                                 RestoreReport* t_report = nullptr);
 
@@ -286,6 +289,25 @@ namespace sg::chess::core
          * @return JSON text, empty if there are none.
          */
         [[nodiscard]] const std::string& Extra() const noexcept { return m_extra; }
+
+        /**
+         * @brief Returns the names of the chapters of the studies that the moves come from.
+         *
+         * The list only grows: a chapter keeps its place, so a move can name its chapters by number. Names are
+         * kept once, however many moves belong to the chapter.
+         *
+         * @return The names.
+         */
+        [[nodiscard]] const std::vector<std::string>& Chapters() const noexcept { return m_chapters; }
+
+        /**
+         * @brief Gives the names of the chapters that contain a move.
+         *
+         * @param t_move A move of this repertoire.
+         *
+         * @return The names, in the order of the move. A number that is not in Chapters() is left out.
+         */
+        [[nodiscard]] std::vector<std::string> ChapterNames(const RepertoireMove& t_move) const;
 
         /**
          * @brief Returns all moves in the order in which they were added, the deleted ones included.
@@ -428,6 +450,15 @@ namespace sg::chess::core
         //-------------------------------------------------
 
         /**
+         * @brief Gives the place of a chapter in Chapters(). A chapter that is not there yet is added at the end.
+         *
+         * @param t_name The name of the chapter.
+         *
+         * @return The place.
+         */
+        [[nodiscard]] std::size_t ChapterIndex(const std::string& t_name);
+
+        /**
          * @brief Enters a move of the list in the two indexes (by id and by position).
          *
          * @param t_position The place of the move in m_moves.
@@ -488,6 +519,7 @@ namespace sg::chess::core
         std::int64_t m_createdAt{ 0 }; ///< When it was made
         std::int64_t m_updatedAt{ 0 }; ///< When it was last changed
         std::string m_extra; ///< The entries of the file that this version does not know, as JSON text
+        std::vector<std::string> m_chapters; ///< The names of the chapters. Only grows
         std::vector<RepertoireMove> m_moves; ///< All moves, in the order in which they were added
 
         std::unordered_map<std::string, std::size_t> m_byId; ///< The index of a move in m_moves, by its id

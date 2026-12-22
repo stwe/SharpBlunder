@@ -235,8 +235,10 @@ namespace
 
         // The names of the chapters stay with the moves. e4 and e5 are in two chapters.
         const sg::chess::core::RepertoireMove* e4{ repertoire.UsersMoveFrom(START) };
-        CHECK(e4 != nullptr && e4->chapters == (std::vector<std::string>{ "Open Game", "Alternatives" }));
-        CHECK(repertoire.MovesFrom(AFTER_E4)[1]->chapters == std::vector<std::string>{ "Open Game" });
+        CHECK(e4 != nullptr
+              && repertoire.ChapterNames(*e4) == (std::vector<std::string>{ "Open Game", "Alternatives" }));
+        CHECK((repertoire.Chapters() == std::vector<std::string>{ "Open Game", "Alternatives" }));
+        CHECK(repertoire.ChapterNames(*repertoire.MovesFrom(AFTER_E4)[1]) == std::vector<std::string>{ "Open Game" });
 
         // Importing again changes nothing: every move is there.
         const sg::chess::core::StudyImportReport again{ sg::chess::core::import_chapters(repertoire, chapters,

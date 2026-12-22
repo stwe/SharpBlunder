@@ -209,7 +209,7 @@ namespace
 
         // The move belongs to an old chapter, which does not count after it was deleted and added again.
         CHECK(Add(repertoire, AFTER_E4, AFTER_E4_C5, "c7c5", "c5", 399, false, "Old").status == AddStatus::EXISTS);
-        CHECK(repertoire.Find(graph.c5)->chapters == std::vector<std::string>{ "Old" });
+        CHECK(repertoire.ChapterNames(*repertoire.Find(graph.c5)) == std::vector<std::string>{ "Old" });
         CHECK(repertoire.RemoveMove(graph.c5, 400));
         CHECK(repertoire.Find(graph.c5)->deleted);
         CHECK(!repertoire.RemoveMove(graph.c5, 401)); // already deleted
@@ -223,7 +223,7 @@ namespace
         CHECK(!repertoire.Find(graph.c5)->deleted);
         CHECK(repertoire.Find(graph.c5)->san == "c5!?");
         CHECK(repertoire.Find(graph.c5)->updatedAt == 410);
-        CHECK(repertoire.Find(graph.c5)->chapters == std::vector<std::string>{ "Sicilian" });
+        CHECK(repertoire.ChapterNames(*repertoire.Find(graph.c5)) == std::vector<std::string>{ "Sicilian" });
         CHECK(repertoire.LiveMoveCount() == 7);
         CHECK(repertoire.Moves().size() == 7); // no second copy
     }
@@ -233,11 +233,12 @@ namespace
         Repertoire repertoire{ MakeWhite() };
 
         const std::string id{ Add(repertoire, START, AFTER_E4, "e2e4", "e4", 500, false, "Chapter 1").moveId };
-        CHECK(repertoire.Find(id)->chapters == std::vector<std::string>{ "Chapter 1" });
+        CHECK(repertoire.ChapterNames(*repertoire.Find(id)) == std::vector<std::string>{ "Chapter 1" });
 
         // The same move in another chapter: both chapters are kept, the move is not added twice.
         CHECK(Add(repertoire, START, AFTER_E4, "e2e4", "e4", 501, false, "Chapter 2").status == AddStatus::EXISTS);
-        CHECK((repertoire.Find(id)->chapters == std::vector<std::string>{ "Chapter 1", "Chapter 2" }));
+        CHECK((repertoire.ChapterNames(*repertoire.Find(id)) == std::vector<std::string>{ "Chapter 1", "Chapter 2" }));
+        CHECK((repertoire.Find(id)->chapters == std::vector<std::size_t>{ 0, 1 }));
         CHECK(repertoire.Find(id)->updatedAt == 501);
 
         // The same chapter again, or no chapter: nothing changes.
@@ -246,6 +247,26 @@ namespace
         CHECK(repertoire.Find(id)->chapters.size() == 2);
         CHECK(repertoire.Find(id)->updatedAt == 501);
         CHECK(repertoire.UpdatedAt() == 501);
+
+        // The names are kept once, however many moves are in a chapter. The list only grows.
+        const std::string second{
+            Add(repertoire, AFTER_E4, AFTER_E4_C5, "c7c5", "c5", 504, false, "Chapter 2").moveId
+        };
+        CHECK((repertoire.Chapters() == std::vector<std::string>{ "Chapter 1", "Chapter 2" }));
+        CHECK((repertoire.Find(second)->chapters == std::vector<std::size_t>{ 1 }));
+        CHECK(repertoire.RemoveMove(second, 505));
+        CHECK(repertoire.Chapters().size() == 2);
+
+        // A chapter that is not in the list gives no name.
+        sg::chess::core::RepertoireMove stray;
+        stray.chapters = { 1, 9 };
+        CHECK((repertoire.ChapterNames(stray) == std::vector<std::string>{ "Chapter 2" }));
+
+        // A move that is not added (another move of the user is in the way) leaves no chapter behind.
+        Repertoire conflict{ MakeWhite() };
+        static_cast<void>(Add(conflict, START, AFTER_E4, "e2e4", "e4", 600));
+        CHECK(Add(conflict, START, AFTER_D4, "d2d4", "d4", 601, false, "Unused").status == AddStatus::CONFLICT);
+        CHECK(conflict.Chapters().empty());
     }
 
     void TestBlack()
@@ -409,8 +430,22 @@ namespace
     Repertoire Restore(std::vector<sg::chess::core::RepertoireMove> t_moves, Repertoire::RestoreReport& t_report)
     {
         return Repertoire::Restore("id1", "Name", sg::chess::core::Color::WHITE,
-                                   sg::chess::core::RepertoireSource::MANUAL, 10, 20, "{\"x\":1}",
+                                   sg::chess::core::RepertoireSource::MANUAL, 10, 20, "{\"x\":1}", {},
                                    std::move(t_moves), &t_report);
+    }
+
+    void TestRestoreChapters()
+    {
+        sg::chess::core::RepertoireMove move{ MakeMove("a", START, "e2e4", 5) };
+        move.chapters = { 1, 7, 1, 0 };
+
+        // A number that is not a place of the list, and a repeated one, is removed. The order stays.
+        const Repertoire repertoire{ Repertoire::Restore("id1", "Name", sg::chess::core::Color::WHITE,
+                                                         sg::chess::core::RepertoireSource::STUDY, 1, 2, "",
+                                                         { "A", "B" }, { move }) };
+        CHECK((repertoire.Chapters() == std::vector<std::string>{ "A", "B" }));
+        CHECK(repertoire.Moves().size() == 1);
+        CHECK((repertoire.Moves()[0].chapters == std::vector<std::size_t>{ 1, 0 }));
     }
 
     void TestRestore()
@@ -510,7 +545,7 @@ namespace
 
         // Without a report pointer it works as well.
         const Repertoire plain{ Repertoire::Restore("id2", "", sg::chess::core::Color::BLACK,
-                                                    sg::chess::core::RepertoireSource::STUDY, 0, 0, "", {}) };
+                                                    sg::chess::core::RepertoireSource::STUDY, 0, 0, "", {}, {}) };
         CHECK(plain.Moves().empty());
         CHECK(plain.GetColor() == sg::chess::core::Color::BLACK);
     }
@@ -531,6 +566,7 @@ int main()
     TestPrune();
     TestRename();
     TestRestore();
+    TestRestoreChapters();
 
     if (sg::chess::tests::failures() != 0)
     {

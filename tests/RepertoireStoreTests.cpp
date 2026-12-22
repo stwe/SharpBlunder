@@ -80,19 +80,19 @@ namespace
     {
         std::vector<sg::chess::core::RepertoireMove> moves;
         moves.push_back(MakeMove("m1", START, AFTER_E4, "e2e4", "e4", 7));
-        moves.back().chapters = { "A", "B \"quoted\"" };
+        moves.back().chapters = { 0, 1 };
         moves.push_back(MakeMove("m2", AFTER_E4, AFTER_E4_E5, "e7e5", "e5", 6));
         moves.back().deleted = true;
 
         return sg::chess::core::Repertoire::Restore(t_id, "Test", sg::chess::core::Color::WHITE,
                                                     sg::chess::core::RepertoireSource::MANUAL, 5, t_updatedAt, "",
-                                                    std::move(moves));
+                                                    { "A", "B \"quoted\"" }, std::move(moves));
     }
 
     // A text of a repertoire file with one entry that is put in: it can be a move or a changed value.
     std::string Document(const std::string& t_head, const std::string& t_moves)
     {
-        return "{\"version\":1,\"id\":\"r1\",\"color\":\"white\"" + t_head + ",\"moves\":[" + t_moves + "]}";
+        return "{\"version\":2,\"id\":\"r1\",\"color\":\"white\"" + t_head + ",\"moves\":[" + t_moves + "]}";
     }
 
     std::string ValidMove(const std::string& t_id = "m1")
@@ -115,25 +115,29 @@ namespace
     {
         std::vector<sg::chess::core::RepertoireMove> moves;
         moves.push_back(MakeMove("m1", START, AFTER_E4, "e2e4", "e4", 7));
-        moves.back().chapters = { "A" };
+        moves.back().chapters = { 1 };
 
         const sg::chess::core::Repertoire repertoire{ sg::chess::core::Repertoire::Restore(
             "abc", "Test \"q\"", sg::chess::core::Color::BLACK, sg::chess::core::RepertoireSource::STUDY, 5, 7, "",
-            std::move(moves)) };
+            { "A", "B" }, std::move(moves)) };
 
         const std::string expected{
             std::string{ "{\n"
-                         "  \"version\": 1,\n"
+                         "  \"version\": 2,\n"
                          "  \"id\": \"abc\",\n"
                          "  \"name\": \"Test \\\"q\\\"\",\n"
                          "  \"color\": \"black\",\n"
                          "  \"source\": \"study\",\n"
                          "  \"createdAt\": 5,\n"
                          "  \"updatedAt\": 7,\n"
+                         "  \"chapters\": [\n"
+                         "    \"A\",\n"
+                         "    \"B\"\n"
+                         "  ],\n"
                          "  \"moves\": [\n"
                          "    {\"id\":\"m1\",\"from\":\"" }
             + START + "\",\"to\":\"" + AFTER_E4
-            + "\",\"uci\":\"e2e4\",\"san\":\"e4\",\"chapters\":[\"A\"],\"updatedAt\":7,\"deleted\":false}\n"
+            + "\",\"uci\":\"e2e4\",\"san\":\"e4\",\"chapters\":[1],\"updatedAt\":7,\"deleted\":false}\n"
               "  ]\n"
               "}\n"
         };
@@ -169,7 +173,9 @@ namespace
         CHECK(loaded.CreatedAt() == 5);
         CHECK(loaded.UpdatedAt() == 7);
         CHECK(loaded.Moves().size() == 2);
-        CHECK(loaded.Moves()[0].chapters == (std::vector<std::string>{ "A", "B \"quoted\"" }));
+        CHECK(loaded.Chapters() == (std::vector<std::string>{ "A", "B \"quoted\"" }));
+        CHECK(loaded.Moves()[0].chapters == (std::vector<std::size_t>{ 0, 1 }));
+        CHECK(loaded.ChapterNames(loaded.Moves()[0]) == (std::vector<std::string>{ "A", "B \"quoted\"" }));
         CHECK(!loaded.Moves()[0].deleted);
         CHECK(loaded.Moves()[1].deleted);
         CHECK(loaded.Moves()[1].uci == "e7e5");
@@ -181,7 +187,7 @@ namespace
 
     void TestUnknownEntries()
     {
-        const std::string text{ "{\"version\":1,\"id\":\"r1\",\"color\":\"white\",\"future\":{\"a\":[1,2]},"
+        const std::string text{ "{\"version\":2,\"id\":\"r1\",\"color\":\"white\",\"future\":{\"a\":[1,2]},"
                                 "\"moves\":[{\"id\":\"m1\",\"from\":\"" + std::string{ START } + "\",\"to\":\""
                                 + AFTER_E4 + "\",\"uci\":\"e2e4\",\"san\":\"e4\",\"note\":\"hi\"}]}" };
 
@@ -208,7 +214,7 @@ namespace
         // A "known" name in the unknown part cannot replace a value: it is not written.
         const sg::chess::core::Repertoire changed{ sg::chess::core::Repertoire::Restore(
             "r1", "n", sg::chess::core::Color::WHITE, sg::chess::core::RepertoireSource::MANUAL, 1, 2,
-            "{\"id\":\"evil\",\"x\":1}", {}) };
+            "{\"id\":\"evil\",\"x\":1}", {}, {}) };
         const std::string safe{ sg::chess::core::repertoire_to_json(changed) };
         CHECK(safe.find("evil") == std::string::npos);
         CHECK(safe.find("\"x\": 1") != std::string::npos);
@@ -225,20 +231,23 @@ namespace
         CHECK(!problem("{}").empty());
         CHECK(!problem("{\"id\":\"r1\",\"color\":\"white\"}").empty()); // no version
         CHECK(!problem("{\"version\":\"1\",\"id\":\"r1\",\"color\":\"white\"}").empty());
-        CHECK(!problem("{\"version\":2,\"id\":\"r1\",\"color\":\"white\"}").empty()); // a newer program
+        CHECK(!problem("{\"version\":3,\"id\":\"r1\",\"color\":\"white\"}").empty()); // a newer program
+        CHECK(problem("{\"version\":1,\"id\":\"r1\",\"color\":\"white\"}").find("version 1") != std::string::npos);
+        CHECK(!problem("{\"version\":2,\"id\":\"r1\",\"color\":\"white\",\"chapters\":\"A\"}").empty());
+        CHECK(!problem("{\"version\":2,\"id\":\"r1\",\"color\":\"white\",\"chapters\":[\"A\",5]}").empty());
         CHECK(!problem("{\"version\":0,\"id\":\"r1\",\"color\":\"white\"}").empty());
-        CHECK(!problem("{\"version\":1,\"color\":\"white\"}").empty()); // no id
-        CHECK(!problem("{\"version\":1,\"id\":\"../r1\",\"color\":\"white\"}").empty());
-        CHECK(!problem("{\"version\":1,\"id\":\"a/b\",\"color\":\"white\"}").empty());
-        CHECK(!problem("{\"version\":1,\"id\":\"\",\"color\":\"white\"}").empty());
-        CHECK(!problem("{\"version\":1,\"id\":5,\"color\":\"white\"}").empty());
-        CHECK(!problem("{\"version\":1,\"id\":\"r1\"}").empty()); // no colour
-        CHECK(!problem("{\"version\":1,\"id\":\"r1\",\"color\":\"green\"}").empty());
-        CHECK(!problem("{\"version\":1,\"id\":\"r1\",\"color\":\"White\"}").empty());
+        CHECK(!problem("{\"version\":2,\"color\":\"white\"}").empty()); // no id
+        CHECK(!problem("{\"version\":2,\"id\":\"../r1\",\"color\":\"white\"}").empty());
+        CHECK(!problem("{\"version\":2,\"id\":\"a/b\",\"color\":\"white\"}").empty());
+        CHECK(!problem("{\"version\":2,\"id\":\"\",\"color\":\"white\"}").empty());
+        CHECK(!problem("{\"version\":2,\"id\":5,\"color\":\"white\"}").empty());
+        CHECK(!problem("{\"version\":2,\"id\":\"r1\"}").empty()); // no colour
+        CHECK(!problem("{\"version\":2,\"id\":\"r1\",\"color\":\"green\"}").empty());
+        CHECK(!problem("{\"version\":2,\"id\":\"r1\",\"color\":\"White\"}").empty());
 
-        CHECK(sg::chess::core::repertoire_from_json("{\"version\":1,\"id\":\"r1\",\"color\":\"white\"}")
+        CHECK(sg::chess::core::repertoire_from_json("{\"version\":2,\"id\":\"r1\",\"color\":\"white\"}")
                   .problem.empty());
-        CHECK(!sg::chess::core::repertoire_from_json("{\"version\":2,\"id\":\"r1\",\"color\":\"white\"}")
+        CHECK(!sg::chess::core::repertoire_from_json("{\"version\":3,\"id\":\"r1\",\"color\":\"white\"}")
                    .repertoire.has_value());
     }
 
@@ -246,7 +255,7 @@ namespace
     {
         // Defaults for what is missing or has the wrong type.
         const sg::chess::core::ParsedRepertoire parsed{ sg::chess::core::repertoire_from_json(
-            "{\"version\":1,\"id\":\"r1\",\"color\":\"black\",\"name\":5,\"source\":\"other\",\"createdAt\":-3,"
+            "{\"version\":2,\"id\":\"r1\",\"color\":\"black\",\"name\":5,\"source\":\"other\",\"createdAt\":-3,"
             "\"updatedAt\":\"x\"}") };
 
         CHECK(parsed.repertoire.has_value());
@@ -262,7 +271,7 @@ namespace
 
         // "moves" of the wrong type: no moves.
         const auto noMoves{ sg::chess::core::repertoire_from_json(
-            "{\"version\":1,\"id\":\"r1\",\"color\":\"white\",\"moves\":5}") };
+            "{\"version\":2,\"id\":\"r1\",\"color\":\"white\",\"moves\":5}") };
         CHECK(noMoves.repertoire.has_value() && noMoves.repertoire->Moves().empty() && noMoves.skippedMoves == 0);
 
         // A move with only the required entries: defaults for the rest.
@@ -274,14 +283,17 @@ namespace
             CHECK(!move.deleted && move.chapters.empty() && move.updatedAt == 0 && move.extra.empty());
         }
 
-        // Chapters: only texts are kept. "deleted" of the wrong type is false.
+        // Chapters of a move: only whole numbers that are places of the list are kept, each once (a number that is
+        // negative, a text, a fraction, a place that is not there or a repeated one is dropped).
+        // "deleted" of the wrong type is false.
         const auto chapters{ sg::chess::core::repertoire_from_json(Document(
-            "", "{\"id\":\"m1\",\"from\":\"" + std::string{ START } + "\",\"to\":\"" + AFTER_E4
-                    + "\",\"uci\":\"e2e4\",\"chapters\":[\"A\",5,null,\"B\"],\"deleted\":\"yes\"}")) };
+            ",\"chapters\":[\"A\",\"B\"]",
+            "{\"id\":\"m1\",\"from\":\"" + std::string{ START } + "\",\"to\":\"" + AFTER_E4
+                + "\",\"uci\":\"e2e4\",\"chapters\":[1,\"A\",-1,0.5,null,5,1],\"deleted\":\"yes\"}")) };
         CHECK(chapters.repertoire.has_value() && chapters.repertoire->Moves().size() == 1);
         if (chapters.repertoire && chapters.repertoire->Moves().size() == 1)
         {
-            CHECK(chapters.repertoire->Moves()[0].chapters == (std::vector<std::string>{ "A", "B" }));
+            CHECK(chapters.repertoire->Moves()[0].chapters == (std::vector<std::size_t>{ 1 }));
             CHECK(!chapters.repertoire->Moves()[0].deleted);
             CHECK(chapters.repertoire->Moves()[0].san.empty());
         }

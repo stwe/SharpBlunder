@@ -34,7 +34,7 @@ namespace
     using Json = nlohmann::ordered_json;
 
     // The version of the format of the file. It only goes up if a change cannot be read by the older program.
-    constexpr int FORMAT_VERSION{ 1 };
+    constexpr int FORMAT_VERSION{ 2 };
 
     constexpr const char* FOLDER_NAME{ "repertoire" };
     constexpr const char* FILES_FOLDER_NAME{ "repertoires" };
@@ -49,7 +49,7 @@ namespace
 
     // The entries of the file that this version knows.
     const std::vector<std::string> KNOWN_ENTRIES{ "version", "id", "name", "color", "source", "createdAt", "updatedAt",
-                                                  "moves" };
+                                                  "chapters", "moves" };
     const std::vector<std::string> KNOWN_MOVE_ENTRIES{ "id", "from", "to", "uci", "san", "chapters", "updatedAt",
                                                        "deleted" };
 
@@ -212,11 +212,12 @@ namespace
 
         if (const auto it{ t_json.find("chapters") }; it != t_json.end() && it->is_array())
         {
+            // A number that is not a place in the list of chapters is removed when the repertoire is made.
             for (const Json& chapter : *it)
             {
-                if (chapter.is_string())
+                if (chapter.is_number_unsigned())
                 {
-                    move.chapters.push_back(chapter.get<std::string>());
+                    move.chapters.push_back(chapter.get<std::size_t>());
                 }
             }
         }
@@ -274,6 +275,17 @@ std::string sg::chess::core::repertoire_to_json(const Repertoire& t_repertoire)
     {
         text << "  " << Json(key).dump() << ": " << value.dump() << ",\n";
     }
+
+    // The names of the chapters are kept once. A move names its chapters by the place in this list.
+    const std::vector<std::string>& chapters{ t_repertoire.Chapters() };
+    text << "  \"chapters\": [";
+
+    for (std::size_t i{ 0 }; i < chapters.size(); ++i)
+    {
+        text << (i == 0 ? "\n    " : ",\n    ") << Json(chapters[i]).dump();
+    }
+
+    text << (chapters.empty() ? "],\n" : "\n  ],\n");
 
     text << "  \"moves\": [";
 
@@ -335,6 +347,22 @@ sg::chess::core::ParsedRepertoire sg::chess::core::repertoire_from_json(const st
     const RepertoireSource source{ repertoire_source_from_code(GetString(document, "source").value_or(""))
                                        .value_or(RepertoireSource::MANUAL) };
 
+    std::vector<std::string> chapters;
+    if (const auto it{ document.find("chapters") }; it != document.end())
+    {
+        const bool isList{ it->is_array()
+                           && std::ranges::all_of(*it, [](const Json& t_name) { return t_name.is_string(); }) };
+
+        if (!isList)
+        {
+            parsed.problem = "The chapters of the repertoire are not a list of names";
+
+            return parsed;
+        }
+
+        chapters = it->get<std::vector<std::string>>();
+    }
+
     std::vector<RepertoireMove> moves;
     if (const auto it{ document.find("moves") }; it != document.end() && it->is_array())
     {
@@ -354,7 +382,8 @@ sg::chess::core::ParsedRepertoire sg::chess::core::repertoire_from_json(const st
     parsed.repertoire = Repertoire::Restore(*id, GetString(document, "name").value_or(""),
                                             *colorText == COLOR_WHITE ? Color::WHITE : Color::BLACK, source,
                                             GetTime(document, "createdAt"), GetTime(document, "updatedAt"),
-                                            UnknownEntries(document, KNOWN_ENTRIES), std::move(moves),
+                                            UnknownEntries(document, KNOWN_ENTRIES), std::move(chapters),
+                                            std::move(moves),
                                             &parsed.repaired);
 
     return parsed;

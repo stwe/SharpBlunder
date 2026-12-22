@@ -123,17 +123,31 @@ sg::chess::core::Repertoire sg::chess::core::Repertoire::Restore(std::string t_i
                                                                  const RepertoireSource t_source,
                                                                  const std::int64_t t_createdAt,
                                                                  const std::int64_t t_updatedAt, std::string t_extra,
+                                                                 std::vector<std::string> t_chapters,
                                                                  std::vector<RepertoireMove> t_moves,
                                                                  RestoreReport* t_report)
 {
     Repertoire repertoire{ std::move(t_id), std::move(t_name), t_color, t_source, t_createdAt };
     repertoire.m_updatedAt = t_updatedAt;
     repertoire.m_extra = std::move(t_extra);
+    repertoire.m_chapters = std::move(t_chapters);
 
     RestoreReport report;
 
     for (RepertoireMove& move : t_moves)
     {
+        // A chapter number must name a chapter of the list, and only once.
+        std::vector<std::size_t> chapters;
+        for (const std::size_t chapter : move.chapters)
+        {
+            if (chapter < repertoire.m_chapters.size() && std::ranges::find(chapters, chapter) == chapters.end())
+            {
+                chapters.push_back(chapter);
+            }
+        }
+
+        move.chapters = std::move(chapters);
+
         if (repertoire.m_byId.contains(move.id))
         {
             ++report.duplicates;
@@ -215,6 +229,21 @@ const sg::chess::core::RepertoireMove* sg::chess::core::Repertoire::Find(const s
     const std::optional<std::size_t> index{ FindIndex(t_id) };
 
     return index.has_value() ? &m_moves[*index] : nullptr;
+}
+
+std::vector<std::string> sg::chess::core::Repertoire::ChapterNames(const RepertoireMove& t_move) const
+{
+    std::vector<std::string> names;
+
+    for (const std::size_t chapter : t_move.chapters)
+    {
+        if (chapter < m_chapters.size())
+        {
+            names.push_back(m_chapters[chapter]);
+        }
+    }
+
+    return names;
 }
 
 std::vector<const sg::chess::core::RepertoireMove*> sg::chess::core::Repertoire::MovesFrom(
@@ -333,11 +362,16 @@ sg::chess::core::Repertoire::AddResult sg::chess::core::Repertoire::AddMove(cons
     {
         RepertoireMove& move{ m_moves[*same] };
 
-        if (!t_move.chapter.empty() && std::ranges::find(move.chapters, t_move.chapter) == move.chapters.end())
+        if (!t_move.chapter.empty())
         {
-            move.chapters.push_back(t_move.chapter);
-            move.updatedAt = t_now;
-            Touch(t_now);
+            const std::size_t chapter{ ChapterIndex(t_move.chapter) };
+
+            if (std::ranges::find(move.chapters, chapter) == move.chapters.end())
+            {
+                move.chapters.push_back(chapter);
+                move.updatedAt = t_now;
+                Touch(t_now);
+            }
         }
 
         return { AddStatus::EXISTS, move.id, {} };
@@ -371,7 +405,7 @@ sg::chess::core::Repertoire::AddResult sg::chess::core::Repertoire::AddMove(cons
 
         if (!t_move.chapter.empty())
         {
-            move.chapters.push_back(t_move.chapter);
+            move.chapters.push_back(ChapterIndex(t_move.chapter));
         }
 
         result.status = replacedId.empty() ? AddStatus::REVIVED : AddStatus::REPLACED;
@@ -389,7 +423,7 @@ sg::chess::core::Repertoire::AddResult sg::chess::core::Repertoire::AddMove(cons
 
         if (!t_move.chapter.empty())
         {
-            move.chapters.push_back(t_move.chapter);
+            move.chapters.push_back(ChapterIndex(t_move.chapter));
         }
 
         result.status = replacedId.empty() ? AddStatus::ADDED : AddStatus::REPLACED;
@@ -545,6 +579,20 @@ std::optional<std::size_t> sg::chess::core::Repertoire::LiveUsersMoveIndex(const
     }
 
     return std::nullopt;
+}
+
+std::size_t sg::chess::core::Repertoire::ChapterIndex(const std::string& t_name)
+{
+    const auto found{ std::ranges::find(m_chapters, t_name) };
+
+    if (found != m_chapters.end())
+    {
+        return static_cast<std::size_t>(found - m_chapters.begin());
+    }
+
+    m_chapters.push_back(t_name);
+
+    return m_chapters.size() - 1;
 }
 
 void sg::chess::core::Repertoire::Touch(const std::int64_t t_now) noexcept
