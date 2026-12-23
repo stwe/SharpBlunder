@@ -84,6 +84,7 @@ add_executable(SharpBlunder
         src/core/ChessComParser.cpp
         src/core/DataFiles.cpp
         src/core/DrawRules.cpp
+        src/core/FileBrowser.cpp
         src/core/GameAnalysis.cpp
         src/core/GameList.cpp
         src/core/GameState.cpp
@@ -544,6 +545,17 @@ target_include_directories(DataFilesTests PRIVATE src tests)
 target_compile_options(DataFilesTests PRIVATE -Wall -Wextra -Wpedantic)
 
 add_test(NAME DataFilesTests COMMAND DataFilesTests)
+
+add_executable(FileBrowserTests
+        tests/FileBrowserTests.cpp
+
+        src/core/FileBrowser.cpp
+)
+
+target_include_directories(FileBrowserTests PRIVATE src tests)
+target_compile_options(FileBrowserTests PRIVATE -Wall -Wextra -Wpedantic)
+
+add_test(NAME FileBrowserTests COMMAND FileBrowserTests)
 
 add_executable(AssertTests
         tests/AssertTests.cpp
