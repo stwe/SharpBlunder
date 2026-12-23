@@ -219,6 +219,21 @@ namespace sg::chess::core
         };
 
         /**
+         * @brief Where the program looks for files.
+         */
+        struct Files
+        {
+            std::string pgnFolder; ///< The folder in which the user chose a PGN file the last time. Empty: none yet
+
+            /**
+             * @brief Compares the file settings.
+             *
+             * @return True if everything is the same.
+             */
+            [[nodiscard]] bool operator==(const Files&) const = default;
+        };
+
+        /**
          * @brief The longest user name that is kept. Names on chess.com are shorter. A longer text is a mistake.
          */
         static constexpr std::size_t MAX_USERNAME_LENGTH{ 50 };
@@ -227,6 +242,11 @@ namespace sg::chess::core
          * @brief The longest path of the engine that is kept. A longer text is a mistake.
          */
         static constexpr std::size_t MAX_ENGINE_PATH_LENGTH{ 1024 };
+
+        /**
+         * @brief The longest path of a folder that is kept. A longer text is a mistake.
+         */
+        static constexpr std::size_t MAX_FOLDER_PATH_LENGTH{ 4096 };
 
         /**
          * @brief The value of language that means: use the language of the system.
@@ -239,6 +259,7 @@ namespace sg::chess::core
         Analysis analysis;                      ///< The analysis page
         Accounts accounts;                      ///< The accounts on websites
         Training training;                      ///< The opening training
+        Files files;                            ///< The folders of the file dialog
 
         std::string extra;  ///< Entries of the file that this version does not know, as JSON text. Kept, not used
 

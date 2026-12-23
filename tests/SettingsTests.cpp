@@ -83,7 +83,8 @@ namespace
                       "    \"engineOnAtStart\": false,\n    \"maxDepth\": 22,\n    \"assessmentDepth\": 16\n  },\n"
                       "  \"accounts\": {\n    \"chesscom\": {\n"
                       "      \"username\": \"SteffenGo\",\n      \"period\": \"1y\"\n    }\n  },\n"
-                      "  \"training\": {\n    \"deviceId\": \"\",\n    \"newCardsPerDay\": 10\n  }\n}\n");
+                      "  \"training\": {\n    \"deviceId\": \"\",\n    \"newCardsPerDay\": 10\n  },\n"
+                             "  \"files\": {\n    \"pgnFolder\": \"\"\n  }\n}\n");
         CHECK(sg::chess::core::settings_from_json(text) == settings);
     }
 
@@ -378,6 +379,38 @@ namespace
         std::filesystem::remove_all(folder);
     }
 
+    void TestFileDialogFolder()
+    {
+        // Default: no folder yet.
+        CHECK(sg::chess::core::Settings{}.files.pgnFolder.empty());
+        CHECK(sg::chess::core::settings_from_json("{}")->files.pgnFolder.empty());
+
+        // Read and write, with spaces at the ends cut off.
+        const auto read{ sg::chess::core::settings_from_json(R"({"files": {"pgnFolder": "  /home/me/Downloads "}})") };
+        CHECK(read.has_value() && read->files.pgnFolder == "/home/me/Downloads");
+        CHECK(read.has_value()
+              && sg::chess::core::settings_from_json(sg::chess::core::settings_to_json(*read)) == read);
+
+        // A value of the wrong type, a text with a control character and a text that is too long give no folder.
+        CHECK(sg::chess::core::settings_from_json(R"({"files": {"pgnFolder": 5}})")->files.pgnFolder.empty());
+        CHECK(sg::chess::core::settings_from_json(R"({"files": {"pgnFolder": "/a\nb"}})")->files.pgnFolder.empty());
+        CHECK(sg::chess::core::settings_from_json(R"({"files": "x"})")->files.pgnFolder.empty());
+
+        sg::chess::core::Settings wild;
+        wild.files.pgnFolder = "/" + std::string(sg::chess::core::Settings::MAX_FOLDER_PATH_LENGTH, 'a');
+        CHECK(sg::chess::core::settings_to_json(wild).find("\"pgnFolder\": \"\"") != std::string::npos);
+        CHECK(sg::chess::core::settings_from_json(sg::chess::core::settings_to_json(wild))->files.pgnFolder.empty());
+
+        wild.files.pgnFolder = std::string(sg::chess::core::Settings::MAX_FOLDER_PATH_LENGTH, 'a');
+        CHECK(sg::chess::core::settings_from_json(sg::chess::core::settings_to_json(wild))->files.pgnFolder
+              == wild.files.pgnFolder);
+
+        // Entries of the group that this version does not know are kept.
+        const auto future{ sg::chess::core::settings_from_json(R"({"files": {"pgnFolder": "/x", "future": 1}})") };
+        CHECK(future.has_value()
+              && sg::chess::core::settings_to_json(*future).find("\"future\"") != std::string::npos);
+    }
+
     void TestTraining()
     {
         // Defaults: no device id yet, ten new cards a day.
@@ -464,6 +497,7 @@ int main()
     TestDepths();
     TestAccounts();
     TestTraining();
+    TestFileDialogFolder();
     TestDeviceId();
     TestFiles();
     TestBrokenFile();

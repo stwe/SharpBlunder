@@ -116,6 +116,7 @@ namespace
         known["accounts"]["chesscom"]["period"] = nullptr;
         known["training"]["deviceId"] = nullptr;
         known["training"]["newCardsPerDay"] = nullptr;
+        known["files"]["pgnFolder"] = nullptr;
 
         return known;
     }
@@ -175,6 +176,12 @@ namespace
     std::string CleanUsername(const std::string& t_text)
     {
         return CleanLine(t_text, sg::chess::core::Settings::MAX_USERNAME_LENGTH);
+    }
+
+    // The path of a folder.
+    std::string CleanFolderPath(const std::string& t_text)
+    {
+        return CleanLine(t_text, sg::chess::core::Settings::MAX_FOLDER_PATH_LENGTH);
     }
 
     // The path of the engine.
@@ -359,6 +366,13 @@ std::optional<sg::chess::core::Settings> sg::chess::core::settings_from_json(con
         settings.training.newCardsPerDay = Settings::Training::ClampNewCards(settings.training.newCardsPerDay);
     }
 
+    if (const auto it{ document.find("files") }; it != document.end() && it->is_object())
+    {
+        std::string pgnFolder;
+        Read(*it, "pgnFolder", pgnFolder);
+        settings.files.pgnFolder = CleanFolderPath(pgnFolder);
+    }
+
     if (const Json extra = UnknownEntries(document, KnownEntries()); !extra.empty())
     {
         // With sorted keys, the same entries are always the same text, whatever the order in the file was.
@@ -384,6 +398,7 @@ std::string sg::chess::core::settings_to_json(const Settings& t_settings)
     document["accounts"]["chesscom"]["period"] = std::string{ period_code(t_settings.accounts.chesscom.period) };
     document["training"]["deviceId"] = is_valid_id(t_settings.training.deviceId) ? t_settings.training.deviceId : "";
     document["training"]["newCardsPerDay"] = Settings::Training::ClampNewCards(t_settings.training.newCardsPerDay);
+    document["files"]["pgnFolder"] = CleanFolderPath(t_settings.files.pgnFolder);
 
     if (!t_settings.extra.empty())
     {
