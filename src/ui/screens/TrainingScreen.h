@@ -24,6 +24,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -36,6 +37,7 @@
 #include "core/Settings.h"
 #include "core/StudyImport.h"
 #include "ui/BoardView.h"
+#include "ui/FileDialog.h"
 #include "ui/MoveInput.h"
 #include "ui/PieceSet.h"
 #include "ui/Screen.h"
@@ -59,6 +61,11 @@ namespace sg::chess::ui
     class TrainingScreen final : public Screen
     {
     public:
+        /**
+         * @brief Applies and saves the settings. Returns the reason if saving failed, else nothing.
+         */
+        using ApplyFunction = std::function<std::optional<std::string>()>;
+
         //-------------------------------------------------
         // Ctors. / Dtor.
         //-------------------------------------------------
@@ -68,11 +75,13 @@ namespace sg::chess::ui
          *
          * @param t_pieces The piece images. Not owned: they must outlive this screen.
          * @param t_rules The source of the rules. Not owned: it must outlive this screen.
-         * @param t_settings The settings (the number of new cards per day is read from them). Not owned.
+         * @param t_settings The settings. The number of new cards per day is read from them, and the folder of the
+         *        file dialog is kept in them. Not owned.
          * @param t_dataDir The data folder of the program. The repertoires are in a folder below it.
+         * @param t_apply Applies and saves the settings. It is called when the folder of the file dialog changed.
          */
-        TrainingScreen(const PieceSet& t_pieces, core::RulesProvider& t_rules, const core::Settings& t_settings,
-                       const std::filesystem::path& t_dataDir);
+        TrainingScreen(const PieceSet& t_pieces, core::RulesProvider& t_rules, core::Settings& t_settings,
+                       const std::filesystem::path& t_dataDir, ApplyFunction t_apply);
 
         TrainingScreen(const TrainingScreen& t_other) = delete;
         TrainingScreen(TrainingScreen&& t_other) noexcept = delete;
@@ -145,7 +154,7 @@ namespace sg::chess::ui
         struct ImportState
         {
             ImportStage stage{ ImportStage::SOURCE }; ///< The step
-            std::array<char, 1024> path{}; ///< The path of the PGN file
+            std::array<char, 1024> path{}; ///< The path of the PGN file that was chosen, for the name of the repertoire
             std::array<char, 256> name{}; ///< The name of the new repertoire
             std::vector<core::StudyChapter> chapters; ///< The chapters of the study
             std::vector<bool> selected; ///< Which chapters are to be imported
@@ -304,6 +313,14 @@ namespace sg::chess::ui
         //-------------------------------------------------
 
         /**
+         * @brief Reads a PGN file that the user chose, and goes to the next step of the import dialog. A file that
+         *        cannot be read is reported in the dialog. The folder of the file is kept for the next time.
+         *
+         * @param t_path The file.
+         */
+        void ReadStudyFile(const std::filesystem::path& t_path);
+
+        /**
          * @brief Reads the chapters from a text and goes to the next step of the import dialog.
          *
          * @param t_text The PGN text.
@@ -320,7 +337,8 @@ namespace sg::chess::ui
         //-------------------------------------------------
 
         core::RulesProvider& m_rules; ///< The source of the rules (not owned)
-        const core::Settings& m_settings; ///< The settings (not owned)
+        core::Settings& m_settings; ///< The settings (not owned)
+        ApplyFunction m_apply; ///< Applies and saves the settings
         std::filesystem::path m_folder; ///< The folder of the repertoires and of the learning history
 
         std::vector<core::Repertoire> m_repertoires; ///< All repertoires, White first, then by name
@@ -342,6 +360,7 @@ namespace sg::chess::ui
         std::optional<Conflict> m_conflict; ///< The move that waits for the answer
         std::string m_error; ///< The text of the error dialog
         ImportState m_import; ///< The import dialog
+        FileDialog m_fileDialog; ///< The dialog in which the PGN file is chosen
 
         std::optional<std::string> m_clickedMove; ///< A move of the list to be played, after the list is drawn
 

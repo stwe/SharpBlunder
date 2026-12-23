@@ -21,6 +21,7 @@
 #include <exception>
 #include <imgui.h>
 #include <utility>
+#include "core/FileBrowser.h"
 #include "core/I18n.h"
 #include "core/Log.h"
 #include "core/Repertoire.h"
@@ -152,10 +153,11 @@ namespace
 //-------------------------------------------------
 
 sg::chess::ui::TrainingScreen::TrainingScreen(const PieceSet& t_pieces, core::RulesProvider& t_rules,
-                                              const core::Settings& t_settings,
-                                              const std::filesystem::path& t_dataDir)
+                                              core::Settings& t_settings, const std::filesystem::path& t_dataDir,
+                                              ApplyFunction t_apply)
     : m_rules(t_rules)
     , m_settings(t_settings)
+    , m_apply(std::move(t_apply))
     , m_folder(core::repertoire_folder(t_dataDir))
     , m_view(GameBoard::BOARD_ORIGIN, GameBoard::SQUARE_SIZE, t_pieces)
     , m_input(m_view)
@@ -1031,21 +1033,10 @@ void sg::chess::ui::TrainingScreen::DrawImportPopup()
         ImGui::TextWrapped("%s", core::tr("Choose a PGN file, for example the download of a lichess study, or paste "
                                           "its text. Comments, arrows and circles are ignored."));
         ImGui::Spacing();
-        ImGui::SetNextItemWidth(-1.0f);
-        ImGui::InputText("##path", m_import.path.data(), m_import.path.size());
 
-        if (ImGui::Button(core::tr("Read file")))
+        if (ImGui::Button(core::tr("Choose file...")))
         {
-            const std::filesystem::path path{ Trimmed(m_import.path.data()) };
-
-            if (const auto text{ core::read_text_file(path) })
-            {
-                ReadStudy(*text);
-            }
-            else
-            {
-                m_import.error = core::tr_format("The file cannot be read: {}", path.string());
-            }
+            m_fileDialog.Open(core::start_folder(m_settings.files.pgnFolder, core::home_folder()), { ".pgn" });
         }
 
         ImGui::SameLine();
@@ -1149,6 +1140,12 @@ void sg::chess::ui::TrainingScreen::DrawImportPopup()
         ImGui::TextWrapped("%s", m_import.report.c_str());
     }
 
+    // The file dialog lies above the import dialog, so it is built inside it.
+    if (const auto file{ m_fileDialog.Draw() })
+    {
+        ReadStudyFile(*file);
+    }
+
     if (!m_import.error.empty())
     {
         ImGui::PushStyleColor(ImGuiCol_Text, ERROR_COLOR);
@@ -1169,6 +1166,35 @@ void sg::chess::ui::TrainingScreen::DrawImportPopup()
 //-------------------------------------------------
 // Import
 //-------------------------------------------------
+
+void sg::chess::ui::TrainingScreen::ReadStudyFile(const std::filesystem::path& t_path)
+{
+    // The next dialog starts where this file was.
+    const std::string folder{ t_path.parent_path().string() };
+
+    if (folder != m_settings.files.pgnFolder)
+    {
+        m_settings.files.pgnFolder = folder;
+
+        if (const auto problem{ m_apply() })
+        {
+            core::Log::Warn("Training: the settings were not saved: {}", *problem);
+        }
+    }
+
+    const auto text{ core::read_text_file(t_path) };
+
+    if (!text)
+    {
+        core::Log::Warn("Training: the file {} cannot be read", t_path.string());
+        m_import.error = core::tr_format("The file cannot be read: {}", t_path.string());
+
+        return;
+    }
+
+    SetText(m_import.path, t_path.string());
+    ReadStudy(*text);
+}
 
 void sg::chess::ui::TrainingScreen::ReadStudy(const std::string& t_text)
 {

@@ -56,9 +56,10 @@ namespace
 
 sg::chess::ui::AnalysisScreen::AnalysisScreen(const PieceSet& t_pieces, core::RulesProvider& t_rules,
                                               engine::Analyzer& t_analyzer, const core::OpeningBook& t_openings,
-                                              const core::Settings::Analysis& t_settings)
+                                              const core::Settings::Analysis& t_settings,
+                                              core::Settings::Files& t_files, std::function<void()> t_onFolderChanged)
     : m_board(t_pieces, t_rules, t_analyzer, t_openings, t_settings.engineOnAtStart)
-    , m_pgnMenu(t_rules)
+    , m_pgnMenu(t_rules, t_files, std::move(t_onFolderChanged))
 {
 }
 

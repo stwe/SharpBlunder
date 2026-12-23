@@ -60,7 +60,7 @@ Working today:
   not followed
 - The page Training (Training) holds your opening repertoires, one list for White and Black. A repertoire is a graph
   of positions with one move of your own per position and any number of replies of the opponent, so transpositions
-  fall together. "New repertoire" makes an empty one, "Import from PGN" reads a PGN file or pasted text (for example
+  fall together. "New repertoire" makes an empty one, "Import from PGN" reads a PGN file, chosen in the file dialog of the program, or pasted text (for example
   the download of a lichess study): every chapter can be chosen, comments, arrows and circles are ignored, chapters with
   another start position are skipped, and a report says what was imported. If a study has several moves of yours in a
   position, the first one is used and the number of skipped ones is reported. "Edit" opens a board: every move that

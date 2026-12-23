@@ -18,10 +18,14 @@
 #pragma once
 
 #include <array>
+#include <filesystem>
+#include <functional>
 #include <string>
 #include "core/GameState.h"
 #include "core/Pgn.h"
 #include "core/RulesProvider.h"
+#include "core/Settings.h"
+#include "ui/FileDialog.h"
 
 namespace sg::chess::ui
 {
@@ -50,8 +54,12 @@ namespace sg::chess::ui
          * @brief Creates the menu.
          *
          * @param t_rules The source of the rules, needed to read a game. Not owned: it must outlive this menu.
+         * @param t_files The settings of the file dialog: the folder in which a file was chosen the last time. The
+         *        menu writes it. Not owned: it must outlive this menu.
+         * @param t_onFolderChanged Called after the folder in t_files was changed, so that the settings can be saved.
          */
-        explicit PgnMenu(core::RulesProvider& t_rules);
+        PgnMenu(core::RulesProvider& t_rules, core::Settings::Files& t_files,
+                std::function<void()> t_onFolderChanged);
 
         PgnMenu(const PgnMenu& t_other) = delete;
         PgnMenu(PgnMenu&& t_other) noexcept = delete;
@@ -181,6 +189,13 @@ namespace sg::chess::ui
         void SetPath(const std::string& t_path);
 
         /**
+         * @brief Keeps the folder of a file that the user chose, so that the next dialog starts there.
+         *
+         * @param t_file The file.
+         */
+        void RememberFolder(const std::filesystem::path& t_file);
+
+        /**
          * @brief Writes a text into the FEN field.
          *
          * @param t_fen The text. A text that is too long is cut off.
@@ -201,6 +216,9 @@ namespace sg::chess::ui
         core::RulesProvider& m_rules;  ///< The source of the rules (not owned)
 
         std::array<char, 512> m_path{};  ///< The path in the windows for saving and opening
+        core::Settings::Files& m_files; ///< The folder of the file dialog (not owned)
+        std::function<void()> m_onFolderChanged; ///< Called after the folder was changed
+        FileDialog m_fileDialog; ///< The dialog in which a file to open is chosen
         std::array<char, 128> m_fen{};   ///< The FEN in the window for the position
         std::string m_pending;           ///< PGN text or FEN that waits for the answer to "Replace the game?"
         bool m_pendingIsFen{ false };    ///< m_pending is a FEN

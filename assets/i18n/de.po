@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-22 06:32+0000\n"
+"POT-Creation-Date: 2026-12-23 06:41+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -263,14 +263,18 @@ msgstr "Brettfarben"
 msgid "Brown"
 msgstr "Braun"
 
+#: src/ui/PgnMenu.cpp
+msgid "Browse..."
+msgstr "Durchsuchen..."
+
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Bullet"
 msgstr "Bullet"
 
-#: src/ui/GameDetails.cpp src/ui/NotationPanel.cpp src/ui/PgnMenu.cpp
-#: src/ui/screens/AnalysisScreen.cpp src/ui/screens/GameAnalysisScreen.cpp
-#: src/ui/screens/MyGamesScreen.cpp src/ui/screens/SettingsScreen.cpp
-#: src/ui/screens/TrainingScreen.cpp
+#: src/ui/FileDialog.cpp src/ui/GameDetails.cpp src/ui/NotationPanel.cpp
+#: src/ui/PgnMenu.cpp src/ui/screens/AnalysisScreen.cpp
+#: src/ui/screens/GameAnalysisScreen.cpp src/ui/screens/MyGamesScreen.cpp
+#: src/ui/screens/SettingsScreen.cpp src/ui/screens/TrainingScreen.cpp
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -305,6 +309,14 @@ msgid ""
 msgstr ""
 "PGN-Datei wählen, zum Beispiel den Download einer lichess-Studie oder deren "
 "Text einfügen. Kommentare, Pfeile und Kreise werden ignoriert."
+
+#: src/ui/FileDialog.cpp
+msgid "Choose a file"
+msgstr "Datei auswählen"
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Choose file..."
+msgstr "Datei auswählen..."
 
 #: src/ui/EnginePanel.cpp
 msgid "Click to play this move"
@@ -413,6 +425,14 @@ msgstr ""
 #: src/ui/EnginePanel.cpp
 msgid "Depth {}"
 msgstr "Tiefe {}"
+
+#: src/ui/FileDialog.cpp
+msgid "Documents"
+msgstr "Dokumente"
+
+#: src/ui/FileDialog.cpp
+msgid "Downloads"
+msgstr "Downloads"
 
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Draw"
@@ -524,6 +544,10 @@ msgstr "Grün"
 #: src/ui/EnginePanel.cpp
 msgid "Hide the line"
 msgstr "Zugfolge ausblenden"
+
+#: src/ui/FileDialog.cpp
+msgid "Home"
+msgstr "Home"
 
 #: src/ui/screens/SettingsScreen.cpp
 msgid ""
@@ -741,7 +765,7 @@ msgstr "Es wurde nichts importiert, daher wurde kein Repertoire angelegt."
 msgid "OK"
 msgstr "OK"
 
-#: src/ui/PgnMenu.cpp
+#: src/ui/FileDialog.cpp src/ui/PgnMenu.cpp
 msgid "Open"
 msgstr "Öffnen"
 
@@ -824,10 +848,6 @@ msgstr "Rapid"
 #: src/ui/GameDetails.cpp
 msgid "Rating"
 msgstr "Elo"
-
-#: src/ui/screens/TrainingScreen.cpp
-msgid "Read file"
-msgstr "Datei lesen"
 
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Reload"
@@ -957,6 +977,10 @@ msgstr "Alle Kommentare anzeigen"
 msgid "Show the whole line"
 msgstr "Ganze Zugfolge anzeigen"
 
+#: src/ui/FileDialog.cpp
+msgid "Shown: {}"
+msgstr "Angezeigt: {}"
+
 #: src/ui/screens/TrainingScreen.cpp
 msgid "Skipped: {} ({})"
 msgstr "Übersprungen: {} ({})"
@@ -1029,6 +1053,10 @@ msgstr "Die Datei kann nicht geschrieben werden: {}"
 #: src/ui/PgnMenu.cpp
 msgid "The file could not be written completely: {}"
 msgstr "Die Datei konnte nicht vollständig geschrieben werden: {}"
+
+#: src/ui/FileDialog.cpp
+msgid "The folder cannot be read."
+msgstr "Der Ordner kann nicht gelesen werden."
 
 #: src/ui/screens/SettingsScreen.cpp
 msgid ""
@@ -1131,6 +1159,10 @@ msgstr ""
 "Es gibt noch kein Repertoire. Ein neues anlegen oder eine Studie "
 "importieren."
 
+#: src/ui/FileDialog.cpp
+msgid "There is nothing to show in this folder."
+msgstr "In diesem Ordner gibt es nichts anzuzeigen."
+
 #: src/ui/EnginePanel.cpp
 msgid "Thinking..."
 msgstr "Denkt nach..."
@@ -1159,6 +1191,10 @@ msgid ""
 "This is a variation. The tutor only writes about the moves of the game."
 msgstr ""
 "Das ist eine Variante. Der Tutor schreibt nur zu den Zügen der Partie."
+
+#: src/ui/FileDialog.cpp
+msgid "This is neither a folder nor a suitable file."
+msgstr "Das ist weder ein Ordner noch eine passende Datei."
 
 #: src/ui/screens/MyGamesScreen.cpp src/ui/screens/SettingsScreen.cpp
 msgid "This is not a possible user name on chess.com."
@@ -1211,6 +1247,10 @@ msgstr "Wird versucht ..."
 #: src/ui/TutorPanel.cpp
 msgid "Tutor"
 msgstr "Tutor"
+
+#: src/ui/FileDialog.cpp
+msgid "Up"
+msgstr "Nach oben"
 
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Use as default"
@@ -1401,6 +1441,11 @@ msgstr "{}, Tiefe {}"
 #: src/ui/screens/SettingsScreen.cpp
 msgid "{}: {}"
 msgstr "{}: {}"
+
+#~ msgid "This folder or file does not exist, or is not of the right kind."
+#~ msgstr ""
+#~ "Dieser Ordner oder diese Datei existiert nicht oder hat nicht die passende "
+#~ "Art."
 
 #~ msgid "{} moves were there already."
 #~ msgstr "{} Züge waren schon vorhanden."

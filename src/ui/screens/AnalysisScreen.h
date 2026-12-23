@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -67,11 +68,15 @@ namespace sg::chess::ui
          * @param t_analyzer The live analysis. Not owned: it must outlive this screen.
          * @param t_openings The names of the openings. Not owned: it must outlive this screen.
          * @param t_settings The settings of the analysis, read once here.
+         * @param t_files The settings of the file dialog. The folder of a file that was opened is kept in them. Not
+         *        owned: they must outlive this screen.
+         * @param t_onFolderChanged Called after that folder was changed, so that the settings can be saved.
          *
          * @throws std::runtime_error If the rules cannot be queried.
          */
         AnalysisScreen(const PieceSet& t_pieces, core::RulesProvider& t_rules, engine::Analyzer& t_analyzer,
-                       const core::OpeningBook& t_openings, const core::Settings::Analysis& t_settings);
+                       const core::OpeningBook& t_openings, const core::Settings::Analysis& t_settings,
+                       core::Settings::Files& t_files, std::function<void()> t_onFolderChanged);
 
         AnalysisScreen(const AnalysisScreen& t_other) = delete;
         AnalysisScreen(AnalysisScreen&& t_other) noexcept = delete;

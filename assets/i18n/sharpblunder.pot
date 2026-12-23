@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-22 06:32+0000\n"
+"POT-Creation-Date: 2026-12-23 06:41+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -263,14 +263,18 @@ msgstr ""
 msgid "Brown"
 msgstr ""
 
+#: src/ui/PgnMenu.cpp
+msgid "Browse..."
+msgstr ""
+
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Bullet"
 msgstr ""
 
-#: src/ui/GameDetails.cpp src/ui/NotationPanel.cpp src/ui/PgnMenu.cpp
-#: src/ui/screens/AnalysisScreen.cpp src/ui/screens/GameAnalysisScreen.cpp
-#: src/ui/screens/MyGamesScreen.cpp src/ui/screens/SettingsScreen.cpp
-#: src/ui/screens/TrainingScreen.cpp
+#: src/ui/FileDialog.cpp src/ui/GameDetails.cpp src/ui/NotationPanel.cpp
+#: src/ui/PgnMenu.cpp src/ui/screens/AnalysisScreen.cpp
+#: src/ui/screens/GameAnalysisScreen.cpp src/ui/screens/MyGamesScreen.cpp
+#: src/ui/screens/SettingsScreen.cpp src/ui/screens/TrainingScreen.cpp
 msgid "Cancel"
 msgstr ""
 
@@ -302,6 +306,14 @@ msgstr ""
 msgid ""
 "Choose a PGN file, for example the download of a lichess study, or paste its "
 "text. Comments, arrows and circles are ignored."
+msgstr ""
+
+#: src/ui/FileDialog.cpp
+msgid "Choose a file"
+msgstr ""
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Choose file..."
 msgstr ""
 
 #: src/ui/EnginePanel.cpp
@@ -407,6 +419,14 @@ msgstr ""
 
 #: src/ui/EnginePanel.cpp
 msgid "Depth {}"
+msgstr ""
+
+#: src/ui/FileDialog.cpp
+msgid "Documents"
+msgstr ""
+
+#: src/ui/FileDialog.cpp
+msgid "Downloads"
 msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp
@@ -517,6 +537,10 @@ msgstr ""
 
 #: src/ui/EnginePanel.cpp
 msgid "Hide the line"
+msgstr ""
+
+#: src/ui/FileDialog.cpp
+msgid "Home"
 msgstr ""
 
 #: src/ui/screens/SettingsScreen.cpp
@@ -720,7 +744,7 @@ msgstr ""
 msgid "OK"
 msgstr ""
 
-#: src/ui/PgnMenu.cpp
+#: src/ui/FileDialog.cpp src/ui/PgnMenu.cpp
 msgid "Open"
 msgstr ""
 
@@ -800,10 +824,6 @@ msgstr ""
 
 #: src/ui/GameDetails.cpp
 msgid "Rating"
-msgstr ""
-
-#: src/ui/screens/TrainingScreen.cpp
-msgid "Read file"
 msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp
@@ -934,6 +954,10 @@ msgstr ""
 msgid "Show the whole line"
 msgstr ""
 
+#: src/ui/FileDialog.cpp
+msgid "Shown: {}"
+msgstr ""
+
 #: src/ui/screens/TrainingScreen.cpp
 msgid "Skipped: {} ({})"
 msgstr ""
@@ -1004,6 +1028,10 @@ msgstr ""
 
 #: src/ui/PgnMenu.cpp
 msgid "The file could not be written completely: {}"
+msgstr ""
+
+#: src/ui/FileDialog.cpp
+msgid "The folder cannot be read."
 msgstr ""
 
 #: src/ui/screens/SettingsScreen.cpp
@@ -1094,6 +1122,10 @@ msgstr ""
 msgid "There is no repertoire yet. Make a new one or import a study."
 msgstr ""
 
+#: src/ui/FileDialog.cpp
+msgid "There is nothing to show in this folder."
+msgstr ""
+
 #: src/ui/EnginePanel.cpp
 msgid "Thinking..."
 msgstr ""
@@ -1115,6 +1147,10 @@ msgstr ""
 
 #: src/ui/screens/GameAnalysisScreen.cpp
 msgid "This is a variation. The tutor only writes about the moves of the game."
+msgstr ""
+
+#: src/ui/FileDialog.cpp
+msgid "This is neither a folder nor a suitable file."
 msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp src/ui/screens/SettingsScreen.cpp
@@ -1167,6 +1203,10 @@ msgstr ""
 
 #: src/ui/TutorPanel.cpp
 msgid "Tutor"
+msgstr ""
+
+#: src/ui/FileDialog.cpp
+msgid "Up"
 msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp

@@ -108,7 +108,15 @@ sg::chess::ui::App::App(const std::string& t_stockfish)
     ApplyLanguage();
     m_analyzer.SetMaxDepth(m_settings.analysis.maxDepth);
 
-    auto analysis{ std::make_unique<AnalysisScreen>(m_pieces, m_rules, m_analyzer, m_openings, m_settings.analysis) };
+    auto analysis{ std::make_unique<AnalysisScreen>(
+        m_pieces, m_rules, m_analyzer, m_openings, m_settings.analysis, m_settings.files,
+        [this]()
+        {
+            if (const auto problem{ ApplySettings() })
+            {
+                core::Log::Warn("The settings were not saved: {}", *problem);
+            }
+        }) };
     AnalysisScreen* analysisScreen{ analysis.get() };
     m_analysisScreen = analysisScreen;
     m_screens.Add(ScreenId::ANALYSIS, std::move(analysis));
@@ -137,7 +145,8 @@ sg::chess::ui::App::App(const std::string& t_stockfish)
         [this]() { return ApplySettings(); }) };
     MyGamesScreen* myGamesScreen{ myGames.get() };
     m_screens.Add(ScreenId::GAMES, std::move(myGames));
-    auto training{ std::make_unique<TrainingScreen>(m_pieces, m_rules, m_settings, core::data_dir()) };
+    auto training{ std::make_unique<TrainingScreen>(m_pieces, m_rules, m_settings, core::data_dir(),
+                                                       [this]() { return ApplySettings(); }) };
     m_trainingScreen = training.get();
     m_screens.Add(ScreenId::TRAINING, std::move(training));
     m_screens.Add(ScreenId::SETTINGS, std::make_unique<SettingsScreen>(

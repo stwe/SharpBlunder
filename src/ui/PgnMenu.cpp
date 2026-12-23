@@ -23,6 +23,8 @@
 #include <iterator>
 #include <sstream>
 #include <stdexcept>
+#include <utility>
+#include "core/FileBrowser.h"
 #include "core/I18n.h"
 #include "core/PositionCheck.h"
 #include "core/Util.h"
@@ -83,8 +85,11 @@ namespace
 // Ctors. / Dtor.
 //-------------------------------------------------
 
-sg::chess::ui::PgnMenu::PgnMenu(core::RulesProvider& t_rules)
+sg::chess::ui::PgnMenu::PgnMenu(core::RulesProvider& t_rules, core::Settings::Files& t_files,
+                                std::function<void()> t_onFolderChanged)
     : m_rules(t_rules)
+    , m_files(t_files)
+    , m_onFolderChanged(std::move(t_onFolderChanged))
 {
 }
 
@@ -239,6 +244,12 @@ bool sg::chess::ui::PgnMenu::Draw(core::GameState& t_game, core::PgnHeaders& t_h
         ImGui::TextUnformatted(core::tr("Open a PGN file:"));
         ImGui::SetNextItemWidth(PATH_WIDTH);
         ImGui::InputText("##path", m_path.data(), m_path.size());
+        ImGui::SameLine();
+
+        if (ImGui::Button(core::tr("Browse...")))
+        {
+            m_fileDialog.Open(core::start_folder(m_files.pgnFolder, core::home_folder()), { ".pgn" });
+        }
 
         const std::vector<std::filesystem::path> files{ PgnFiles() };
         if (!files.empty())
@@ -267,8 +278,18 @@ bool sg::chess::ui::PgnMenu::Draw(core::GameState& t_game, core::PgnHeaders& t_h
 
         ImGui::SameLine();
 
-        if (ImGui::Button(core::tr("Cancel")) || ImGui::IsKeyPressed(ImGuiKey_Escape))
+        // Escape closes the file dialog, if it is open, and not this window too.
+        if (ImGui::Button(core::tr("Cancel")) || (ImGui::IsKeyPressed(ImGuiKey_Escape) && !m_fileDialog.IsOpen()))
         {
+            ImGui::CloseCurrentPopup();
+        }
+
+        // The file dialog lies above this window, so it is built inside it. A file that was chosen is opened at once.
+        if (const auto file{ m_fileDialog.Draw() })
+        {
+            RememberFolder(*file);
+            SetPath(file->string());
+            opened = OpenFile(t_game, t_headers);
             ImGui::CloseCurrentPopup();
         }
 
@@ -504,6 +525,17 @@ void sg::chess::ui::PgnMenu::SetPath(const std::string& t_path)
 
     std::memcpy(m_path.data(), t_path.data(), length);
     m_path[length] = '\0';
+}
+
+void sg::chess::ui::PgnMenu::RememberFolder(const std::filesystem::path& t_file)
+{
+    const std::string folder{ t_file.parent_path().string() };
+
+    if (folder != m_files.pgnFolder)
+    {
+        m_files.pgnFolder = folder;
+        m_onFolderChanged();
+    }
 }
 
 void sg::chess::ui::PgnMenu::SetFen(const std::string& t_fen)
