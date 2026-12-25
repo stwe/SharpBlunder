@@ -841,7 +841,10 @@ void sg::chess::ui::TrainingScreen::DrawMoveList()
 
     if (moves.empty())
     {
-        ImGui::TextDisabled("%s", core::tr("No move yet. Play one on the board."));
+        // TextDisabled() does not wrap, and the German text is wider than the panel.
+        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyle().Colors[ImGuiCol_TextDisabled]);
+        ImGui::TextWrapped("%s", core::tr("No move yet. Play one on the board."));
+        ImGui::PopStyleColor();
 
         return;
     }
