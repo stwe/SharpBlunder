@@ -110,6 +110,7 @@ add_executable(SharpBlunder
         src/core/Square.cpp
         src/core/StudyImport.cpp
         src/core/TimeControl.cpp
+        src/core/TrainingSession.cpp
         src/core/TutorText.cpp
         src/core/Util.cpp
         src/core/Uuid.cpp
@@ -426,6 +427,17 @@ target_compile_options(RepertoireDraftTests PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(RepertoireDraftTests PRIVATE SharpBlunderLog)
 
 add_test(NAME RepertoireDraftTests COMMAND RepertoireDraftTests)
+
+add_executable(TrainingSessionTests
+        tests/TrainingSessionTests.cpp
+
+        src/core/TrainingSession.cpp
+)
+
+target_include_directories(TrainingSessionTests PRIVATE src tests)
+target_compile_options(TrainingSessionTests PRIVATE -Wall -Wextra -Wpedantic)
+
+add_test(NAME TrainingSessionTests COMMAND TrainingSessionTests)
 
 add_executable(RepertoireStoreTests
         tests/RepertoireStoreTests.cpp
