@@ -100,6 +100,7 @@ add_executable(SharpBlunder
         src/core/Position.cpp
         src/core/PositionCheck.cpp
         src/core/Repertoire.cpp
+        src/core/RepertoireDraft.cpp
         src/core/RepertoireStore.cpp
         src/core/ReviewLog.cpp
         src/core/San.cpp
@@ -407,6 +408,24 @@ target_compile_options(RepertoireTests PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(RepertoireTests PRIVATE SharpBlunderLog)
 
 add_test(NAME RepertoireTests COMMAND RepertoireTests)
+
+add_executable(RepertoireDraftTests
+        tests/RepertoireDraftTests.cpp
+
+        src/core/Move.cpp
+        src/core/Position.cpp
+        src/core/Repertoire.cpp
+        src/core/RepertoireDraft.cpp
+        src/core/Square.cpp
+        src/core/Util.cpp
+        src/core/Uuid.cpp
+)
+
+target_include_directories(RepertoireDraftTests PRIVATE src tests)
+target_compile_options(RepertoireDraftTests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(RepertoireDraftTests PRIVATE SharpBlunderLog)
+
+add_test(NAME RepertoireDraftTests COMMAND RepertoireDraftTests)
 
 add_executable(RepertoireStoreTests
         tests/RepertoireStoreTests.cpp
