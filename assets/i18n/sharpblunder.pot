@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-23 06:41+0000\n"
+"POT-Creation-Date: 2026-12-24 15:45+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -397,19 +397,11 @@ msgid "Delete from here"
 msgstr ""
 
 #: src/ui/screens/TrainingScreen.cpp
-msgid "Delete line"
-msgstr ""
-
-#: src/ui/screens/TrainingScreen.cpp
 msgid "Delete repertoire"
 msgstr ""
 
 #: src/ui/screens/TrainingScreen.cpp
 msgid "Delete the repertoire \"{}\" with {} moves?"
-msgstr ""
-
-#: src/ui/screens/TrainingScreen.cpp
-msgid "Delete this move and the line that follows it?"
 msgstr ""
 
 #: src/ui/screens/SettingsScreen.cpp
@@ -419,6 +411,18 @@ msgstr ""
 
 #: src/ui/EnginePanel.cpp
 msgid "Depth {}"
+msgstr ""
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Discard"
+msgstr ""
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Discard all changes since the last save?"
+msgstr ""
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Discard changes"
 msgstr ""
 
 #: src/ui/FileDialog.cpp
@@ -732,6 +736,10 @@ msgstr ""
 msgid "Not implemented yet."
 msgstr ""
 
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Not saved"
+msgstr ""
+
 #: src/ui/GameDetails.cpp
 msgid "Not understood. Try 15+10, 5 min + 3 s or 90 s"
 msgstr ""
@@ -800,10 +808,6 @@ msgstr ""
 
 #: src/ui/PgnMenu.cpp
 msgid "Position (FEN)"
-msgstr ""
-
-#: src/ui/screens/TrainingScreen.cpp
-msgid "Positions that another line reaches stay."
 msgstr ""
 
 #: src/ui/GameDetails.cpp
@@ -879,6 +883,7 @@ msgid "Round"
 msgstr ""
 
 #: src/ui/GameDetails.cpp src/ui/NotationPanel.cpp src/ui/PgnMenu.cpp
+#: src/ui/screens/TrainingScreen.cpp
 msgid "Save"
 msgstr ""
 
@@ -894,7 +899,7 @@ msgstr ""
 msgid "Save to file..."
 msgstr ""
 
-#: src/ui/PgnMenu.cpp
+#: src/ui/PgnMenu.cpp src/ui/screens/TrainingScreen.cpp
 msgid "Saved"
 msgstr ""
 
@@ -1079,11 +1084,19 @@ msgid ""
 msgstr ""
 
 #: src/ui/screens/TrainingScreen.cpp
+msgid "The repertoire \"{}\" has changes that are not saved."
+msgstr ""
+
+#: src/ui/screens/TrainingScreen.cpp
 msgid "The repertoire could not be deleted: {}"
 msgstr ""
 
 #: src/ui/screens/TrainingScreen.cpp
 msgid "The repertoire could not be saved: {}"
+msgstr ""
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "The repertoire has never been saved. Discard it?"
 msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp src/ui/screens/SettingsScreen.cpp
@@ -1203,6 +1216,14 @@ msgstr ""
 
 #: src/ui/TutorPanel.cpp
 msgid "Tutor"
+msgstr ""
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Undo"
+msgstr ""
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Unsaved changes"
 msgstr ""
 
 #: src/ui/FileDialog.cpp

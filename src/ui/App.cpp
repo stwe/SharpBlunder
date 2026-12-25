@@ -146,7 +146,8 @@ sg::chess::ui::App::App(const std::string& t_stockfish)
     MyGamesScreen* myGamesScreen{ myGames.get() };
     m_screens.Add(ScreenId::GAMES, std::move(myGames));
     auto training{ std::make_unique<TrainingScreen>(m_pieces, m_rules, m_settings, core::data_dir(),
-                                                       [this]() { return ApplySettings(); }) };
+                                                       [this]() { return ApplySettings(); },
+                                                       [this]() { m_quit = true; }) };
     m_trainingScreen = training.get();
     m_screens.Add(ScreenId::TRAINING, std::move(training));
     m_screens.Add(ScreenId::SETTINGS, std::make_unique<SettingsScreen>(
@@ -209,6 +210,12 @@ void sg::chess::ui::App::Run()
         ProcessEvents();
         Update(dt);
         Render();
+
+        // A page asked to end the program while it was drawn, so the window closes after the frame.
+        if (m_quit)
+        {
+            m_window.Close();
+        }
     }
 }
 
@@ -225,7 +232,7 @@ void sg::chess::ui::App::ProcessEvents()
 
         if (event->is<sf::Event::Closed>())
         {
-            m_window.Close();
+            RequestQuit();
             continue;
         }
 
@@ -237,12 +244,28 @@ void sg::chess::ui::App::ProcessEvents()
 
         if (const auto* key = event->getIf<sf::Event::KeyPressed>(); key && key->code == sf::Keyboard::Key::Escape)
         {
-            m_window.Close();
+            RequestQuit();
             continue;
         }
 
         m_screens.HandleEvent(*event);
     }
+}
+
+void sg::chess::ui::App::RequestQuit()
+{
+    for (const auto& [id, screen] : m_screens.Entries())
+    {
+        if (!screen->RequestClose())
+        {
+            // The page asks the user, so it has to be seen.
+            m_screens.SwitchTo(id);
+
+            return;
+        }
+    }
+
+    m_window.Close();
 }
 
 void sg::chess::ui::App::Update(const sf::Time t_dt)

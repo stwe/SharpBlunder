@@ -119,6 +119,11 @@ namespace sg::chess::ui
         void ProcessEvents();
 
         /**
+         * @brief Ends the program, unless a page has changes to ask about first.
+         */
+        void RequestQuit();
+
+        /**
          * @brief Advances the application state by one frame.
          *
          * @param t_dt The time since the previous frame.
@@ -157,6 +162,7 @@ namespace sg::chess::ui
         AnalysisScreen* m_analysisScreen{ nullptr };         ///< The analysis board, owned by m_screens
         GameAnalysisScreen* m_gameAnalysisScreen{ nullptr }; ///< The page of a game, owned by m_screens
         TrainingScreen* m_trainingScreen{ nullptr };         ///< The page of the repertoires, owned by m_screens
+        bool m_quit{ false };            ///< A page has asked to end the program
         sf::Clock m_clock;               ///< Measures the time of a frame
     };
 }

@@ -96,6 +96,15 @@ namespace sg::chess::ui
          */
         virtual void OnExit() {}
 
+        /**
+         * @brief Asks the page whether the program may end.
+         *
+         * A page with changes that are not saved returns false, asks the user and ends the program itself.
+         *
+         * @return True if nothing is lost.
+         */
+        [[nodiscard]] virtual bool RequestClose() { return true; }
+
         //-------------------------------------------------
         // Frame steps
         //-------------------------------------------------

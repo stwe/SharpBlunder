@@ -32,6 +32,7 @@
 #include "core/GameState.h"
 #include "core/Piece.h"
 #include "core/Repertoire.h"
+#include "core/RepertoireDraft.h"
 #include "core/RulesProvider.h"
 #include "core/Scheduler.h"
 #include "core/Settings.h"
@@ -66,6 +67,11 @@ namespace sg::chess::ui
          */
         using ApplyFunction = std::function<std::optional<std::string>()>;
 
+        /**
+         * @brief Ends the program.
+         */
+        using QuitFunction = std::function<void()>;
+
         //-------------------------------------------------
         // Ctors. / Dtor.
         //-------------------------------------------------
@@ -79,9 +85,10 @@ namespace sg::chess::ui
          *        file dialog is kept in them. Not owned.
          * @param t_dataDir The data folder of the program. The repertoires are in a folder below it.
          * @param t_apply Applies and saves the settings. It is called when the folder of the file dialog changed.
+         * @param t_quit Ends the program. Used when the user was asked about changes that are not saved.
          */
         TrainingScreen(const PieceSet& t_pieces, core::RulesProvider& t_rules, core::Settings& t_settings,
-                       const std::filesystem::path& t_dataDir, ApplyFunction t_apply);
+                       const std::filesystem::path& t_dataDir, ApplyFunction t_apply, QuitFunction t_quit);
 
         TrainingScreen(const TrainingScreen& t_other) = delete;
         TrainingScreen(TrainingScreen&& t_other) noexcept = delete;
@@ -106,6 +113,13 @@ namespace sg::chess::ui
          *        overview is shown.
          */
         void OnEnter() override;
+
+        /**
+         * @brief Asks the user first if the editor has changes that are not saved.
+         *
+         * @return True if the program may end at once.
+         */
+        [[nodiscard]] bool RequestClose() override;
 
         /**
          * @brief Handles the mouse on the board and the keys (arrow keys, Home, End, F) of the editor.
@@ -187,18 +201,20 @@ namespace sg::chess::ui
         void RefreshCounts();
 
         /**
-         * @brief Gives the repertoire that is open in the editor.
-         *
-         * @return The repertoire, or nullptr if the editor is not shown.
-         */
-        [[nodiscard]] core::Repertoire* Open() noexcept;
-
-        /**
          * @brief Saves a repertoire. A failure is shown in the error dialog.
          *
          * @param t_repertoire The repertoire.
+         *
+         * @return True if the file was written.
          */
-        void Save(const core::Repertoire& t_repertoire);
+        bool Save(const core::Repertoire& t_repertoire);
+
+        /**
+         * @brief Saves the working copy of the editor and takes it into the list of the overview.
+         *
+         * @return True if the file was written.
+         */
+        bool SaveDraft();
 
         /**
          * @brief Shows a message in the error dialog.
@@ -214,14 +230,25 @@ namespace sg::chess::ui
         /**
          * @brief Opens a repertoire in the editor: the board shows the start position, from the side of the user.
          *
-         * @param t_id The id of the repertoire.
+         * @param t_repertoire The repertoire. The editor works on a copy of it until the user saves.
+         * @param t_isNew True if it has no file yet.
          */
-        void OpenEditor(const std::string& t_id);
+        void OpenEditor(core::Repertoire t_repertoire, bool t_isNew);
 
         /**
-         * @brief Goes back to the overview.
+         * @brief Goes back to the overview. Changes that are not saved are lost.
          */
         void CloseEditor();
+
+        /**
+         * @brief Takes back the last change and shows the position in which it was made.
+         */
+        void Undo();
+
+        /**
+         * @brief Goes back to the last saved state. A repertoire that was never saved is closed.
+         */
+        void Discard();
 
         /**
          * @brief Takes a move that the user played on the board into the repertoire.
@@ -231,14 +258,16 @@ namespace sg::chess::ui
         void OnBoardMove(const core::Move& t_move);
 
         /**
-         * @brief Puts a move into the repertoire and saves it.
+         * @brief Puts a move into the working copy.
          *
          * @param t_move The move.
          * @param t_replace True: an other move of the user in the position is replaced.
+         * @param t_line The moves that lead to the position before the move, for Undo().
          *
          * @return What happened.
          */
-        core::Repertoire::AddResult AddToRepertoire(const core::Repertoire::NewMove& t_move, bool t_replace);
+        core::Repertoire::AddResult AddToRepertoire(const core::Repertoire::NewMove& t_move, bool t_replace,
+                                                    std::vector<std::string> t_line);
 
         /**
          * @brief Plays a move on the board without changing the repertoire.
@@ -246,6 +275,20 @@ namespace sg::chess::ui
          * @param t_uci The move in UCI notation.
          */
         void PlayOnBoard(const std::string& t_uci);
+
+        /**
+         * @brief Gives the positions of the board that lead to the one shown, without the start position.
+         *
+         * @return The nodes, the first move first. Valid until the board changes.
+         */
+        [[nodiscard]] std::vector<const core::GameState::Node*> Chain() const;
+
+        /**
+         * @brief Gives the moves that lead to the position on the board.
+         *
+         * @return The moves in UCI notation.
+         */
+        [[nodiscard]] std::vector<std::string> BoardLine() const;
 
         /**
          * @brief Builds the text of the moves that lead to the position on the board, e.g. "1. e4 e5 2. Nf3".
@@ -289,9 +332,14 @@ namespace sg::chess::ui
         void DrawDeleteRepertoirePopup();
 
         /**
-         * @brief Builds the dialog that asks before a move and its line are deleted.
+         * @brief Builds the dialog that asks before the changes are discarded.
          */
-        void DrawDeleteMovePopup();
+        void DrawDiscardPopup();
+
+        /**
+         * @brief Builds the dialog for leaving the editor with changes: save, discard or stay.
+         */
+        void DrawLeavePopup();
 
         /**
          * @brief Builds the dialog that asks whether the move of the user is replaced.
@@ -339,6 +387,7 @@ namespace sg::chess::ui
         core::RulesProvider& m_rules; ///< The source of the rules (not owned)
         core::Settings& m_settings; ///< The settings (not owned)
         ApplyFunction m_apply; ///< Applies and saves the settings
+        QuitFunction m_quit; ///< Ends the program
         std::filesystem::path m_folder; ///< The folder of the repertoires and of the learning history
 
         std::vector<core::Repertoire> m_repertoires; ///< All repertoires, White first, then by name
@@ -351,12 +400,12 @@ namespace sg::chess::ui
         BoardView m_view; ///< The board of the editor
         MoveInput m_input; ///< The mouse input on the board
         core::GameState m_game; ///< What was played on the board
-        std::string m_openId; ///< The id of the repertoire in the editor. Empty: the overview is shown
+        std::optional<core::RepertoireDraft> m_draft; ///< The repertoire in the editor. Empty: the overview is shown
 
         std::array<char, 256> m_newName{}; ///< The name in the dialog for a new repertoire
         core::Color m_newColor{ core::Color::WHITE }; ///< The colour in that dialog
         std::string m_deleteRepertoireId; ///< The repertoire that the user wants to delete
-        std::string m_deleteMoveId; ///< The move whose line the user wants to delete
+        std::string m_deleteMoveId; ///< The move whose line is deleted after the list is drawn
         std::optional<Conflict> m_conflict; ///< The move that waits for the answer
         std::string m_error; ///< The text of the error dialog
         ImportState m_import; ///< The import dialog
@@ -367,7 +416,9 @@ namespace sg::chess::ui
         bool m_openNew{ false }; ///< The dialog for a new repertoire is to be opened
         bool m_openImport{ false }; ///< The import dialog is to be opened
         bool m_openDeleteRepertoire{ false }; ///< The question for deleting a repertoire is to be opened
-        bool m_openDeleteMove{ false }; ///< The question for deleting a line is to be opened
+        bool m_openDiscard{ false }; ///< The question for discarding the changes is to be opened
+        bool m_openLeave{ false }; ///< The question for leaving the editor is to be opened
+        bool m_quitAfterLeave{ false }; ///< The program ends when the editor was left
         bool m_openConflict{ false }; ///< The question for replacing a move is to be opened
         bool m_openError{ false }; ///< The error dialog is to be opened
     };

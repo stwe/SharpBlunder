@@ -47,6 +47,8 @@ namespace
     constexpr ImVec4 DANGER_BUTTON_ACTIVE_COLOR{ 0.85f, 0.28f, 0.28f, 1.0f };
     constexpr ImVec4 ERROR_COLOR{ 0.95f, 0.45f, 0.40f, 1.0f };
 
+    constexpr ImVec4 UNSAVED_COLOR{ 0.95f, 0.75f, 0.30f, 1.0f };
+
     constexpr float EDITOR_BUTTON_WIDTH{ 44.0f };
     constexpr float IMPORT_DIALOG_WIDTH{ 640.0f };
     constexpr float CHAPTER_LIST_HEIGHT{ 150.0f };
@@ -57,7 +59,8 @@ namespace
     constexpr const char* NEW_POPUP{ "###training_new" };
     constexpr const char* IMPORT_POPUP{ "###training_import" };
     constexpr const char* DELETE_REPERTOIRE_POPUP{ "###training_delete_repertoire" };
-    constexpr const char* DELETE_MOVE_POPUP{ "###training_delete_move" };
+    constexpr const char* DISCARD_POPUP{ "###training_discard" };
+    constexpr const char* LEAVE_POPUP{ "###training_leave" };
     constexpr const char* CONFLICT_POPUP{ "###training_conflict" };
     constexpr const char* ERROR_POPUP{ "###training_error" };
 
@@ -154,10 +157,11 @@ namespace
 
 sg::chess::ui::TrainingScreen::TrainingScreen(const PieceSet& t_pieces, core::RulesProvider& t_rules,
                                               core::Settings& t_settings, const std::filesystem::path& t_dataDir,
-                                              ApplyFunction t_apply)
+                                              ApplyFunction t_apply, QuitFunction t_quit)
     : m_rules(t_rules)
     , m_settings(t_settings)
     , m_apply(std::move(t_apply))
+    , m_quit(std::move(t_quit))
     , m_folder(core::repertoire_folder(t_dataDir))
     , m_view(GameBoard::BOARD_ORIGIN, GameBoard::SQUARE_SIZE, t_pieces)
     , m_input(m_view)
@@ -176,7 +180,7 @@ std::string_view sg::chess::ui::TrainingScreen::Title() const noexcept
 
 void sg::chess::ui::TrainingScreen::OnEnter()
 {
-    if (m_openId.empty())
+    if (!m_draft)
     {
         Reload();
     }
@@ -184,7 +188,7 @@ void sg::chess::ui::TrainingScreen::OnEnter()
 
 void sg::chess::ui::TrainingScreen::HandleEvent(const sf::Event& t_event)
 {
-    if (m_openId.empty() || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel))
+    if (!m_draft || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel))
     {
         return;
     }
@@ -227,7 +231,7 @@ void sg::chess::ui::TrainingScreen::HandleEvent(const sf::Event& t_event)
 
 void sg::chess::ui::TrainingScreen::Draw(sf::RenderTarget& t_target)
 {
-    if (m_openId.empty())
+    if (!m_draft)
     {
         return;
     }
@@ -264,7 +268,7 @@ void sg::chess::ui::TrainingScreen::Draw(sf::RenderTarget& t_target)
 
 void sg::chess::ui::TrainingScreen::DrawGui()
 {
-    if (m_openId.empty())
+    if (!m_draft)
     {
         DrawOverview();
     }
@@ -331,26 +335,44 @@ void sg::chess::ui::TrainingScreen::RefreshCounts()
                                      core::Settings::Training::ClampNewCards(m_settings.training.newCardsPerDay));
 }
 
-sg::chess::core::Repertoire* sg::chess::ui::TrainingScreen::Open() noexcept
-{
-    if (m_openId.empty())
-    {
-        return nullptr;
-    }
-
-    const auto found{ std::ranges::find_if(m_repertoires, [this](const core::Repertoire& t_repertoire)
-                                           { return t_repertoire.Id() == m_openId; }) };
-
-    return found == m_repertoires.end() ? nullptr : &*found;
-}
-
-void sg::chess::ui::TrainingScreen::Save(const core::Repertoire& t_repertoire)
+bool sg::chess::ui::TrainingScreen::Save(const core::Repertoire& t_repertoire)
 {
     if (const auto problem{ core::save_repertoire(m_folder, t_repertoire) })
     {
         core::Log::Error("Training: the repertoire {} was not saved: {}", t_repertoire.Id(), *problem);
         ShowError(core::tr_format("The repertoire could not be saved: {}", *problem));
+
+        return false;
     }
+
+    return true;
+}
+
+bool sg::chess::ui::TrainingScreen::SaveDraft()
+{
+    if (!m_draft || !Save(m_draft->Get()))
+    {
+        return false;
+    }
+
+    m_draft->MarkSaved();
+
+    // The list of the overview holds what is in the files.
+    const auto found{ std::ranges::find_if(m_repertoires, [this](const core::Repertoire& t_repertoire)
+                                           { return t_repertoire.Id() == m_draft->Get().Id(); }) };
+
+    if (found == m_repertoires.end())
+    {
+        m_repertoires.push_back(m_draft->Get());
+    }
+    else
+    {
+        *found = m_draft->Get();
+    }
+
+    RefreshCounts();
+
+    return true;
 }
 
 void sg::chess::ui::TrainingScreen::ShowError(std::string t_message)
@@ -363,39 +385,83 @@ void sg::chess::ui::TrainingScreen::ShowError(std::string t_message)
 // Editor
 //-------------------------------------------------
 
-void sg::chess::ui::TrainingScreen::OpenEditor(const std::string& t_id)
+void sg::chess::ui::TrainingScreen::OpenEditor(core::Repertoire t_repertoire, const bool t_isNew)
 {
-    m_openId = t_id;
-
-    const core::Repertoire* repertoire{ Open() };
-
-    if (repertoire == nullptr)
-    {
-        m_openId.clear();
-
-        return;
-    }
-
+    m_view.SetFlipped(t_repertoire.GetColor() == core::Color::BLACK);
+    m_draft.emplace(std::move(t_repertoire), t_isNew);
     m_game.Reset();
     m_input.Reset();
-    m_view.SetFlipped(repertoire->GetColor() == core::Color::BLACK);
 }
 
 void sg::chess::ui::TrainingScreen::CloseEditor()
 {
-    m_openId.clear();
+    m_draft.reset();
     m_input.Reset();
     m_conflict.reset();
     RefreshCounts();
 }
 
-void sg::chess::ui::TrainingScreen::OnBoardMove(const core::Move& t_move)
+void sg::chess::ui::TrainingScreen::Undo()
 {
-    if (Open() == nullptr)
+    if (!m_draft)
     {
         return;
     }
 
+    if (const auto line{ m_draft->Undo() })
+    {
+        // The board goes to the position in which the change was made.
+        m_game.GoToStart();
+
+        for (const std::string& uci : *line)
+        {
+            PlayOnBoard(uci);
+        }
+
+        m_input.Reset();
+    }
+}
+
+void sg::chess::ui::TrainingScreen::Discard()
+{
+    if (!m_draft)
+    {
+        return;
+    }
+
+    if (m_draft->IsNew())
+    {
+        CloseEditor();
+
+        return;
+    }
+
+    m_draft->Discard();
+    m_game.Reset();
+    m_input.Reset();
+}
+
+bool sg::chess::ui::TrainingScreen::RequestClose()
+{
+    if (!m_draft || !m_draft->HasChanges())
+    {
+        return true;
+    }
+
+    m_quitAfterLeave = true;
+    m_openLeave = true;
+
+    return false;
+}
+
+void sg::chess::ui::TrainingScreen::OnBoardMove(const core::Move& t_move)
+{
+    if (!m_draft)
+    {
+        return;
+    }
+
+    const std::vector<std::string> line{ BoardLine() };
     const std::string fromKey{ core::position_key(m_game.Current().info.position) };
 
     if (!m_game.Play(t_move))
@@ -407,12 +473,12 @@ void sg::chess::ui::TrainingScreen::OnBoardMove(const core::Move& t_move)
     const core::Repertoire::NewMove move{ fromKey, core::position_key(node.info.position), t_move.ToUci(), node.san,
                                           {} };
 
-    const core::Repertoire::AddResult result{ AddToRepertoire(move, false) };
+    const core::Repertoire::AddResult result{ AddToRepertoire(move, false, line) };
 
     if (result.status == core::Repertoire::AddStatus::CONFLICT)
     {
         // The board goes back, and the user decides what happens to the move that is in the repertoire.
-        const core::RepertoireMove* existing{ Open()->Find(result.moveId) };
+        const core::RepertoireMove* existing{ m_draft->Get().Find(result.moveId) };
 
         m_conflict = Conflict{ move, existing != nullptr ? existing->san : std::string{} };
         m_game.GoBack();
@@ -422,24 +488,14 @@ void sg::chess::ui::TrainingScreen::OnBoardMove(const core::Move& t_move)
 }
 
 sg::chess::core::Repertoire::AddResult sg::chess::ui::TrainingScreen::AddToRepertoire(
-    const core::Repertoire::NewMove& t_move, const bool t_replace)
+    const core::Repertoire::NewMove& t_move, const bool t_replace, std::vector<std::string> t_line)
 {
-    core::Repertoire* repertoire{ Open() };
-
-    if (repertoire == nullptr)
+    if (!m_draft)
     {
         return {};
     }
 
-    const core::Repertoire::AddResult result{ repertoire->AddMove(t_move, t_replace, std::time(nullptr)) };
-
-    if (result.status != core::Repertoire::AddStatus::EXISTS && result.status != core::Repertoire::AddStatus::CONFLICT)
-    {
-        Save(*repertoire);
-        RefreshCounts();
-    }
-
-    return result;
+    return m_draft->AddMove(t_move, t_replace, std::time(nullptr), std::move(t_line));
 }
 
 void sg::chess::ui::TrainingScreen::PlayOnBoard(const std::string& t_uci)
@@ -452,7 +508,7 @@ void sg::chess::ui::TrainingScreen::PlayOnBoard(const std::string& t_uci)
     }
 }
 
-std::string sg::chess::ui::TrainingScreen::LineText() const
+std::vector<const sg::chess::core::GameState::Node*> sg::chess::ui::TrainingScreen::Chain() const
 {
     std::vector<const core::GameState::Node*> chain;
     core::GameState::NodeId id{ m_game.CurrentId() };
@@ -472,6 +528,27 @@ std::string sg::chess::ui::TrainingScreen::LineText() const
 
     std::ranges::reverse(chain);
 
+    return chain;
+}
+
+std::vector<std::string> sg::chess::ui::TrainingScreen::BoardLine() const
+{
+    std::vector<std::string> line;
+
+    for (const core::GameState::Node* node : Chain())
+    {
+        if (node->move)
+        {
+            line.push_back(node->move->ToUci());
+        }
+    }
+
+    return line;
+}
+
+std::string sg::chess::ui::TrainingScreen::LineText() const
+{
+    const std::vector<const core::GameState::Node*> chain{ Chain() };
     std::string text;
 
     for (std::size_t ply{ 0 }; ply < chain.size(); ++ply)
@@ -571,7 +648,7 @@ void sg::chess::ui::TrainingScreen::DrawOverview()
 
                 if (ImGui::Button(core::tr("Edit"), { actionWidth, 0.0f }))
                 {
-                    OpenEditor(repertoire.Id());
+                    OpenEditor(repertoire, false);
                 }
 
                 ImGui::SameLine();
@@ -610,12 +687,8 @@ void sg::chess::ui::TrainingScreen::DrawOverview()
 
 void sg::chess::ui::TrainingScreen::DrawEditor()
 {
-    const core::Repertoire* repertoire{ Open() };
-
-    if (repertoire == nullptr)
+    if (!m_draft)
     {
-        CloseEditor();
-
         return;
     }
 
@@ -623,6 +696,8 @@ void sg::chess::ui::TrainingScreen::DrawEditor()
     ImGui::SetNextWindowSize(GameBoard::PanelSize(ImGui::GetIO().DisplaySize));
 
     bool close{ false };
+    bool save{ false };
+    bool undo{ false };
 
     if (ImGui::Begin("##training_editor", nullptr, PAGE_FLAGS))
     {
@@ -638,11 +713,45 @@ void sg::chess::ui::TrainingScreen::DrawEditor()
             m_view.Flip();
         }
 
-        ImGui::SeparatorText(repertoire->Name().c_str());
+        const bool dirty{ m_draft->IsNew() || m_draft->HasChanges() };
+        // The shortcuts do nothing while a dialog is open.
+        const bool shortcuts{ !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel) };
+
+        ImGui::BeginDisabled(!dirty);
+        save = ImGui::Button(core::tr("Save"));
+        save = save || (dirty && shortcuts && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_S));
+        ImGui::SameLine();
+
+        if (ImGui::Button(core::tr("Discard")))
+        {
+            m_openDiscard = true;
+        }
+
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::BeginDisabled(!m_draft->HasChanges());
+        undo = ImGui::Button(core::tr("Undo"));
+        undo = undo || (shortcuts && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_Z));
+        ImGui::EndDisabled();
+
+        if (dirty)
+        {
+            ImGui::PushStyleColor(ImGuiCol_Text, UNSAVED_COLOR);
+            ImGui::TextUnformatted(core::tr("Not saved"));
+            ImGui::PopStyleColor();
+        }
+        else
+        {
+            ImGui::TextDisabled("%s", core::tr("Saved"));
+        }
+
+        const core::Repertoire& repertoire{ m_draft->Get() };
+
+        ImGui::SeparatorText(repertoire.Name().c_str());
         ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyle().Colors[ImGuiCol_TextDisabled]);
         ImGui::TextWrapped("%s", core::tr_format("{} - {} cards (your moves), {} moves in all",
-                                                 ColorName(repertoire->GetColor()), repertoire->Cards().size(),
-                                                 repertoire->LiveMoveCount())
+                                                 ColorName(repertoire.GetColor()), repertoire.Cards().size(),
+                                                 repertoire.LiveMoveCount())
                                      .c_str());
         ImGui::PopStyleColor();
 
@@ -690,25 +799,44 @@ void sg::chess::ui::TrainingScreen::DrawEditor()
 
     ImGui::End();
 
+    // The repertoire changes only after it has been drawn.
+    if (save)
+    {
+        static_cast<void>(SaveDraft());
+    }
+
+    if (undo)
+    {
+        Undo();
+    }
+
+    if (!m_deleteMoveId.empty())
+    {
+        static_cast<void>(m_draft->RemoveMoveAndFollowing(m_deleteMoveId, std::time(nullptr), BoardLine()));
+        m_deleteMoveId.clear();
+    }
+
     if (close)
     {
-        CloseEditor();
+        if (m_draft->HasChanges())
+        {
+            m_quitAfterLeave = false;
+            m_openLeave = true;
+        }
+        else
+        {
+            CloseEditor();
+        }
     }
 }
 
 void sg::chess::ui::TrainingScreen::DrawMoveList()
 {
-    const core::Repertoire* repertoire{ Open() };
-
-    if (repertoire == nullptr)
-    {
-        return;
-    }
-
+    const core::Repertoire& repertoire{ m_draft->Get() };
     const std::string key{ core::position_key(m_game.Current().info.position) };
-    const std::vector<const core::RepertoireMove*> moves{ repertoire->MovesFrom(key) };
+    const std::vector<const core::RepertoireMove*> moves{ repertoire.MovesFrom(key) };
 
-    ImGui::TextUnformatted(repertoire->IsUsersTurn(key) ? core::tr("Your move in the repertoire")
+    ImGui::TextUnformatted(repertoire.IsUsersTurn(key) ? core::tr("Your move in the repertoire")
                                                         : core::tr("Replies of the opponent"));
 
     if (moves.empty())
@@ -736,7 +864,6 @@ void sg::chess::ui::TrainingScreen::DrawMoveList()
         if (ImGui::SmallButton(core::tr("Delete")))
         {
             m_deleteMoveId = moves[i]->id;
-            m_openDeleteMove = true;
         }
 
         ImGui::PopID();
@@ -773,10 +900,16 @@ void sg::chess::ui::TrainingScreen::DrawPopups()
         m_openDeleteRepertoire = false;
     }
 
-    if (m_openDeleteMove)
+    if (m_openDiscard)
     {
-        ImGui::OpenPopup(DELETE_MOVE_POPUP);
-        m_openDeleteMove = false;
+        ImGui::OpenPopup(DISCARD_POPUP);
+        m_openDiscard = false;
+    }
+
+    if (m_openLeave)
+    {
+        ImGui::OpenPopup(LEAVE_POPUP);
+        m_openLeave = false;
     }
 
     if (m_openConflict)
@@ -794,7 +927,8 @@ void sg::chess::ui::TrainingScreen::DrawPopups()
     DrawNewPopup();
     DrawImportPopup();
     DrawDeleteRepertoirePopup();
-    DrawDeleteMovePopup();
+    DrawDiscardPopup();
+    DrawLeavePopup();
     DrawConflictPopup();
     DrawErrorPopup();
 }
@@ -837,12 +971,8 @@ void sg::chess::ui::TrainingScreen::DrawNewPopup()
     {
         core::Repertoire repertoire{ core::make_uuid(), name, m_newColor, core::RepertoireSource::MANUAL,
                                      std::time(nullptr) };
-        const std::string id{ repertoire.Id() };
 
-        Save(repertoire);
-        m_repertoires.push_back(std::move(repertoire));
-        RefreshCounts();
-        OpenEditor(id);
+        OpenEditor(std::move(repertoire), true);
         ImGui::CloseCurrentPopup();
     }
 
@@ -915,32 +1045,27 @@ void sg::chess::ui::TrainingScreen::DrawDeleteRepertoirePopup()
     ImGui::EndPopup();
 }
 
-void sg::chess::ui::TrainingScreen::DrawDeleteMovePopup()
+void sg::chess::ui::TrainingScreen::DrawDiscardPopup()
 {
     CenterNextDialog();
 
-    if (!ImGui::BeginPopupModal(core::tr_id("Delete line", DELETE_MOVE_POPUP).c_str(), nullptr, DIALOG_FLAGS))
+    if (!ImGui::BeginPopupModal(core::tr_id("Discard changes", DISCARD_POPUP).c_str(), nullptr, DIALOG_FLAGS))
     {
         return;
     }
 
-    ImGui::TextUnformatted(core::tr("Delete this move and the line that follows it?"));
-    ImGui::TextDisabled("%s", core::tr("Positions that another line reaches stay."));
+    ImGui::TextUnformatted(m_draft && m_draft->IsNew()
+                               ? core::tr("The repertoire has never been saved. Discard it?")
+                               : core::tr("Discard all changes since the last save?"));
     ImGui::Spacing();
 
     PushDangerButton();
-    const bool confirmed{ ImGui::Button(core::tr("Delete")) };
+    const bool confirmed{ ImGui::Button(core::tr("Discard")) };
     PopDangerButton();
 
     if (confirmed)
     {
-        if (core::Repertoire* repertoire{ Open() })
-        {
-            static_cast<void>(repertoire->RemoveMoveAndFollowing(m_deleteMoveId, std::time(nullptr)));
-            Save(*repertoire);
-            RefreshCounts();
-        }
-
+        Discard();
         ImGui::CloseCurrentPopup();
     }
 
@@ -952,6 +1077,64 @@ void sg::chess::ui::TrainingScreen::DrawDeleteMovePopup()
     }
 
     ImGui::EndPopup();
+}
+
+void sg::chess::ui::TrainingScreen::DrawLeavePopup()
+{
+    CenterNextDialog();
+
+    if (!ImGui::BeginPopupModal(core::tr_id("Unsaved changes", LEAVE_POPUP).c_str(), nullptr, DIALOG_FLAGS))
+    {
+        return;
+    }
+
+    if (m_draft)
+    {
+        ImGui::TextUnformatted(
+            core::tr_format("The repertoire \"{}\" has changes that are not saved.", m_draft->Get().Name()).c_str());
+    }
+
+    ImGui::Spacing();
+
+    bool leave{ false };
+
+    if (ImGui::Button(core::tr("Save")))
+    {
+        // If saving fails, the editor stays open and the error dialog comes.
+        leave = SaveDraft();
+        ImGui::CloseCurrentPopup();
+    }
+
+    ImGui::SameLine();
+
+    PushDangerButton();
+    const bool discard{ ImGui::Button(core::tr("Discard")) };
+    PopDangerButton();
+
+    if (discard)
+    {
+        leave = true;
+        ImGui::CloseCurrentPopup();
+    }
+
+    ImGui::SameLine();
+
+    if (ImGui::Button(core::tr("Cancel")))
+    {
+        ImGui::CloseCurrentPopup();
+    }
+
+    ImGui::EndPopup();
+
+    if (leave)
+    {
+        CloseEditor();
+
+        if (m_quitAfterLeave)
+        {
+            m_quit();
+        }
+    }
 }
 
 void sg::chess::ui::TrainingScreen::DrawConflictPopup()
@@ -978,8 +1161,10 @@ void sg::chess::ui::TrainingScreen::DrawConflictPopup()
     {
         const Conflict conflict{ *m_conflict };
 
+        std::vector<std::string> line{ BoardLine() };
+
         PlayOnBoard(conflict.move.uci);
-        static_cast<void>(AddToRepertoire(conflict.move, true));
+        static_cast<void>(AddToRepertoire(conflict.move, true, std::move(line)));
         m_conflict.reset();
         ImGui::CloseCurrentPopup();
     }

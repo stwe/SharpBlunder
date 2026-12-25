@@ -63,10 +63,15 @@ Working today:
   fall together. "New repertoire" makes an empty one, "Import from PGN" reads a PGN file, chosen in the file dialog of the program, or pasted text (for example
   the download of a lichess study): every chapter can be chosen, comments, arrows and circles are ignored, chapters with
   another start position are skipped, and a report says what was imported. If a study has several moves of yours in a
-  position, the first one is used and the number of skipped ones is reported. "Edit" opens a board: every move that
-  is played is put into the repertoire and saved at once. If you play another move of your own in a position, you are
-  asked whether the old one is replaced. The list next to the board shows the moves of the repertoire in the
-  position (a click plays one, "Delete" removes it with the line that follows). The overview counts new, due and
+  position, the first one is used and the number of skipped ones is reported. "Edit" opens a board on a
+  working copy: every move that is played goes into the copy, and the file is written only with "Save" (Ctrl+S).
+  "Undo" (Ctrl+Z) takes back the changes one by one, down to the last save, and "Discard" all of them. A new
+  repertoire gets its file with the first save. If you play another move of your own in a position, you are asked
+  whether the old one is replaced. The list next to the board shows the moves of the repertoire in the position
+  (a click plays one, "Delete" removes it with the line that follows). Changes that are not saved stay when you go
+  to another page; going back to the list or closing the window asks what to do with them. They are lost if the
+  program is killed or crashes.
+  The overview counts new, due and
   learned cards per repertoire. The files are in `~/SharpBlunder/repertoire/` (`repertoires/<id>.json`, and the
   learning history in `reviews/<device>.jsonl`, one file per device), so that the folder can be synchronised, e.g.
   with Nextcloud. Learning and reviewing the cards follows in a later step
@@ -187,7 +192,8 @@ src/core/      chess model without any graphics: Position, Move, Piece, SAN nota
                Log and Assert (the log file, and the checks of a debug build), DataFiles (the stored data and its removal),
                and for the analysis of a game: Assessment (judges the moves), GameAnalysis (the saved file),
                AnalysisJob (the main line of a game and the run over it), PositionEvaluator (interface), TutorText,
-               and for the opening training: Repertoire (graph of positions), RepertoireStore (JSON files), ReviewLog
+               and for the opening training: Repertoire (graph of positions), RepertoireDraft (working copy
+               of the editor), RepertoireStore (JSON files), ReviewLog
                (learning history), Scheduler (Leitner boxes), StudyImport (PGN of a study), Uuid
 src/engine/    Stockfish as a child process (Engine), the rules from Stockfish (StockfishRules), the live
                analysis (Analyzer), the parser for its UCI lines, StockfishEvaluator (one position after the other for
