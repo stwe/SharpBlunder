@@ -29,6 +29,7 @@
 #include "core/ReviewLog.h"
 #include "core/Util.h"
 #include "core/Uuid.h"
+#include "ui/BoardHelpers.h"
 #include "ui/GameBoard.h"
 #include "ui/Layout.h"
 #include "ui/screens/TrainingScreen.h"
@@ -236,34 +237,7 @@ void sg::chess::ui::TrainingScreen::Draw(sf::RenderTarget& t_target)
         return;
     }
 
-    const auto& entry{ m_game.Current() };
-    const auto& position{ entry.info.position };
-
-    BoardOverlay overlay;
-    overlay.lastMove = entry.move;
-
-    if (entry.info.inCheck)
-    {
-        overlay.checkedSquare = position.KingSquare(position.SideToMove());
-    }
-
-    overlay.selectedSquare = m_input.SelectedSquare();
-    overlay.targetSquares = m_input.TargetSquares(entry.info);
-
-    if (m_input.IsDragging() && overlay.selectedSquare)
-    {
-        if (const auto piece{ position.At(*overlay.selectedSquare) })
-        {
-            overlay.dragged = BoardOverlay::DraggedPiece{ *piece, m_input.CursorPosition() };
-        }
-    }
-
-    if (m_input.IsPromotionPending())
-    {
-        overlay.promotionColor = position.SideToMove();
-    }
-
-    m_view.Draw(t_target, position, overlay);
+    m_view.Draw(t_target, m_game.Current().info.position, board_overlay(m_game, m_input));
 }
 
 void sg::chess::ui::TrainingScreen::DrawGui()
@@ -461,7 +435,7 @@ void sg::chess::ui::TrainingScreen::OnBoardMove(const core::Move& t_move)
         return;
     }
 
-    const std::vector<std::string> line{ BoardLine() };
+    const std::vector<std::string> line{ board_line(m_game) };
     const std::string fromKey{ core::position_key(m_game.Current().info.position) };
 
     if (!m_game.Play(t_move))
@@ -500,68 +474,10 @@ sg::chess::core::Repertoire::AddResult sg::chess::ui::TrainingScreen::AddToReper
 
 void sg::chess::ui::TrainingScreen::PlayOnBoard(const std::string& t_uci)
 {
-    const auto move{ core::Move::FromUci(t_uci) };
-
-    if (move && m_game.Current().info.IsLegal(*move) && m_game.Play(*move))
+    if (play_uci(m_game, t_uci))
     {
         m_input.Reset();
     }
-}
-
-std::vector<const sg::chess::core::GameState::Node*> sg::chess::ui::TrainingScreen::Chain() const
-{
-    std::vector<const core::GameState::Node*> chain;
-    core::GameState::NodeId id{ m_game.CurrentId() };
-
-    while (true)
-    {
-        const core::GameState::Node& node{ m_game.At(id) };
-
-        if (!node.parent)
-        {
-            break;
-        }
-
-        chain.push_back(&node);
-        id = *node.parent;
-    }
-
-    std::ranges::reverse(chain);
-
-    return chain;
-}
-
-std::vector<std::string> sg::chess::ui::TrainingScreen::BoardLine() const
-{
-    std::vector<std::string> line;
-
-    for (const core::GameState::Node* node : Chain())
-    {
-        if (node->move)
-        {
-            line.push_back(node->move->ToUci());
-        }
-    }
-
-    return line;
-}
-
-std::string sg::chess::ui::TrainingScreen::LineText() const
-{
-    const std::vector<const core::GameState::Node*> chain{ Chain() };
-    std::string text;
-
-    for (std::size_t ply{ 0 }; ply < chain.size(); ++ply)
-    {
-        if (ply % 2 == 0)
-        {
-            text += std::to_string(ply / 2 + 1) + ". ";
-        }
-
-        text += chain[ply]->san + " ";
-    }
-
-    return text;
 }
 
 //-------------------------------------------------
@@ -791,7 +707,7 @@ void sg::chess::ui::TrainingScreen::DrawEditor()
         }
 
         ImGui::Spacing();
-        ImGui::TextWrapped("%s", LineText().c_str());
+        ImGui::TextWrapped("%s", board_line_text(m_game).c_str());
         ImGui::Separator();
 
         DrawMoveList();
@@ -812,7 +728,7 @@ void sg::chess::ui::TrainingScreen::DrawEditor()
 
     if (!m_deleteMoveId.empty())
     {
-        static_cast<void>(m_draft->RemoveMoveAndFollowing(m_deleteMoveId, std::time(nullptr), BoardLine()));
+        static_cast<void>(m_draft->RemoveMoveAndFollowing(m_deleteMoveId, std::time(nullptr), board_line(m_game)));
         m_deleteMoveId.clear();
     }
 
@@ -1168,7 +1084,7 @@ void sg::chess::ui::TrainingScreen::DrawConflictPopup()
     {
         const Conflict conflict{ *m_conflict };
 
-        std::vector<std::string> line{ BoardLine() };
+        std::vector<std::string> line{ board_line(m_game) };
 
         PlayOnBoard(conflict.move.uci);
         static_cast<void>(AddToRepertoire(conflict.move, true, std::move(line)));

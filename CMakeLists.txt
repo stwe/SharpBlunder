@@ -128,6 +128,7 @@ add_executable(SharpBlunder
         src/net/GamesSyncer.cpp
 
         src/ui/App.cpp
+        src/ui/BoardHelpers.cpp
         src/ui/BoardView.cpp
         src/ui/EnginePanel.cpp
         src/ui/EngineSetup.cpp

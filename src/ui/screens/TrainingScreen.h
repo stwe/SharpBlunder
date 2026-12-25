@@ -276,27 +276,6 @@ namespace sg::chess::ui
          */
         void PlayOnBoard(const std::string& t_uci);
 
-        /**
-         * @brief Gives the positions of the board that lead to the one shown, without the start position.
-         *
-         * @return The nodes, the first move first. Valid until the board changes.
-         */
-        [[nodiscard]] std::vector<const core::GameState::Node*> Chain() const;
-
-        /**
-         * @brief Gives the moves that lead to the position on the board.
-         *
-         * @return The moves in UCI notation.
-         */
-        [[nodiscard]] std::vector<std::string> BoardLine() const;
-
-        /**
-         * @brief Builds the text of the moves that lead to the position on the board, e.g. "1. e4 e5 2. Nf3".
-         *
-         * @return The text. Empty at the start position.
-         */
-        [[nodiscard]] std::string LineText() const;
-
         //-------------------------------------------------
         // Drawing
         //-------------------------------------------------
