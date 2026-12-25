@@ -864,10 +864,14 @@ void sg::chess::ui::TrainingScreen::DrawMoveList()
 
         ImGui::SameLine();
 
+        PushDangerButton();
+
         if (ImGui::SmallButton(core::tr("Delete")))
         {
             m_deleteMoveId = moves[i]->id;
         }
+
+        PopDangerButton();
 
         ImGui::PopID();
     }
