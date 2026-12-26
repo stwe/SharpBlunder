@@ -167,6 +167,9 @@ sg::chess::ui::TrainingScreen::TrainingScreen(const PieceSet& t_pieces, core::Ru
     , m_view(GameBoard::BOARD_ORIGIN, GameBoard::SQUARE_SIZE, t_pieces)
     , m_input(m_view)
     , m_game(t_rules)
+    , m_practice(t_pieces, t_rules,
+                 [this](const std::string& t_repertoireId, const core::Card& t_card, const bool t_correct)
+                 { Record(t_repertoireId, t_card, t_correct); })
 {
 }
 
@@ -181,7 +184,7 @@ std::string_view sg::chess::ui::TrainingScreen::Title() const noexcept
 
 void sg::chess::ui::TrainingScreen::OnEnter()
 {
-    if (!m_draft)
+    if (!m_draft && !m_practice.IsOpen())
     {
         Reload();
     }
@@ -189,6 +192,17 @@ void sg::chess::ui::TrainingScreen::OnEnter()
 
 void sg::chess::ui::TrainingScreen::HandleEvent(const sf::Event& t_event)
 {
+    if (m_practice.IsOpen())
+    {
+        // Nothing moves on the board while a dialog is open.
+        if (!ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel))
+        {
+            m_practice.HandleEvent(t_event);
+        }
+
+        return;
+    }
+
     if (!m_draft || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel))
     {
         return;
@@ -230,8 +244,15 @@ void sg::chess::ui::TrainingScreen::HandleEvent(const sf::Event& t_event)
     }
 }
 
+void sg::chess::ui::TrainingScreen::Update(const sf::Time t_dt)
+{
+    m_practice.Update(t_dt);
+}
+
 void sg::chess::ui::TrainingScreen::Draw(sf::RenderTarget& t_target)
 {
+    m_practice.Draw(t_target);
+
     if (!m_draft)
     {
         return;
@@ -242,7 +263,17 @@ void sg::chess::ui::TrainingScreen::Draw(sf::RenderTarget& t_target)
 
 void sg::chess::ui::TrainingScreen::DrawGui()
 {
-    if (!m_draft)
+    if (m_practice.IsOpen())
+    {
+        m_practice.DrawGui();
+
+        // The session has changed what is new, due and learned.
+        if (!m_practice.IsOpen())
+        {
+            RefreshCounts();
+        }
+    }
+    else if (!m_draft)
     {
         DrawOverview();
     }
@@ -258,6 +289,7 @@ void sg::chess::ui::TrainingScreen::DrawGui()
 void sg::chess::ui::TrainingScreen::SetBoardTheme(const core::BoardTheme t_theme) noexcept
 {
     m_view.SetTheme(t_theme);
+    m_practice.SetBoardTheme(t_theme);
 }
 
 //-------------------------------------------------
@@ -278,6 +310,42 @@ void sg::chess::ui::TrainingScreen::Reload()
                     history.events.size(), m_problems.size());
 
     RefreshCounts();
+}
+
+void sg::chess::ui::TrainingScreen::StartPractice(const core::Repertoire& t_repertoire)
+{
+    const std::int64_t now{ std::time(nullptr) };
+    const core::TrainingQueue queue{ core::build_queue(
+        t_repertoire, m_state, core::day_number(now, m_utcOffset),
+        core::Settings::Training::ClampNewCards(m_settings.training.newCardsPerDay)) };
+
+    core::Log::Info("Training: practice of the repertoire {} with {} due and {} new cards", t_repertoire.Id(),
+                    queue.due.size(), queue.fresh.size());
+    m_practice.Start(t_repertoire, queue);
+}
+
+void sg::chess::ui::TrainingScreen::Record(const std::string& t_repertoireId, const core::Card& t_card,
+                                           const bool t_correct)
+{
+    // The protocol has one file per device, so the device needs its id first.
+    if (core::ensure_device_id(m_settings))
+    {
+        if (const auto problem{ m_apply() })
+        {
+            core::Log::Error("Training: the id of the device was not saved: {}", *problem);
+        }
+    }
+
+    const core::ReviewEvent event{ std::time(nullptr), t_repertoireId, t_card.positionKey, t_card.uci,
+                                   t_correct, m_settings.training.deviceId };
+
+    if (const auto problem{ core::append_review_event(core::review_files_folder(m_folder), event) })
+    {
+        core::Log::Error("Training: an answer was not saved: {}", *problem);
+        ShowError(core::tr_format("The answer could not be saved: {}", *problem));
+    }
+
+    m_state.Add(event, m_utcOffset);
 }
 
 void sg::chess::ui::TrainingScreen::RefreshCounts()
@@ -514,7 +582,8 @@ void sg::chess::ui::TrainingScreen::DrawOverview()
         ImGui::Spacing();
 
         // "Bearbeiten" is longer than "Edit": both buttons are as wide as the longer text.
-        const float actionWidth{ std::max(ButtonWidth(core::tr("Edit")), ButtonWidth(core::tr("Delete"))) };
+        const float actionWidth{ std::max({ ButtonWidth(core::tr("Practice")), ButtonWidth(core::tr("Edit")),
+                                            ButtonWidth(core::tr("Delete")) }) };
 
         if (m_repertoires.empty())
         {
@@ -531,7 +600,7 @@ void sg::chess::ui::TrainingScreen::DrawOverview()
             ImGui::TableSetupColumn(core::tr("Due"));
             ImGui::TableSetupColumn(core::tr("Learned"));
             ImGui::TableSetupColumn("##actions", ImGuiTableColumnFlags_WidthFixed,
-                                    actionWidth * 2.0f + ImGui::GetStyle().ItemSpacing.x
+                                    actionWidth * 3.0f + 2.0f * ImGui::GetStyle().ItemSpacing.x
                                         + 2.0f * ImGui::GetStyle().CellPadding.x);
             ImGui::TableHeadersRow();
 
@@ -561,6 +630,22 @@ void sg::chess::ui::TrainingScreen::DrawOverview()
                 ImGui::TableNextColumn();
                 ImGui::Text("%zu", counts.learned);
                 ImGui::TableNextColumn();
+
+                ImGui::BeginDisabled(newToday == 0 && counts.due == 0);
+
+                if (ImGui::Button(core::tr("Practice"), { actionWidth, 0.0f }))
+                {
+                    StartPractice(repertoire);
+                }
+
+                ImGui::EndDisabled();
+
+                if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled) && newToday == 0 && counts.due == 0)
+                {
+                    ImGui::SetTooltip("%s", core::tr("Nothing to practise today."));
+                }
+
+                ImGui::SameLine();
 
                 if (ImGui::Button(core::tr("Edit"), { actionWidth, 0.0f }))
                 {

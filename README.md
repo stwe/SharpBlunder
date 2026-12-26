@@ -4,7 +4,7 @@ A desktop chess opening trainer and analysis board for Linux, written in C++23 w
 [SFML 3](https://www.sfml-dev.org/) and [Dear ImGui](https://github.com/ocornut/imgui).
 The rules of chess come from [Stockfish](https://stockfishchess.org/), which runs as a child process.
 
-> **Status: work in progress.** The analysis board, the game list, the game analysis and the editor of opening repertoires work. Learning and reviewing the repertoires is not finished yet.
+> **Status: work in progress.** The analysis board, the game list, the game analysis, the editor of opening repertoires and practising their cards work.
 
 ## Features
 
@@ -74,7 +74,11 @@ Working today:
   The overview counts new, due and
   learned cards per repertoire. The files are in `~/SharpBlunder/repertoire/` (`repertoires/<id>.json`, and the
   learning history in `reviews/<device>.jsonl`, one file per device), so that the folder can be synchronised, e.g.
-  with Nextcloud. Learning and reviewing the cards follows in a later step
+  with Nextcloud. "Practice" asks the due cards of a
+  repertoire and then the new ones (at most 10 new cards a day over all repertoires). The program plays the way to
+  the position, and you play your move. An arrow shows a new move first; a few cards later it is asked without
+  help. After a wrong move the arrow shows the right one, and the card comes again until you find it. Only the first
+  answer without help goes into the learning history. A click on the board skips the moves that the program plays
 - English and German. The language is chosen on the settings page (`auto` follows the system). The chess notation is not translated: moves stay `Nc6` and PGN files always use English tags and values,
   so they work everywhere. Terms such as Remis, Matt and Patt are used in German
 - The page My Games (Meine Partien) fetches your games from chess.com with its public API and lists them: result,
@@ -98,7 +102,7 @@ Working today:
 Planned, not implemented yet:
 
 - Import and analysis of your games from lichess.org
-- Learning and reviewing the cards of the opening repertoires (spaced repetition), evaluations of the moves in the list
+- Practising whole lines of a repertoire from the start, evaluations of the moves in the list
 - Synchronization of the learning data with a server, and an Android app that uses it
 
 ## Requirements
@@ -194,7 +198,8 @@ src/core/      chess model without any graphics: Position, Move, Piece, SAN nota
                AnalysisJob (the main line of a game and the run over it), PositionEvaluator (interface), TutorText,
                and for the opening training: Repertoire (graph of positions), RepertoireDraft (working copy
                of the editor), RepertoireStore (JSON files), ReviewLog
-               (learning history), Scheduler (Leitner boxes), StudyImport (PGN of a study), Uuid
+               (learning history), Scheduler (Leitner boxes), TrainingSession
+               (course of a practice session), StudyImport (PGN of a study), Uuid
 src/engine/    Stockfish as a child process (Engine), the rules from Stockfish (StockfishRules), the live
                analysis (Analyzer), the parser for its UCI lines, StockfishEvaluator (one position after the other for
                the analysis of a game) and AnalysisWorker (runs it in a thread)

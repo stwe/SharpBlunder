@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-24 15:45+0000\n"
+"POT-Creation-Date: 2026-12-25 16:06+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -199,7 +199,7 @@ msgstr ""
 msgid "Average loss (cp)"
 msgstr ""
 
-#: src/ui/screens/TrainingScreen.cpp
+#: src/ui/PracticeView.cpp src/ui/screens/TrainingScreen.cpp
 msgid "Back to the list"
 msgstr ""
 
@@ -280,6 +280,10 @@ msgstr ""
 
 #: src/ui/screens/TrainingScreen.cpp
 msgid "Cards"
+msgstr ""
+
+#: src/ui/PracticeView.cpp
+msgid "Cards left: {}"
 msgstr ""
 
 #: src/ui/screens/TrainingScreen.cpp
@@ -463,6 +467,10 @@ msgstr ""
 
 #: src/ui/EngineSetup.cpp src/ui/screens/SettingsScreen.cpp
 msgid "Empty: search for \"stockfish\""
+msgstr ""
+
+#: src/ui/PracticeView.cpp
+msgid "End practice"
 msgstr ""
 
 #: src/ui/EnginePanel.cpp src/ui/screens/SettingsScreen.cpp
@@ -708,8 +716,16 @@ msgstr ""
 msgid "New game"
 msgstr ""
 
+#: src/ui/PracticeView.cpp
+msgid "New move: play {}."
+msgstr ""
+
 #: src/ui/screens/TrainingScreen.cpp
 msgid "New repertoire"
+msgstr ""
+
+#: src/ui/PracticeView.cpp
+msgid "Newly learned: {}"
 msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp
@@ -736,12 +752,20 @@ msgstr ""
 msgid "Not implemented yet."
 msgstr ""
 
+#: src/ui/PracticeView.cpp
+msgid "Not right. The move is {}."
+msgstr ""
+
 #: src/ui/screens/TrainingScreen.cpp
 msgid "Not saved"
 msgstr ""
 
 #: src/ui/GameDetails.cpp
 msgid "Not understood. Try 15+10, 5 min + 3 s or 90 s"
+msgstr ""
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Nothing to practise today."
 msgstr ""
 
 #: src/ui/screens/TrainingScreen.cpp
@@ -810,6 +834,14 @@ msgstr ""
 msgid "Position (FEN)"
 msgstr ""
 
+#: src/ui/screens/TrainingScreen.cpp
+msgid "Practice"
+msgstr ""
+
+#: src/ui/PracticeView.cpp
+msgid "Practice finished."
+msgstr ""
+
 #: src/ui/GameDetails.cpp
 msgid "Presets"
 msgstr ""
@@ -876,6 +908,14 @@ msgstr ""
 
 #: src/ui/GameDetails.cpp src/ui/screens/MyGamesScreen.cpp
 msgid "Result"
+msgstr ""
+
+#: src/ui/PracticeView.cpp
+msgid "Right."
+msgstr ""
+
+#: src/ui/PracticeView.cpp
+msgid "Right: {}"
 msgstr ""
 
 #: src/ui/GameDetails.cpp
@@ -1017,6 +1057,10 @@ msgstr ""
 
 #: src/ui/screens/GameAnalysisScreen.cpp
 msgid "The analysis was stopped."
+msgstr ""
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "The answer could not be saved: {}"
 msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp
@@ -1256,6 +1300,10 @@ msgstr ""
 msgid "Win"
 msgstr ""
 
+#: src/ui/PracticeView.cpp
+msgid "Wrong: {}"
+msgstr ""
+
 #. TRANSLATORS: The order of the date on the list of games. YYYY is the year, MM the month and DD the day.
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "YYYY-MM-DD"
@@ -1271,6 +1319,10 @@ msgstr ""
 
 #: src/ui/screens/TrainingScreen.cpp
 msgid "Your move in the repertoire"
+msgstr ""
+
+#: src/ui/PracticeView.cpp
+msgid "Your move."
 msgstr ""
 
 #: src/ui/screens/TrainingScreen.cpp

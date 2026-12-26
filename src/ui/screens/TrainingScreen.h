@@ -40,6 +40,7 @@
 #include "ui/BoardView.h"
 #include "ui/FileDialog.h"
 #include "ui/MoveInput.h"
+#include "ui/PracticeView.h"
 #include "ui/PieceSet.h"
 #include "ui/Screen.h"
 
@@ -129,6 +130,13 @@ namespace sg::chess::ui
         void HandleEvent(const sf::Event& t_event) override;
 
         /**
+         * @brief Lets the program play its moves in a practice session.
+         *
+         * @param t_dt The time since the last call.
+         */
+        void Update(sf::Time t_dt) override;
+
+        /**
          * @brief Draws the board of the editor.
          *
          * @param t_target The surface to draw on.
@@ -194,6 +202,22 @@ namespace sg::chess::ui
          * @brief Reads all repertoires and the learning history, and counts the cards.
          */
         void Reload();
+
+        /**
+         * @brief Starts to practise what is due and new today.
+         *
+         * @param t_repertoire The repertoire.
+         */
+        void StartPractice(const core::Repertoire& t_repertoire);
+
+        /**
+         * @brief Writes an answer into the learning protocol.
+         *
+         * @param t_repertoireId The id of the repertoire.
+         * @param t_card The card.
+         * @param t_correct Whether the answer was right.
+         */
+        void Record(const std::string& t_repertoireId, const core::Card& t_card, bool t_correct);
 
         /**
          * @brief Counts the new, due and learned cards of every repertoire again.
@@ -379,6 +403,7 @@ namespace sg::chess::ui
         BoardView m_view; ///< The board of the editor
         MoveInput m_input; ///< The mouse input on the board
         core::GameState m_game; ///< What was played on the board
+        PracticeView m_practice; ///< The practice session, if one is open
         std::optional<core::RepertoireDraft> m_draft; ///< The repertoire in the editor. Empty: the overview is shown
 
         std::array<char, 256> m_newName{}; ///< The name in the dialog for a new repertoire

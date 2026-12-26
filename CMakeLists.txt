@@ -145,6 +145,7 @@ add_executable(SharpBlunder
         src/ui/TutorPanel.cpp
         src/ui/NavigationBar.cpp
         src/ui/PieceSet.cpp
+        src/ui/PracticeView.cpp
         src/ui/ScreenManager.cpp
         src/ui/Window.cpp
 
