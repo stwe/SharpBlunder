@@ -573,6 +573,7 @@ add_executable(DataFilesTests
         tests/DataFilesTests.cpp
 
         src/core/DataFiles.cpp
+        src/core/Uuid.cpp
 )
 
 target_include_directories(DataFilesTests PRIVATE src tests)

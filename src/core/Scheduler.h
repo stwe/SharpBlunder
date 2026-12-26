@@ -219,4 +219,20 @@ namespace sg::chess::core
      */
     [[nodiscard]] TrainingQueue build_queue(const Repertoire& t_repertoire, const ReviewState& t_state,
                                             std::int64_t t_day, int t_newPerDay);
+    /**
+     * @brief Gives the cards of a practice that the user starts himself.
+     *
+     * These are the cards of build_queue(). If there are none, the work of today is done, and the user who wants to
+     * go on gets another portion of new cards, as large as the daily one, although the limit is reached.
+     *
+     * @param t_repertoire The repertoire.
+     * @param t_state The state of the cards.
+     * @param t_day Today, see day_number().
+     * @param t_newPerDay The daily limit of new cards.
+     *
+     * @return The cards. Empty only if nothing is due and no card is new (or the limit is not positive).
+     */
+    [[nodiscard]] TrainingQueue build_practice_queue(const Repertoire& t_repertoire, const ReviewState& t_state,
+                                                     std::int64_t t_day, int t_newPerDay);
+
 }

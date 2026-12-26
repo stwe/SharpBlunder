@@ -265,6 +265,52 @@ namespace
         CHECK(sg::chess::core::build_queue(repertoire, state, 102, -5).fresh.empty());
     }
 
+    void TestPracticeQueue()
+    {
+        using sg::chess::core::ReviewState;
+
+        const sg::chess::core::Repertoire repertoire{ MakeChain() };
+        const auto queue = [&repertoire](const ReviewState& t_state, const std::int64_t t_day, const int t_limit)
+        { return sg::chess::core::build_practice_queue(repertoire, t_state, t_day, t_limit); };
+
+        // While the day has something to do, it is the normal queue.
+        CHECK(queue(ReviewState{}, 200, 1).fresh.size() == 1);
+
+        CHECK(queue(ReviewState{}, 200, -5).fresh.empty());
+
+        // One card begun and a limit of two: one is left for today, not a whole portion.
+        ReviewState one;
+        one.Add({ 200 * 86400, repertoire.Id(), START, "e2e4", true, "device" }, 0);
+        CHECK(queue(one, 200, 2).fresh.size() == 1);
+
+        // Two cards begun today reach a limit of two: the next portion comes all the same.
+        ReviewState state;
+        for (const sg::chess::core::Card& card : sg::chess::core::build_queue(repertoire, state, 200, 2).fresh)
+        {
+            state.Add({ 200 * 86400, repertoire.Id(), card.positionKey, card.uci, true, "device" }, 0);
+        }
+
+        CHECK(sg::chess::core::build_queue(repertoire, state, 200, 2).fresh.empty());
+        CHECK(queue(state, 200, 2).fresh.size() == 2);
+        CHECK(queue(state, 200, 1).fresh.size() == 1);
+        CHECK(queue(state, 200, 9).fresh.size() == 2);
+        CHECK(queue(state, 200, 0).fresh.empty());
+
+        // The next day the two cards are due, and they and the portion of the day come as usual.
+        CHECK(queue(state, 201, 1).due.size() == 2);
+        CHECK(queue(state, 201, 1).fresh.size() == 1);
+
+        // With due cards and a used up limit, only the due ones come: no extra portion.
+        CHECK(queue(state, 201, 0).fresh.empty());
+        for (const sg::chess::core::Card& card : queue(state, 201, 1).fresh)
+        {
+            state.Add({ 201 * 86400, repertoire.Id(), card.positionKey, card.uci, true, "device" }, 0);
+        }
+
+        CHECK(queue(state, 201, 1).due.size() == 2);
+        CHECK(queue(state, 201, 1).fresh.empty());
+    }
+
     void TestNewCardLimit()
     {
         using sg::chess::core::ReviewState;
@@ -361,6 +407,7 @@ int main()
     TestAdd();
     TestCounts();
     TestQueue();
+    TestPracticeQueue();
     TestNewCardLimit();
     TestNewCardLimitIsGlobal();
 

@@ -16,6 +16,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #include <algorithm>
+#include <limits>
 #include <cstddef>
 #include <utility>
 #include "core/Scheduler.h"
@@ -185,6 +186,28 @@ sg::chess::core::TrainingQueue sg::chess::core::build_queue(const Repertoire& t_
 
     const std::size_t count{ std::min(fresh.size(), new_cards_left(t_state, t_day, t_newPerDay)) };
     queue.fresh.assign(fresh.begin(), fresh.begin() + static_cast<std::ptrdiff_t>(count));
+
+    return queue;
+}
+
+sg::chess::core::TrainingQueue sg::chess::core::build_practice_queue(const Repertoire& t_repertoire,
+                                                                     const ReviewState& t_state,
+                                                                     const std::int64_t t_day, const int t_newPerDay)
+{
+    TrainingQueue queue{ build_queue(t_repertoire, t_state, t_day, t_newPerDay) };
+
+    if (!queue.due.empty() || !queue.fresh.empty() || t_newPerDay <= 0)
+    {
+        return queue;
+    }
+
+    // Without a limit all new cards come, of which one portion is taken.
+    queue = build_queue(t_repertoire, t_state, t_day, std::numeric_limits<int>::max());
+
+    if (queue.fresh.size() > static_cast<std::size_t>(t_newPerDay))
+    {
+        queue.fresh.resize(static_cast<std::size_t>(t_newPerDay));
+    }
 
     return queue;
 }
