@@ -183,17 +183,18 @@ void sg::chess::ui::PracticeView::Draw(sf::RenderTarget& t_target)
     m_view.Draw(t_target, m_game.Current().info.position, overlay);
 }
 
-void sg::chess::ui::PracticeView::DrawGui()
+bool sg::chess::ui::PracticeView::DrawGui(const std::size_t t_more)
 {
     if (!m_session)
     {
-        return;
+        return false;
     }
 
     ImGui::SetNextWindowPos({ GameBoard::PANEL_LEFT, GameBoard::PANEL_TOP });
     ImGui::SetNextWindowSize(GameBoard::PanelSize(ImGui::GetIO().DisplaySize));
 
     bool close{ false };
+    bool more{ false };
 
     if (ImGui::Begin("##training_practice", nullptr, PANEL_FLAGS))
     {
@@ -211,6 +212,12 @@ void sg::chess::ui::PracticeView::DrawGui()
             ImGui::TextUnformatted(core::tr_format("Right: {}", summary.correct).c_str());
             ImGui::TextUnformatted(core::tr_format("Wrong: {}", summary.wrong).c_str());
             ImGui::TextUnformatted(core::tr_format("Newly learned: {}", summary.learned).c_str());
+
+            if (t_more > 0)
+            {
+                ImGui::Spacing();
+                more = ImGui::Button(core::tr_format("Learn more new cards: {}", t_more).c_str());
+            }
         }
         else
         {
@@ -228,6 +235,8 @@ void sg::chess::ui::PracticeView::DrawGui()
     {
         Close();
     }
+
+    return more;
 }
 
 //-------------------------------------------------

@@ -218,6 +218,15 @@ namespace sg::chess::ui
         void StartPractice(const core::Repertoire& t_repertoire);
 
         /**
+         * @brief Gives the cards that practising a repertoire would ask now.
+         *
+         * @param t_repertoire The repertoire.
+         *
+         * @return The cards, see core::build_practice_queue().
+         */
+        [[nodiscard]] core::TrainingQueue PracticeQueue(const core::Repertoire& t_repertoire) const;
+
+        /**
          * @brief Writes an answer into the learning protocol.
          *
          * @param t_repertoireId The id of the repertoire.

@@ -234,6 +234,7 @@ namespace sg::chess::ui
         std::optional<engine::EngineCheck> m_checkResult; ///< The result of the last test
         int m_liveDepthText{ 0 }; ///< The number field for the depth of the live analysis
         int m_assessmentDepthText{ 0 }; ///< The number field for the depth of the analysis of a game
+        int m_newCardsText{ 0 }; ///< The number field for the new cards per day
         std::string m_error; ///< What went wrong when the settings were saved, or empty
         std::array<core::DataUsage, core::ALL_DATA_KINDS.size()> m_usage{}; ///< What is stored, by kind
         bool m_dataTabShown{ false }; ///< The tab "Data" was drawn in the last frame

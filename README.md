@@ -75,7 +75,8 @@ Working today:
   learned cards per repertoire. The files are in `~/SharpBlunder/repertoire/` (`repertoires/<id>.json`, and the
   learning history in `reviews/<device>.jsonl`, one file per device), so that the folder can be synchronised, e.g.
   with Nextcloud. "Practice" asks the due cards of a
-  repertoire and then the new ones (at most 10 new cards a day over all repertoires). The program plays the way to
+  repertoire and then the new ones (by default 10 new cards a day over all repertoires, `training.newCardsPerDay`,
+  on the General tab of the settings). When they are done, "Learn more" brings a further portion. The program plays the way to
   the position, and you play your move. An arrow shows a new move first; a few cards later it is asked without
   help. After a wrong move the arrow shows the right one, and the card comes again until you find it. Only the first
   answer without help goes into the learning history. A click on the board skips the moves that the program plays

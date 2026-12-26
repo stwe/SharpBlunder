@@ -18,6 +18,7 @@
 #pragma once
 
 #include <SFML/Graphics.hpp>
+#include <cstddef>
 #include <deque>
 #include <functional>
 #include <imgui.h>
@@ -98,6 +99,20 @@ namespace sg::chess::ui
         void Close() noexcept;
 
         /**
+         * @brief Tells whether the last card of the session is done.
+         *
+         * @return True at the end of a session that is still open.
+         */
+        [[nodiscard]] bool IsFinished() const noexcept { return m_session && m_session->IsDone() && !IsBusy(); }
+
+        /**
+         * @brief Gives the id of the repertoire that is practised.
+         *
+         * @return The id, or an empty string without a session.
+         */
+        [[nodiscard]] std::string RepertoireId() const { return m_repertoire ? m_repertoire->Id() : std::string{}; }
+
+        /**
          * @brief Sets the colors of the board.
          *
          * @param t_theme The colors.
@@ -133,8 +148,12 @@ namespace sg::chess::ui
 
         /**
          * @brief Builds the panel next to the board. The session is closed here when the user leaves.
+         *
+         * @param t_more The number of further new cards that can be offered at the end of a session. 0: none.
+         *
+         * @return True if the user asks for them.
          */
-        void DrawGui();
+        [[nodiscard]] bool DrawGui(std::size_t t_more);
 
     private:
         //-------------------------------------------------

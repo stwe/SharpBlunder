@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-26 13:30+0000\n"
+"POT-Creation-Date: 2026-12-26 13:31+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -584,6 +584,14 @@ msgstr ""
 "Wie tief die Engine auf dem Analysebrett sucht. Dort hört sie auf. 0 "
 "bedeutet keine Grenze: Sie rechnet weiter, bis die Stellung verlassen wird."
 
+#: src/ui/screens/SettingsScreen.cpp
+msgid ""
+"How many new cards practising brings on its own each day, over all "
+"repertoires. After that you can ask for more."
+msgstr ""
+"So viele neue Karten bringt das Üben jeden Tag von sich aus, über alle "
+"Repertoires zusammen. Danach lässt sich weiterlernen."
+
 #: src/ui/screens/TrainingScreen.cpp
 msgid ""
 "If the folder is synchronised (e.g. with Nextcloud), the file goes there "
@@ -672,6 +680,14 @@ msgid "Last year"
 msgstr "Letztes Jahr"
 
 #: src/ui/screens/TrainingScreen.cpp
+msgid "Learn more"
+msgstr "Weiterlernen"
+
+#: src/ui/PracticeView.cpp
+msgid "Learn more new cards: {}"
+msgstr "Weitere neue Karten lernen: {}"
+
+#: src/ui/screens/TrainingScreen.cpp
 msgid "Learned"
 msgstr "Gelernt"
 
@@ -736,6 +752,10 @@ msgstr "Name"
 #: src/ui/screens/AnalysisScreen.cpp src/ui/screens/TrainingScreen.cpp
 msgid "New"
 msgstr "Neu"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "New cards per day"
+msgstr "Neue Karten pro Tag"
 
 #: src/ui/screens/TrainingScreen.cpp
 msgid "New cards that may still be started today: {} (limit {} per day)"
@@ -1165,6 +1185,11 @@ msgstr ""
 msgid "The learning progress of the old move is lost."
 msgstr "Der Lernfortschritt des alten Zuges geht verloren."
 
+#: src/ui/screens/TrainingScreen.cpp
+msgid "The new cards for today are done. This brings further new cards."
+msgstr ""
+"Die neuen Karten für heute sind geschafft. Damit kommen weitere neue Karten."
+
 #: src/ui/screens/SettingsScreen.cpp
 msgid "The page My Games starts with this name. You can change it there."
 msgstr ""
@@ -1316,7 +1341,7 @@ msgstr "Zeit abgelaufen"
 msgid "Time out against insufficient material"
 msgstr "Zeit abgelaufen gegen zu wenig Material"
 
-#: src/ui/screens/TrainingScreen.cpp
+#: src/ui/screens/SettingsScreen.cpp src/ui/screens/TrainingScreen.cpp
 msgid "Training"
 msgstr "Training"
 

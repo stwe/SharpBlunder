@@ -282,7 +282,16 @@ void sg::chess::ui::TrainingScreen::DrawGui()
 {
     if (m_practice.IsOpen())
     {
-        m_practice.DrawGui();
+        // At the end of a session, the next portion of new cards is offered, if there is one.
+        const auto repertoire{ m_practice.IsFinished()
+                                   ? std::ranges::find(m_repertoires, m_practice.RepertoireId(), &core::Repertoire::Id)
+                                   : m_repertoires.end() };
+        const std::size_t more{ repertoire != m_repertoires.end() ? PracticeQueue(*repertoire).fresh.size() : 0 };
+
+        if (m_practice.DrawGui(more) && repertoire != m_repertoires.end())
+        {
+            StartPractice(*repertoire);
+        }
 
         // The session has changed what is new, due and learned.
         if (!m_practice.IsOpen())
@@ -329,12 +338,18 @@ void sg::chess::ui::TrainingScreen::Reload()
     RefreshCounts();
 }
 
-void sg::chess::ui::TrainingScreen::StartPractice(const core::Repertoire& t_repertoire)
+sg::chess::core::TrainingQueue sg::chess::ui::TrainingScreen::PracticeQueue(
+    const core::Repertoire& t_repertoire) const
 {
     const std::int64_t now{ std::time(nullptr) };
-    const core::TrainingQueue queue{ core::build_queue(
-        t_repertoire, m_state, core::day_number(now, m_utcOffset),
-        core::Settings::Training::ClampNewCards(m_settings.training.newCardsPerDay)) };
+
+    return core::build_practice_queue(t_repertoire, m_state, core::day_number(now, m_utcOffset),
+                                      core::Settings::Training::ClampNewCards(m_settings.training.newCardsPerDay));
+}
+
+void sg::chess::ui::TrainingScreen::StartPractice(const core::Repertoire& t_repertoire)
+{
+    const core::TrainingQueue queue{ PracticeQueue(t_repertoire) };
 
     core::Log::Info("Training: practice of the repertoire {} with {} due and {} new cards", t_repertoire.Id(),
                     queue.due.size(), queue.fresh.size());
@@ -599,7 +614,8 @@ void sg::chess::ui::TrainingScreen::DrawOverview()
         ImGui::Spacing();
 
         // "Bearbeiten" is longer than "Edit": both buttons are as wide as the longer text.
-        const float actionWidth{ std::max({ ButtonWidth(core::tr("Practice")), ButtonWidth(core::tr("Edit")),
+        const float actionWidth{ std::max({ ButtonWidth(core::tr("Practice")), ButtonWidth(core::tr("Learn more")),
+                                            ButtonWidth(core::tr("Edit")),
                                             ButtonWidth(core::tr("Delete")) }) };
 
         if (m_repertoires.empty())
@@ -648,18 +664,24 @@ void sg::chess::ui::TrainingScreen::DrawOverview()
                 ImGui::Text("%zu", counts.learned);
                 ImGui::TableNextColumn();
 
-                ImGui::BeginDisabled(newToday == 0 && counts.due == 0);
+                // With the work of today done, new cards can still be asked for.
+                const bool nothing{ counts.fresh == 0 && counts.due == 0 };
+                const bool more{ newToday == 0 && counts.due == 0 && counts.fresh > 0 };
 
-                if (ImGui::Button(core::tr("Practice"), { actionWidth, 0.0f }))
+                ImGui::BeginDisabled(nothing);
+
+                if (ImGui::Button(more ? core::tr("Learn more") : core::tr("Practice"), { actionWidth, 0.0f }))
                 {
                     StartPractice(repertoire);
                 }
 
                 ImGui::EndDisabled();
 
-                if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled) && newToday == 0 && counts.due == 0)
+                if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled) && (nothing || more))
                 {
-                    ImGui::SetTooltip("%s", core::tr("Nothing to practise today."));
+                    ImGui::SetTooltip("%s", nothing ? core::tr("Nothing to practise today.")
+                                                    : core::tr("The new cards for today are done. This brings further "
+                                                               "new cards."));
                 }
 
                 ImGui::SameLine();

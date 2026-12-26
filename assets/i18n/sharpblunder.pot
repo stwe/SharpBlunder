@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-26 13:30+0000\n"
+"POT-Creation-Date: 2026-12-26 13:31+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -573,6 +573,12 @@ msgid ""
 "no limit: it calculates until you leave the position."
 msgstr ""
 
+#: src/ui/screens/SettingsScreen.cpp
+msgid ""
+"How many new cards practising brings on its own each day, over all "
+"repertoires. After that you can ask for more."
+msgstr ""
+
 #: src/ui/screens/TrainingScreen.cpp
 msgid ""
 "If the folder is synchronised (e.g. with Nextcloud), the file goes there too."
@@ -653,6 +659,14 @@ msgid "Last year"
 msgstr ""
 
 #: src/ui/screens/TrainingScreen.cpp
+msgid "Learn more"
+msgstr ""
+
+#: src/ui/PracticeView.cpp
+msgid "Learn more new cards: {}"
+msgstr ""
+
+#: src/ui/screens/TrainingScreen.cpp
 msgid "Learned"
 msgstr ""
 
@@ -716,6 +730,10 @@ msgstr ""
 
 #: src/ui/screens/AnalysisScreen.cpp src/ui/screens/TrainingScreen.cpp
 msgid "New"
+msgstr ""
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "New cards per day"
 msgstr ""
 
 #: src/ui/screens/TrainingScreen.cpp
@@ -1132,6 +1150,10 @@ msgstr ""
 msgid "The learning progress of the old move is lost."
 msgstr ""
 
+#: src/ui/screens/TrainingScreen.cpp
+msgid "The new cards for today are done. This brings further new cards."
+msgstr ""
+
 #: src/ui/screens/SettingsScreen.cpp
 msgid "The page My Games starts with this name. You can change it there."
 msgstr ""
@@ -1267,7 +1289,7 @@ msgstr ""
 msgid "Time out against insufficient material"
 msgstr ""
 
-#: src/ui/screens/TrainingScreen.cpp
+#: src/ui/screens/SettingsScreen.cpp src/ui/screens/TrainingScreen.cpp
 msgid "Training"
 msgstr ""
 

@@ -202,6 +202,7 @@ void sg::chess::ui::SettingsScreen::LoadFields()
 {
     m_liveDepthText = m_settings.analysis.maxDepth;
     m_assessmentDepthText = m_settings.analysis.assessmentDepth;
+    m_newCardsText = m_settings.training.newCardsPerDay;
 
     std::ranges::fill(m_enginePath, '\0');
     std::strncpy(m_enginePath.data(), m_settings.engine.path.c_str(), m_enginePath.size() - 1);
@@ -243,6 +244,14 @@ void sg::chess::ui::SettingsScreen::DrawGui()
                 ImGui::Spacing();
                 ImGui::SeparatorText(core::tr("Appearance"));
                 DrawBoardTheme();
+
+                ImGui::Spacing();
+                ImGui::SeparatorText(core::tr("Training"));
+                DrawDepth(core::tr("New cards per day"), "##newCards",
+                          core::tr("How many new cards practising brings on its own each day, over all repertoires. "
+                                   "After that you can ask for more."),
+                          m_settings.training.newCardsPerDay, &core::Settings::Training::ClampNewCards,
+                          m_newCardsText);
 
                 ImGui::Spacing();
                 ImGui::SeparatorText(core::tr("Accounts"));
