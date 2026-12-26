@@ -93,6 +93,11 @@ namespace sg::chess::ui
         [[nodiscard]] bool IsOpen() const noexcept { return m_session.has_value(); }
 
         /**
+         * @brief Ends the session, if there is one.
+         */
+        void Close() noexcept;
+
+        /**
          * @brief Sets the colors of the board.
          *
          * @param t_theme The colors.

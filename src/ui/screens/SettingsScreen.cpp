@@ -79,6 +79,10 @@ namespace
             return sg::chess::core::tr("Game analyses");
         case sg::chess::core::DataKind::GAMES:
             return sg::chess::core::tr("Analysis board files");
+        case sg::chess::core::DataKind::REPERTOIRES:
+            return sg::chess::core::tr("Opening repertoires");
+        case sg::chess::core::DataKind::REVIEWS:
+            return sg::chess::core::tr("Learning history");
         }
 
         return "";
@@ -96,6 +100,10 @@ namespace
         case sg::chess::core::DataKind::GAMES:
             return sg::chess::core::tr("PGN files that you saved or opened on the analysis board. They cannot be "
                                        "restored.");
+        case sg::chess::core::DataKind::REPERTOIRES:
+            return sg::chess::core::tr("The repertoires of the opening training. They cannot be restored.");
+        case sg::chess::core::DataKind::REVIEWS:
+            return sg::chess::core::tr("What you have learned. Without it every card is new again.");
         }
 
         return "";
@@ -159,13 +167,15 @@ namespace
 
 sg::chess::ui::SettingsScreen::SettingsScreen(core::Settings& t_settings, std::vector<core::Language> t_languages,
                                               std::string t_engineName, std::filesystem::path t_dataDir,
-                                              ApplyFunction t_apply, ResetFunction t_onReset)
+                                              ApplyFunction t_apply, ResetFunction t_onReset,
+                                              TrainingDeletedFunction t_onTrainingDeleted)
     : m_settings(t_settings)
     , m_languages(std::move(t_languages))
     , m_engineName(std::move(t_engineName))
     , m_dataDir(std::move(t_dataDir))
     , m_apply(std::move(t_apply))
     , m_onReset(std::move(t_onReset))
+    , m_onTrainingDeleted(std::move(t_onTrainingDeleted))
 {
 }
 
@@ -518,14 +528,15 @@ void sg::chess::ui::SettingsScreen::DrawData()
         ImGui::SameLine(LABEL_WIDTH + DELETE_BUTTON_X);
         ImGui::BeginDisabled(usage.files == 0);
 
+        PushDangerButton();
+
         if (ImGui::Button(core::tr("Delete"), { DELETE_BUTTON_WIDTH, 0.0f }))
         {
-            m_pending = kind == core::DataKind::CHESSCOM_CACHE ? Action::CLEAR_CACHE
-                        : kind == core::DataKind::ANALYSES     ? Action::CLEAR_ANALYSES
-                                                               : Action::CLEAR_GAMES;
+            m_pending = ClearAction(kind);
             m_openConfirmation = true;
         }
 
+        PopDangerButton();
         ImGui::EndDisabled();
 
         ImGui::SetCursorPosX(LABEL_WIDTH + MARGIN);
@@ -563,7 +574,7 @@ void sg::chess::ui::SettingsScreen::DrawData()
 
     ImGui::SetCursorPosX(LABEL_WIDTH + MARGIN);
     ImGui::TextDisabled("%s",
-                        core::tr("Deletes the settings, chess.com data, game analyses and analysis board files."));
+                        core::tr("Deletes the settings and all the data above."));
 
     if (!m_dataMessage.empty())
     {
@@ -573,6 +584,29 @@ void sg::chess::ui::SettingsScreen::DrawData()
 
     DrawConfirmation();
 }
+
+sg::chess::ui::SettingsScreen::Action sg::chess::ui::SettingsScreen::ClearAction(const core::DataKind t_kind) noexcept
+{
+    switch (t_kind)
+    {
+    case core::DataKind::CHESSCOM_CACHE:
+        return Action::CLEAR_CACHE;
+    case core::DataKind::ANALYSES:
+        return Action::CLEAR_ANALYSES;
+    case core::DataKind::GAMES:
+        return Action::CLEAR_GAMES;
+    case core::DataKind::REPERTOIRES:
+        return Action::CLEAR_REPERTOIRES;
+    case core::DataKind::REVIEWS:
+        return Action::CLEAR_REVIEWS;
+    }
+
+    return Action::NONE;
+}
+
+//-------------------------------------------------
+// Confirmation
+//-------------------------------------------------
 
 void sg::chess::ui::SettingsScreen::DrawConfirmation()
 {
@@ -609,6 +643,16 @@ void sg::chess::ui::SettingsScreen::DrawConfirmation()
         question = core::tr("All files of the analysis board (PGN files in the folder \"games\") are deleted. This "
                             "cannot be undone.");
         break;
+    case Action::CLEAR_REPERTOIRES:
+        question = core::tr("All opening repertoires are deleted. An open editor is closed, and its changes are lost. "
+                            "If the folder is synchronized (e.g. with Nextcloud), they are deleted on the other "
+                            "devices too. This cannot be undone.");
+        break;
+    case Action::CLEAR_REVIEWS:
+        question = core::tr("The learning history is deleted: every card is new again. The repertoires stay. If the "
+                            "folder is synchronized (e.g. with Nextcloud), it is deleted on the other devices too. "
+                            "This cannot be undone.");
+        break;
     case Action::RESET_SETTINGS:
         question = core::tr("All settings go back to their defaults. No files are deleted.");
         answer = core::tr("Reset");
@@ -633,8 +677,8 @@ void sg::chess::ui::SettingsScreen::DrawConfirmation()
     ImGui::Spacing();
 
     // The action is done here, after the answer. The page is not changed while rows of it are being drawn.
-    // What deletes your own files is red.
-    const bool isDanger{ m_pending == Action::CLEAR_GAMES || m_pending == Action::DELETE_ALL };
+    // What deletes something is red.
+    const bool isDanger{ m_pending != Action::RESET_SETTINGS };
 
     if (isDanger)
     {
@@ -677,8 +721,8 @@ void sg::chess::ui::SettingsScreen::DrawDeleteAllList()
         const core::DataKind kind{ core::ALL_DATA_KINDS[i] };
         const std::string text{ core::tr_format("{}: {}", DataName(kind), UsageText(m_usage[i])) };
 
-        // The files of the analysis board are the ones that you made yourself. They stand out.
-        if (kind == core::DataKind::GAMES)
+        // What you made yourself and cannot get back stands out.
+        if (kind == core::DataKind::GAMES || kind == core::DataKind::REPERTOIRES || kind == core::DataKind::REVIEWS)
         {
             ImGui::PushStyleColor(ImGuiCol_Text, ERROR_COLOR);
             ImGui::BulletText("%s", text.c_str());
@@ -713,6 +757,12 @@ void sg::chess::ui::SettingsScreen::Perform(const Action t_action)
     case Action::CLEAR_GAMES:
         clear(core::DataKind::GAMES);
         break;
+    case Action::CLEAR_REPERTOIRES:
+        clear(core::DataKind::REPERTOIRES);
+        break;
+    case Action::CLEAR_REVIEWS:
+        clear(core::DataKind::REVIEWS);
+        break;
     case Action::RESET_SETTINGS:
     case Action::DELETE_ALL:
         if (t_action == Action::DELETE_ALL)
@@ -745,11 +795,17 @@ void sg::chess::ui::SettingsScreen::Perform(const Action t_action)
     case Action::CLEAR_GAMES:
         what = "analysis board files deleted";
         break;
+    case Action::CLEAR_REPERTOIRES:
+        what = "opening repertoires deleted";
+        break;
+    case Action::CLEAR_REVIEWS:
+        what = "learning history deleted";
+        break;
     case Action::RESET_SETTINGS:
         what = "settings reset";
         break;
     case Action::DELETE_ALL:
-        what = "everything deleted (settings, chess.com data, game analyses and analysis board files)";
+        what = "everything deleted";
         break;
     case Action::NONE:
         break;
@@ -758,9 +814,18 @@ void sg::chess::ui::SettingsScreen::Perform(const Action t_action)
     core::Log::Info("Data: {}: {} files deleted, {} could not be deleted", what, total.removed, total.failed);
 
     // The pages that show the chess.com games or the settings let go of them.
-    if (t_action != Action::CLEAR_ANALYSES && t_action != Action::CLEAR_GAMES && m_onReset)
+    if ((t_action == Action::CLEAR_CACHE || t_action == Action::RESET_SETTINGS || t_action == Action::DELETE_ALL)
+        && m_onReset)
     {
         m_onReset();
+    }
+
+    // The training page must not keep, and save again, what is gone.
+    const bool repertoiresGone{ t_action == Action::CLEAR_REPERTOIRES || t_action == Action::DELETE_ALL };
+
+    if ((repertoiresGone || t_action == Action::CLEAR_REVIEWS) && m_onTrainingDeleted)
+    {
+        m_onTrainingDeleted(repertoiresGone);
     }
 
     if (t_action == Action::RESET_SETTINGS)

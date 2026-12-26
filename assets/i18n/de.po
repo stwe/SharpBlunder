@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-25 16:06+0000\n"
+"POT-Creation-Date: 2026-12-26 13:30+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -138,6 +138,17 @@ msgstr ""
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "All games"
 msgstr "Alle Partien"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid ""
+"All opening repertoires are deleted. An open editor is closed, and its "
+"changes are lost. If the folder is synchronized (e.g. with Nextcloud), they "
+"are deleted on the other devices too. This cannot be undone."
+msgstr ""
+"Alle Eröffnungsrepertoires werden gelöscht. Ein offener Editor wird "
+"geschlossen, seine Änderungen gehen verloren. Wird der Ordner synchronisiert"
+" (z. B. mit Nextcloud), werden sie auch auf den anderen Geräten gelöscht. "
+"Das lässt sich nicht rückgängig machen."
 
 #: src/ui/screens/SettingsScreen.cpp
 msgid "All settings go back to their defaults. No files are deleted."
@@ -411,12 +422,8 @@ msgid "Delete the repertoire \"{}\" with {} moves?"
 msgstr "Das Repertoire „{}“ mit {} Zügen löschen?"
 
 #: src/ui/screens/SettingsScreen.cpp
-msgid ""
-"Deletes the settings, chess.com data, game analyses and analysis board "
-"files."
-msgstr ""
-"Löscht Einstellungen, chess.com-Daten, Partieanalysen und Dateien vom "
-"Analysebrett."
+msgid "Deletes the settings and all the data above."
+msgstr "Löscht die Einstellungen und alle oben genannten Daten."
 
 #: src/ui/EnginePanel.cpp
 msgid "Depth {}"
@@ -669,6 +676,10 @@ msgid "Learned"
 msgstr "Gelernt"
 
 #: src/ui/screens/SettingsScreen.cpp
+msgid "Learning history"
+msgstr "Lernstand"
+
+#: src/ui/screens/SettingsScreen.cpp
 msgid "Live analysis"
 msgstr "Live-Analyse"
 
@@ -816,6 +827,10 @@ msgstr "Datei öffnen..."
 #: src/ui/GameDetails.cpp src/ui/screens/MyGamesScreen.cpp
 msgid "Opening"
 msgstr "Eröffnung"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Opening repertoires"
+msgstr "Eröffnungsrepertoires"
 
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Opponent"
@@ -1136,6 +1151,16 @@ msgstr ""
 msgid "The games that were fetched from chess.com. They are fetched again."
 msgstr "Die von chess.com geladenen Partien. Sie werden erneut geholt."
 
+#: src/ui/screens/SettingsScreen.cpp
+msgid ""
+"The learning history is deleted: every card is new again. The repertoires "
+"stay. If the folder is synchronized (e.g. with Nextcloud), it is deleted on "
+"the other devices too. This cannot be undone."
+msgstr ""
+"Der Lernstand wird gelöscht: Jede Karte ist wieder neu. Die Repertoires "
+"bleiben. Wird der Ordner synchronisiert (z. B. mit Nextcloud), wird er auch "
+"auf den anderen Geräten gelöscht. Das lässt sich nicht rückgängig machen."
+
 #: src/ui/screens/TrainingScreen.cpp
 msgid "The learning progress of the old move is lost."
 msgstr "Der Lernfortschritt des alten Zuges geht verloren."
@@ -1177,6 +1202,12 @@ msgstr "Das Repertoire konnte nicht gespeichert werden: {}"
 #: src/ui/screens/TrainingScreen.cpp
 msgid "The repertoire has never been saved. Discard it?"
 msgstr "Das Repertoire wurde noch nie gespeichert. Verwerfen?"
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "The repertoires of the opening training. They cannot be restored."
+msgstr ""
+"Die Repertoires des Eröffnungstrainings. Sie können nicht wiederhergestellt "
+"werden."
 
 #: src/ui/screens/MyGamesScreen.cpp src/ui/screens/SettingsScreen.cpp
 msgid "The settings could not be saved: {}"
@@ -1328,6 +1359,10 @@ msgstr "Diesen Pfad verwenden"
 #: src/ui/Icons.cpp
 msgid "Weak move: much worse than the best one."
 msgstr "Schwacher Zug: viel schlechter als der beste."
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "What you have learned. Without it every card is new again."
+msgstr "Was schon gelernt wurde. Ohne ihn ist jede Karte wieder neu."
 
 #: src/core/Pgn.cpp src/core/Score.cpp src/ui/GameBoard.cpp
 #: src/ui/GameDetails.cpp src/ui/NotationPanel.cpp
@@ -1514,6 +1549,13 @@ msgstr "{}, Tiefe {}"
 #: src/ui/screens/SettingsScreen.cpp
 msgid "{}: {}"
 msgstr "{}: {}"
+
+#~ msgid ""
+#~ "Deletes the settings, chess.com data, game analyses and analysis board "
+#~ "files."
+#~ msgstr ""
+#~ "Löscht Einstellungen, chess.com-Daten, Partieanalysen und Dateien vom "
+#~ "Analysebrett."
 
 #~ msgid "Delete line"
 #~ msgstr "Linie löschen"

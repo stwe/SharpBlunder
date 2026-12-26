@@ -210,6 +210,39 @@ namespace
         CHECK(sg::chess::core::clear_all_data(empty).failed == 0);
     }
 
+    void TestClearTraining()
+    {
+        using sg::chess::core::DataKind;
+
+        const std::filesystem::path data{ MakeData("data-training") };
+        Write(data / "repertoire/repertoires/abc-1.json", 10);
+        Write(data / "repertoire/repertoires/def_2.json.tmp", 20);
+        Write(data / "repertoire/repertoires/my notes.json", 30);
+        Write(data / "repertoire/repertoires/abc-1.json.bak", 30);
+        Write(data / "repertoire/reviews/device-1.jsonl", 40);
+        Write(data / "repertoire/reviews/device-1.json", 50);
+        Write(data / "repertoire/reviews/old list.jsonl", 50);
+
+        CHECK(sg::chess::core::data_usage(data, DataKind::REPERTOIRES).files == 2);
+        CHECK(sg::chess::core::data_usage(data, DataKind::REPERTOIRES).bytes == 30);
+        CHECK(sg::chess::core::data_usage(data, DataKind::REVIEWS).files == 1);
+        CHECK(sg::chess::core::data_usage(data, DataKind::REVIEWS).bytes == 40);
+
+        // Each kind leaves the other one alone, and empty folders of analyses are none of its business.
+        std::filesystem::create_directories(data / "analysis/empty");
+        CHECK(sg::chess::core::clear_data(data, DataKind::REPERTOIRES).removed == 2);
+        CHECK(sg::chess::core::data_usage(data, DataKind::REVIEWS).files == 1);
+        CHECK(std::filesystem::exists(data / "analysis/empty"));
+        CHECK(std::filesystem::exists(data / "repertoire/repertoires/my notes.json"));
+        CHECK(std::filesystem::exists(data / "repertoire/repertoires/abc-1.json.bak"));
+
+        // Everything takes the history too.
+        CHECK(sg::chess::core::clear_all_data(data).removed == 12);
+        CHECK(!std::filesystem::exists(data / "repertoire/reviews/device-1.jsonl"));
+        CHECK(std::filesystem::exists(data / "repertoire/reviews/device-1.json"));
+        CHECK(std::filesystem::exists(data / "repertoire/reviews/old list.jsonl"));
+    }
+
     void TestLinksAreNotFollowed()
     {
         const std::filesystem::path data{ MakeData("data-links") };
@@ -264,6 +297,7 @@ int main()
     TestClearAnalyses();
     TestClearGames();
     TestClearAll();
+    TestClearTraining();
     TestLinksAreNotFollowed();
     TestFormatBytes();
 

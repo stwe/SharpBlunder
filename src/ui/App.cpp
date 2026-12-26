@@ -153,7 +153,8 @@ sg::chess::ui::App::App(const std::string& t_stockfish)
     m_screens.Add(ScreenId::SETTINGS, std::make_unique<SettingsScreen>(
         m_settings, core::available_languages(std::filesystem::path{ ASSET_DIR } / TRANSLATIONS_DIR),
         m_engine.Name(), core::data_dir(), [this]() { return ApplySettings(); },
-        [myGamesScreen]() { myGamesScreen->Forget(); }));
+        [myGamesScreen]() { myGamesScreen->Forget(); },
+        [this](const bool t_repertoires) { m_trainingScreen->Forget(t_repertoires); }));
 
     ApplyBoardTheme();
 

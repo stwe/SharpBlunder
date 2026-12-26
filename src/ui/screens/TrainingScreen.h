@@ -116,6 +116,13 @@ namespace sg::chess::ui
         void OnEnter() override;
 
         /**
+         * @brief Lets go of what the settings page has deleted and reads the files again.
+         *
+         * @param t_repertoires True if the repertoires are gone: an open editor is closed, too.
+         */
+        void Forget(bool t_repertoires);
+
+        /**
          * @brief Asks the user first if the editor has changes that are not saved.
          *
          * @return True if the program may end at once.

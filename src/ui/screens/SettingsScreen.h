@@ -59,6 +59,13 @@ namespace sg::chess::ui
          */
         using ResetFunction = std::function<void()>;
 
+        /**
+         * @brief Tells the training page that its data was deleted.
+         *
+         * @param t_repertoires True if the repertoires are gone, false if only the learning history is.
+         */
+        using TrainingDeletedFunction = std::function<void(bool t_repertoires)>;
+
         //-------------------------------------------------
         // Ctors. / Dtor.
         //-------------------------------------------------
@@ -73,9 +80,11 @@ namespace sg::chess::ui
          *        deletes on request.
          * @param t_apply Called after every change.
          * @param t_onReset Called after the chess.com data was deleted or the settings were reset.
+         * @param t_onTrainingDeleted Called after repertoires or the learning history were deleted.
          */
         SettingsScreen(core::Settings& t_settings, std::vector<core::Language> t_languages, std::string t_engineName,
-                       std::filesystem::path t_dataDir, ApplyFunction t_apply, ResetFunction t_onReset);
+                       std::filesystem::path t_dataDir, ApplyFunction t_apply, ResetFunction t_onReset,
+                       TrainingDeletedFunction t_onTrainingDeleted);
 
         SettingsScreen(const SettingsScreen& t_other) = delete;
         SettingsScreen(SettingsScreen&& t_other) noexcept = delete;
@@ -115,8 +124,10 @@ namespace sg::chess::ui
             CLEAR_CACHE, ///< Delete the chess.com data
             CLEAR_ANALYSES, ///< Delete the game analyses
             CLEAR_GAMES, ///< Delete the files of the analysis board
+            CLEAR_REPERTOIRES, ///< Delete the opening repertoires
+            CLEAR_REVIEWS, ///< Delete the learning history
             RESET_SETTINGS, ///< Set the settings back to the defaults
-            DELETE_ALL ///< Settings, chess.com data, game analyses and the files of the analysis board
+            DELETE_ALL ///< The settings and every kind of data
         };
 
         //-------------------------------------------------
@@ -157,6 +168,15 @@ namespace sg::chess::ui
          * @brief Draws the tab with the stored data: what there is, the buttons that delete it and the resets.
          */
         void DrawData();
+
+        /**
+         * @brief Gives the action that deletes a kind of data.
+         *
+         * @param t_kind The kind.
+         *
+         * @return The action.
+         */
+        [[nodiscard]] static Action ClearAction(core::DataKind t_kind) noexcept;
 
         /**
          * @brief Draws the question before something is deleted. It is a popup that is opened by DrawData().
@@ -206,6 +226,7 @@ namespace sg::chess::ui
         std::filesystem::path m_dataDir; ///< The data folder of the program
         ApplyFunction m_apply; ///< Applies and saves the settings
         ResetFunction m_onReset; ///< Tells the other pages that the data or the settings were reset
+        TrainingDeletedFunction m_onTrainingDeleted; ///< Tells the training page that its data was deleted
         std::array<char, core::Settings::MAX_USERNAME_LENGTH + 1> m_chesscomUsername{}; ///< The text field
         std::array<char, core::Settings::MAX_ENGINE_PATH_LENGTH + 1> m_enginePath{}; ///< The text field
         engine::EngineCheckTask m_check; ///< The test of the path, while it runs

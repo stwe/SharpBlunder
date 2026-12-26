@@ -19,6 +19,7 @@
 #include <cstdio>
 #include <string_view>
 #include "core/DataFiles.h"
+#include "core/Uuid.h"
 
 namespace
 {
@@ -26,6 +27,7 @@ namespace
     constexpr std::string_view CHESSCOM_DIR{ "chesscom" };
     constexpr std::string_view ANALYSIS_DIR{ "analysis" };
     constexpr std::string_view GAMES_DIR{ "games" };
+    constexpr std::string_view REPERTOIRE_DIR{ "repertoire" };
 
     // True if the name ends with the ending.
     bool EndsWith(const std::string& t_name, const std::string_view t_ending)
@@ -86,6 +88,22 @@ namespace
     bool IsGameName(const std::string& t_name)
     {
         return EndsWith(t_name, ".pgn") && t_name.size() > 4;
+    }
+
+    // The names of the repertoires: "<id>.json" and its ".tmp".
+    bool IsRepertoireName(const std::string& t_name)
+    {
+        const std::filesystem::path path{ EndsWith(t_name, ".tmp") ? t_name.substr(0, t_name.size() - 4) : t_name };
+
+        return path.extension() == ".json" && sg::chess::core::is_valid_id(path.stem().string());
+    }
+
+    // The names of the learning history: "<device>.jsonl".
+    bool IsReviewName(const std::string& t_name)
+    {
+        const std::filesystem::path path{ t_name };
+
+        return path.extension() == ".jsonl" && sg::chess::core::is_valid_id(path.stem().string());
     }
 
     // True for a real file. A link is not one: it is not followed, so what it points to is never touched.
@@ -169,6 +187,12 @@ std::vector<std::filesystem::path> sg::chess::core::data_files(const std::filesy
         // games/<name>.pgn
         AddFiles(t_dataDir / GAMES_DIR, IsGameName, files);
         break;
+    case sg::chess::core::DataKind::REPERTOIRES:
+        AddFiles(t_dataDir / REPERTOIRE_DIR / "repertoires", IsRepertoireName, files);
+        break;
+    case sg::chess::core::DataKind::REVIEWS:
+        AddFiles(t_dataDir / REPERTOIRE_DIR / "reviews", IsReviewName, files);
+        break;
     }
 
     std::ranges::sort(files);
@@ -216,7 +240,7 @@ sg::chess::core::ClearResult sg::chess::core::clear_data(const std::filesystem::
     const std::filesystem::path top{ t_kind == sg::chess::core::DataKind::CHESSCOM_CACHE ? CHESSCOM_DIR
                                      : ANALYSIS_DIR };
 
-    if (t_kind != sg::chess::core::DataKind::GAMES)
+    if (t_kind == sg::chess::core::DataKind::CHESSCOM_CACHE || t_kind == sg::chess::core::DataKind::ANALYSES)
     {
         for (const std::filesystem::path& folder : SubFolders(t_dataDir / top))
         {

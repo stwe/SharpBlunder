@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-25 16:06+0000\n"
+"POT-Creation-Date: 2026-12-26 13:30+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -141,6 +141,13 @@ msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "All games"
+msgstr ""
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid ""
+"All opening repertoires are deleted. An open editor is closed, and its "
+"changes are lost. If the folder is synchronized (e.g. with Nextcloud), they "
+"are deleted on the other devices too. This cannot be undone."
 msgstr ""
 
 #: src/ui/screens/SettingsScreen.cpp
@@ -409,8 +416,7 @@ msgid "Delete the repertoire \"{}\" with {} moves?"
 msgstr ""
 
 #: src/ui/screens/SettingsScreen.cpp
-msgid ""
-"Deletes the settings, chess.com data, game analyses and analysis board files."
+msgid "Deletes the settings and all the data above."
 msgstr ""
 
 #: src/ui/EnginePanel.cpp
@@ -651,6 +657,10 @@ msgid "Learned"
 msgstr ""
 
 #: src/ui/screens/SettingsScreen.cpp
+msgid "Learning history"
+msgstr ""
+
+#: src/ui/screens/SettingsScreen.cpp
 msgid "Live analysis"
 msgstr ""
 
@@ -794,6 +804,10 @@ msgstr ""
 
 #: src/ui/GameDetails.cpp src/ui/screens/MyGamesScreen.cpp
 msgid "Opening"
+msgstr ""
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "Opening repertoires"
 msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp
@@ -1107,6 +1121,13 @@ msgstr ""
 msgid "The games that were fetched from chess.com. They are fetched again."
 msgstr ""
 
+#: src/ui/screens/SettingsScreen.cpp
+msgid ""
+"The learning history is deleted: every card is new again. The repertoires "
+"stay. If the folder is synchronized (e.g. with Nextcloud), it is deleted on "
+"the other devices too. This cannot be undone."
+msgstr ""
+
 #: src/ui/screens/TrainingScreen.cpp
 msgid "The learning progress of the old move is lost."
 msgstr ""
@@ -1141,6 +1162,10 @@ msgstr ""
 
 #: src/ui/screens/TrainingScreen.cpp
 msgid "The repertoire has never been saved. Discard it?"
+msgstr ""
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "The repertoires of the opening training. They cannot be restored."
 msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp src/ui/screens/SettingsScreen.cpp
@@ -1284,6 +1309,10 @@ msgstr ""
 
 #: src/ui/Icons.cpp
 msgid "Weak move: much worse than the best one."
+msgstr ""
+
+#: src/ui/screens/SettingsScreen.cpp
+msgid "What you have learned. Without it every card is new again."
 msgstr ""
 
 #: src/core/Pgn.cpp src/core/Score.cpp src/ui/GameBoard.cpp

@@ -67,6 +67,16 @@ void sg::chess::ui::PracticeView::Start(core::Repertoire t_repertoire, const cor
     Prepare();
 }
 
+void sg::chess::ui::PracticeView::Close() noexcept
+{
+    m_session.reset();
+    m_repertoire.reset();
+    m_way.clear();
+    m_wait = 0.0f;
+    m_prepare = false;
+    m_input.Reset();
+}
+
 void sg::chess::ui::PracticeView::SetBoardTheme(const core::BoardTheme t_theme) noexcept
 {
     m_view.SetTheme(t_theme);
@@ -216,12 +226,7 @@ void sg::chess::ui::PracticeView::DrawGui()
 
     if (close)
     {
-        m_session.reset();
-        m_repertoire.reset();
-        m_way.clear();
-        m_wait = 0.0f;
-        m_prepare = false;
-        m_input.Reset();
+        Close();
     }
 }
 

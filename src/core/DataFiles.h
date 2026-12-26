@@ -40,14 +40,17 @@ namespace sg::chess::core
     {
         CHESSCOM_CACHE, ///< The answers of chess.com: "chesscom/<user>/archives.json", "2026-11.json", ...
         ANALYSES, ///< The analyses of games: "analysis/<source>/<id>.json"
-        GAMES ///< The PGN files of the analysis board (saved or opened): "games/*.pgn". They exist only here
+        GAMES, ///< The PGN files of the analysis board (saved or opened): "games/*.pgn". They exist only here
+        REPERTOIRES, ///< The opening repertoires: "repertoire/repertoires/<id>.json". They exist only here
+        REVIEWS ///< The learning history: "repertoire/reviews/<device>.jsonl". It exists only here
     };
 
     /**
      * @brief All kinds, in the order in which the settings page shows them.
      */
-    inline constexpr std::array<DataKind, 3> ALL_DATA_KINDS{ DataKind::CHESSCOM_CACHE, DataKind::ANALYSES,
-                                                             DataKind::GAMES };
+    inline constexpr std::array<DataKind, 5> ALL_DATA_KINDS{ DataKind::CHESSCOM_CACHE, DataKind::ANALYSES,
+                                                             DataKind::GAMES,
+                                                             DataKind::REPERTOIRES, DataKind::REVIEWS };
 
     //-------------------------------------------------
     // Files

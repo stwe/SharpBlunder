@@ -182,6 +182,23 @@ std::string_view sg::chess::ui::TrainingScreen::Title() const noexcept
     return core::tr("Training");
 }
 
+void sg::chess::ui::TrainingScreen::Forget(const bool t_repertoires)
+{
+    m_practice.Close();
+
+    if (t_repertoires)
+    {
+        m_draft.reset();
+        m_conflict.reset();
+        m_deleteMoveId.clear();
+        m_input.Reset();
+        m_openDiscard = false;
+        m_openLeave = false;
+    }
+
+    Reload();
+}
+
 void sg::chess::ui::TrainingScreen::OnEnter()
 {
     if (!m_draft && !m_practice.IsOpen())

@@ -51,13 +51,13 @@ Working today:
 - The colours of the board are chosen on the settings page: brown (the default), green, blue, gray or purple. A small
   board shows each choice, and the board changes at once (`appearance.boardTheme` in `settings.json`)
 - The tab "Data" of the settings page shows what the program has stored in `~/SharpBlunder` (the answers of chess.com,
-  the game analyses and the files of the analysis board) with the number of files and their size. Each kind can be
-  deleted after a question. The files of the analysis board (`games/*.pgn`, the PGN files that you saved or opened
-  there) are your own files and cannot be restored, so they are asked about alone. "Reset settings" sets the settings
-  back to the defaults and deletes no file. "Delete everything" deletes the settings, the chess.com data, the game
-  analyses and the files of the analysis board, after a question that lists the number of files of each kind. The log
-  file stays. Only files that the program makes itself are deleted: other files in these folders stay, and links are
-  not followed
+  the game analyses, the files of the analysis board, the opening repertoires and the learning history) with the
+  number of files and their size. Each kind can be deleted after a question. The files of the analysis board
+  (`games/*.pgn`), the repertoires and the learning history are your own and cannot be restored. Deleting the learning
+  history makes every card new again. "Reset settings" sets the settings back to the defaults and deletes no file.
+  "Delete everything" deletes the settings and all the data above, after a question that lists the number of files of
+  each kind. The log file stays. Only files that the program makes itself are deleted: other files in these folders
+  stay, and links are not followed
 - The page Training (Training) holds your opening repertoires, one list for White and Black. A repertoire is a graph
   of positions with one move of your own per position and any number of replies of the opponent, so transpositions
   fall together. "New repertoire" makes an empty one, "Import from PGN" reads a PGN file, chosen in the file dialog of the program, or pasted text (for example
