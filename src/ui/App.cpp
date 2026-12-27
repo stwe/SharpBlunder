@@ -126,9 +126,9 @@ sg::chess::ui::App::App(const std::string& t_stockfish)
     auto gameAnalysis{ std::make_unique<GameAnalysisScreen>(
         m_pieces, m_rules, m_analyzer, m_openings, m_analysisWorker, m_settings.analysis,
         core::data_dir() / ANALYSIS_DIR, [this]() { m_screens.SwitchTo(ScreenId::GAMES); },
-        [this, analysisScreen](const core::Position& t_position)
+        [this, analysisScreen](core::GameState&& t_game, core::PgnHeaders&& t_headers, const bool t_flipped)
         {
-            analysisScreen->ShowPosition(t_position);
+            analysisScreen->ShowGame(std::move(t_game), std::move(t_headers), t_flipped);
             m_screens.SwitchTo(ScreenId::ANALYSIS);
         }) };
     GameAnalysisScreen* gameAnalysisScreen{ gameAnalysis.get() };

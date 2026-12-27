@@ -285,6 +285,15 @@ namespace sg::chess::core
         void Reset() noexcept;
 
         /**
+         * @brief Makes a new game of the moves that lead to the current position, without the other variations and
+         *        without what follows.
+         *
+         * @return The game. It starts where this one starts, its current position is its last one. The comments on
+         *         the moves are kept.
+         */
+        [[nodiscard]] GameState LineToCurrent() const;
+
+        /**
          * @brief Takes over the game of another GameState, which is left empty and must not be used any more.
          *
          * The rules of this object stay. It is used to load a game: build it in a GameState of its own and move it

@@ -254,6 +254,50 @@ namespace
         CHECK(game.At(0).children.empty());
         CHECK(game.Play(Uci("e2e4")));
     }
+
+    void TestLineToCurrent()
+    {
+        sg::chess::tests::FakeRules rules;
+        sg::chess::core::GameState game{ rules };
+
+        game.SetAnnotation(0, { "game", "", {} });
+        CHECK(game.Play(Uci("e2e4")));
+        CHECK(game.Play(Uci("e7e5")));
+        game.GoToStart();
+        CHECK(game.Play(Uci("d2d4")));
+        game.SetAnnotation(game.CurrentId(), { "first", "[%clk 0:01:00]", { 6 } });
+        CHECK(game.Play(Uci("d7d5")));
+
+        // The whole variation: not the main line.
+        const sg::chess::core::GameState whole{ game.LineToCurrent() };
+        CHECK(whole.NodeCount() == 3);
+        CHECK(whole.At(1).move == Uci("d2d4"));
+        CHECK(whole.At(2).move == Uci("d7d5"));
+        CHECK(whole.CurrentId() == 2);
+        CHECK(whole.IsMainLine(2));
+
+        // One move back: what follows stays behind.
+        game.GoBack();
+        const auto current{ game.CurrentId() };
+        const sg::chess::core::GameState line{ game.LineToCurrent() };
+
+        CHECK(line.NodeCount() == 2);
+        CHECK(line.At(0).note.comment == "game");
+        CHECK(line.At(1).move == Uci("d2d4"));
+        CHECK(line.At(1).note.comment == "first");
+        CHECK(line.At(1).note.commands == "[%clk 0:01:00]");
+        CHECK(line.At(1).note.nags == std::vector<int>{ 6 });
+        CHECK(line.CurrentId() == 1);
+        CHECK(!line.CanGoForward());
+        // The source stays as it was.
+        CHECK(game.CurrentId() == current);
+        CHECK(game.NodeCount() == 5);
+
+        game.GoToStart();
+        const sg::chess::core::GameState start{ game.LineToCurrent() };
+        CHECK(!start.HasMoves());
+        CHECK(start.At(0).note.comment == "game");
+    }
 }
 
 int main()
@@ -267,6 +311,7 @@ int main()
     TestLineCommentAndPromote();
     TestReplaceWith();
     TestReset();
+    TestLineToCurrent();
 
     if (sg::chess::tests::failures() != 0)
     {

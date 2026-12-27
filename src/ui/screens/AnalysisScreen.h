@@ -90,11 +90,13 @@ namespace sg::chess::ui
         //-------------------------------------------------
 
         /**
-         * @brief Starts a new game at a position. What is on the board is replaced.
+         * @brief Takes over a game, for example one from the list. What is on the board is replaced.
          *
-         * @param t_position The position.
+         * @param t_game The moves. Its current position is shown.
+         * @param t_headers The tags of the game.
+         * @param t_flipped True to see the board from Black's side.
          */
-        void ShowPosition(const core::Position& t_position);
+        void ShowGame(core::GameState&& t_game, core::PgnHeaders&& t_headers, bool t_flipped);
 
         /**
          * @brief Chooses the colours of the squares of the board.

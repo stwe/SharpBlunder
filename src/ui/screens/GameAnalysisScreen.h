@@ -72,9 +72,10 @@ namespace sg::chess::ui
         using BackFunction = std::function<void()>;
 
         /**
-         * @brief What the button "Continue on board" does: shows a position on the analysis board.
+         * @brief What the button "Continue on board" does: shows the game up to here on the analysis board.
          */
-        using ContinueFunction = std::function<void(const core::Position&)>;
+        using ContinueFunction =
+            std::function<void(core::GameState&& t_game, core::PgnHeaders&& t_headers, bool t_flipped)>;
 
         //-------------------------------------------------
         // Ctors. / Dtor.

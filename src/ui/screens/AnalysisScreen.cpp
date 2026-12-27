@@ -75,11 +75,12 @@ void sg::chess::ui::AnalysisScreen::SetBoardTheme(const core::BoardTheme t_theme
     m_board.Board().SetTheme(t_theme);
 }
 
-void sg::chess::ui::AnalysisScreen::ShowPosition(const core::Position& t_position)
+void sg::chess::ui::AnalysisScreen::ShowGame(core::GameState&& t_game, core::PgnHeaders&& t_headers,
+                                             const bool t_flipped)
 {
-    // A new game that starts at the position. What was on the board before is gone: the user asked for this.
-    m_board.Replace(core::GameState{ m_board.Rules(), t_position },
-                    core::PgnHeaders::MakeDefault(core::format_local_time("%Y.%m.%d")));
+    // What was on the board before is gone: the user asked for this.
+    m_board.Replace(std::move(t_game), std::move(t_headers));
+    m_board.Board().SetFlipped(t_flipped);
 }
 
 void sg::chess::ui::AnalysisScreen::StartNewGame()

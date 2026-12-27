@@ -254,3 +254,31 @@ void sg::chess::core::GameState::ReplaceWith(GameState&& t_other) noexcept
     t_other.m_nodes.clear();
     t_other.m_current = 0;
 }
+
+sg::chess::core::GameState sg::chess::core::GameState::LineToCurrent() const
+{
+    std::vector<NodeId> path;
+
+    for (NodeId id{ m_current }; m_nodes[id].parent; id = *m_nodes[id].parent)
+    {
+        path.push_back(id);
+    }
+
+    GameState line{ m_rules, m_nodes[0].info.position };
+    line.m_nodes[0].note = m_nodes[0].note;
+
+    for (auto it{ path.rbegin() }; it != path.rend(); ++it)
+    {
+        const Node& node{ m_nodes[*it] };
+
+        // Every node but the start has a move, and it was legal when it was added.
+        if (!node.move || !line.Play(*node.move))
+        {
+            break;
+        }
+
+        line.m_nodes[line.m_current].note = node.note;
+    }
+
+    return line;
+}

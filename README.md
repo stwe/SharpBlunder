@@ -96,7 +96,8 @@ Working today:
   and two buttons jump to the next or the previous mistake. A tutor box writes a short comment on the move on the
   board, for example "Mistake: 2.d4 loses about 13% of the winning chances. Better was 2.exd5." (fixed templates that
   only use what the engine has found; no language model yet). "Try the better move" plays the move of the engine as
-  a variation, and "Continue on board" takes the position to the analysis board. See [Analysis](#analysis) below
+  a variation, and "Continue on board" takes the game up to the position to the analysis board, with
+  the players and seen from the same side. See [Analysis](#analysis) below
 - The analysis board has no tutor and no marks: it is for free analysis, openings and games that you paste
 - The search depth is set on the settings page: for the analysis board (the engine stops there, 0 means no limit) and
   for the game analysis

@@ -331,7 +331,17 @@ void sg::chess::ui::GameAnalysisScreen::Update(const sf::Time t_dt)
 
         if (m_continue)
         {
-            m_continue(m_board.Game().Current().info.position);
+            // The moves up to the position on the board go along, with the players and seen from the same side.
+            const core::GameState& game{ m_board.Game() };
+            core::PgnHeaders headers{ m_board.Headers() };
+
+            // A game that is cut off has no result.
+            if (game.CanGoForward() || !game.IsMainLine(game.CurrentId()))
+            {
+                headers.Set("Result", "*");
+            }
+
+            m_continue(game.LineToCurrent(), std::move(headers), m_board.Board().IsFlipped());
         }
     }
 }
