@@ -83,9 +83,11 @@ add_executable(SharpBlunder
         src/core/BoardTheme.cpp
         src/core/ChessComParser.cpp
         src/core/DataFiles.cpp
+        src/core/DesktopOpen.cpp
         src/core/DrawRules.cpp
         src/core/FileBrowser.cpp
         src/core/GameAnalysis.cpp
+        src/core/GameBaseline.cpp
         src/core/GameList.cpp
         src/core/GameState.cpp
         src/core/GameSummary.cpp
@@ -249,6 +251,39 @@ target_compile_options(SanTests PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(SanTests PRIVATE SharpBlunderLog)
 
 add_test(NAME SanTests COMMAND SanTests)
+
+add_executable(GameBaselineTests
+        tests/GameBaselineTests.cpp
+
+        src/core/GameBaseline.cpp
+        src/core/GameState.cpp
+        src/core/I18n.cpp
+        src/core/Move.cpp
+        src/core/Pgn.cpp
+        src/core/Position.cpp
+        src/core/PositionCheck.cpp
+        src/core/San.cpp
+        src/core/Square.cpp
+        src/core/Util.cpp
+)
+
+target_include_directories(GameBaselineTests PRIVATE src tests)
+target_compile_options(GameBaselineTests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(GameBaselineTests PRIVATE SharpBlunderLog)
+
+add_test(NAME GameBaselineTests COMMAND GameBaselineTests)
+
+add_executable(DesktopOpenTests
+        tests/DesktopOpenTests.cpp
+
+        src/core/DesktopOpen.cpp
+)
+
+target_include_directories(DesktopOpenTests PRIVATE src tests)
+target_compile_options(DesktopOpenTests PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(DesktopOpenTests PRIVATE SharpBlunderLog)
+
+add_test(NAME DesktopOpenTests COMMAND DesktopOpenTests)
 
 add_executable(PgnTests
         tests/PgnTests.cpp
