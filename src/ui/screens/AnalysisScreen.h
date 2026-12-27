@@ -168,6 +168,11 @@ namespace sg::chess::ui
         void UpdateOpeningTags();
 
         /**
+         * @brief Throws away the game on the board and starts at the normal start position, with White at the bottom.
+         */
+        void StartNewGame();
+
+        /**
          * @brief Builds the top of the side panel: the name of the opening, the status of the game, and the buttons
          * that flip the board and start a new game. A new game asks first if moves have been played.
          */

@@ -82,6 +82,15 @@ void sg::chess::ui::AnalysisScreen::ShowPosition(const core::Position& t_positio
                     core::PgnHeaders::MakeDefault(core::format_local_time("%Y.%m.%d")));
 }
 
+void sg::chess::ui::AnalysisScreen::StartNewGame()
+{
+    // Not GameState::Reset(): it keeps the position that the game started at, which may come from a game of the
+    // list or from a FEN. A new game starts at the normal position, with White at the bottom.
+    m_board.Replace(core::GameState{ m_board.Rules() },
+                    core::PgnHeaders::MakeDefault(core::format_local_time("%Y.%m.%d")));
+    m_board.Board().SetFlipped(false);
+}
+
 //-------------------------------------------------
 // Screen
 //-------------------------------------------------
@@ -246,9 +255,7 @@ void sg::chess::ui::AnalysisScreen::DrawHeader()
     {
         if (!m_board.Game().HasMoves())
         {
-            m_board.Game().Reset();
-            m_board.Headers() = core::PgnHeaders::MakeDefault(core::format_local_time("%Y.%m.%d"));
-            m_board.PositionChanged();
+            StartNewGame();
         }
         else
         {
@@ -268,10 +275,7 @@ void sg::chess::ui::AnalysisScreen::DrawHeader()
 
         if (ImGui::Button(core::tr("Start new game")))
         {
-            m_board.Game().Reset();
-            m_board.Headers() = core::PgnHeaders::MakeDefault(core::format_local_time("%Y.%m.%d"));
-            m_board.Notation().Reset();
-            m_board.PositionChanged();
+            StartNewGame();
             ImGui::CloseCurrentPopup();
         }
 
