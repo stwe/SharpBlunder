@@ -23,6 +23,7 @@
 #include "core/Log.h"
 #include "core/Pgn.h"
 #include "core/San.h"
+#include "core/Move.h"
 #include "core/TutorText.h"
 #include "ui/screens/GameAnalysisScreen.h"
 
@@ -294,18 +295,22 @@ void sg::chess::ui::GameAnalysisScreen::Update(const sf::Time t_dt)
         }
     }
 
-    // The evaluation bar shows what the engine said about the position that is on the board. Only the positions of
-    // the main line have such a score.
+    // The evaluation bar and the arrow show what the engine said about the position that is on the board: after a
+    // bad move, the arrow is the answer that punishes it. Only the positions of the main line have this.
     const int ply{ PlyOf(m_board.Game().CurrentId()) };
 
     if (m_phase == Phase::DONE && m_analysis && ply >= 0
         && static_cast<std::size_t>(ply) < m_analysis->positions.size())
     {
-        m_board.SetReferenceScore(m_analysis->positions[static_cast<std::size_t>(ply)].score);
+        const sg::chess::core::PositionEval& eval{ m_analysis->positions[static_cast<std::size_t>(ply)] };
+
+        m_board.SetReferenceScore(eval.score);
+        m_board.SetArrow(sg::chess::core::Move::FromUci(eval.best));
     }
     else
     {
         m_board.SetReferenceScore(std::nullopt);
+        m_board.SetArrow(std::nullopt);
     }
 
     m_board.Update(t_dt);

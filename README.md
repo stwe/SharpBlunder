@@ -91,6 +91,8 @@ Working today:
   engine looks at every position of the game, in the background with a progress bar, and the page shows how many
   inaccuracies (`?!`), mistakes (`?`) and blunders (`??`) each side made and the average loss in centipawns. The
   marks are written behind the moves in the list, the evaluation bar shows what the engine said about each position,
+  an arrow shows the best move in it (after a bad move, the answer that punishes it; in the game itself, not in
+  variations),
   and two buttons jump to the next or the previous mistake. A tutor box writes a short comment on the move on the
   board, for example "Mistake: 2.d4 loses about 13% of the winning chances. Better was 2.exd5." (fixed templates that
   only use what the engine has found; no language model yet). "Try the better move" plays the move of the engine as
