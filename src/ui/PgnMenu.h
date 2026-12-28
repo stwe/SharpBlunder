@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <utility>
+#include <optional>
 #include <array>
 #include <filesystem>
 #include <functional>
@@ -71,6 +73,24 @@ namespace sg::chess::ui
         //-------------------------------------------------
         // Frame steps
         //-------------------------------------------------
+
+        /**
+         * @brief Writes the game into a new file of the games folder, without asking for a name.
+         *
+         * @param t_game The moves.
+         * @param t_headers The tags.
+         *
+         * @return What went wrong, or std::nullopt.
+         */
+        [[nodiscard]] std::optional<std::string> SaveToGames(const core::GameState& t_game,
+                                                             const core::PgnHeaders& t_headers);
+
+        /**
+         * @brief Tells once that the user has saved the game to a file.
+         *
+         * @return True if the game was saved since the last call.
+         */
+        [[nodiscard]] bool TakeSaved() noexcept { return std::exchange(m_saved, false); }
 
         /**
          * @brief Builds the button, the menu and the windows with Dear ImGui. Call it while a GUI frame is being built.
@@ -223,6 +243,7 @@ namespace sg::chess::ui
         std::string m_pending;           ///< PGN text or FEN that waits for the answer to "Replace the game?"
         bool m_pendingIsFen{ false };    ///< m_pending is a FEN
         std::string m_error;             ///< The text of the last error
+        bool m_saved{ false };           ///< The game was written to a file, until TakeSaved()
         std::string m_notice;            ///< What the button says for a moment: "Copied", "Saved"
         double m_noticeUntil{ 0.0 };     ///< Until when (ImGui time) the button says the notice
 

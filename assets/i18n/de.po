@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-26 13:31+0000\n"
+"POT-Creation-Date: 2026-12-28 06:32+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -94,6 +94,10 @@ msgstr "Remis kann beansprucht werden: {}"
 #: src/core/GameSummary.cpp
 msgid "Abandoned"
 msgstr "Partie verlassen"
+
+#: src/ui/AppDialogs.cpp src/ui/NavigationBar.cpp
+msgid "About SharpBlunder"
+msgstr "Über SharpBlunder"
 
 #: src/ui/screens/SettingsScreen.cpp
 msgid "Accounts"
@@ -282,10 +286,11 @@ msgstr "Durchsuchen..."
 msgid "Bullet"
 msgstr "Bullet"
 
-#: src/ui/FileDialog.cpp src/ui/GameDetails.cpp src/ui/NotationPanel.cpp
-#: src/ui/PgnMenu.cpp src/ui/screens/AnalysisScreen.cpp
-#: src/ui/screens/GameAnalysisScreen.cpp src/ui/screens/MyGamesScreen.cpp
-#: src/ui/screens/SettingsScreen.cpp src/ui/screens/TrainingScreen.cpp
+#: src/ui/AppDialogs.cpp src/ui/FileDialog.cpp src/ui/GameDetails.cpp
+#: src/ui/NotationPanel.cpp src/ui/PgnMenu.cpp
+#: src/ui/screens/AnalysisScreen.cpp src/ui/screens/GameAnalysisScreen.cpp
+#: src/ui/screens/MyGamesScreen.cpp src/ui/screens/SettingsScreen.cpp
+#: src/ui/screens/TrainingScreen.cpp
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -337,7 +342,7 @@ msgstr "Datei auswählen..."
 msgid "Click to play this move"
 msgstr "Klicken, um diesen Zug zu spielen"
 
-#: src/ui/screens/TrainingScreen.cpp
+#: src/ui/AppDialogs.cpp src/ui/screens/TrainingScreen.cpp
 msgid "Close"
 msgstr "Schließen"
 
@@ -373,7 +378,7 @@ msgstr "Auf dem Brett weiter"
 msgid "Copied"
 msgstr "Kopiert"
 
-#: src/ui/PgnMenu.cpp
+#: src/ui/AppDialogs.cpp src/ui/PgnMenu.cpp
 msgid "Copy"
 msgstr "Kopieren"
 
@@ -388,6 +393,10 @@ msgstr "PGN in die Zwischenablage kopieren"
 #: src/ui/screens/TrainingScreen.cpp
 msgid "Create"
 msgstr "Anlegen"
+
+#: src/ui/NavigationBar.cpp
+msgid "Ctrl+Q"
+msgstr "Strg+Q"
 
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Daily"
@@ -489,11 +498,15 @@ msgstr "Übung beenden"
 msgid "Engine"
 msgstr "Engine"
 
+#: src/ui/AppDialogs.cpp
+msgid "Engine: {}"
+msgstr "Engine: {}"
+
 #: src/core/Score.cpp
 msgid "Equal"
 msgstr "Ausgeglichen"
 
-#: src/ui/PgnMenu.cpp src/ui/screens/TrainingScreen.cpp
+#: src/ui/AppDialogs.cpp src/ui/PgnMenu.cpp src/ui/screens/TrainingScreen.cpp
 msgid "Error"
 msgstr "Fehler"
 
@@ -526,6 +539,12 @@ msgstr "Drehen"
 msgid "Folder"
 msgstr "Ordner"
 
+#: src/ui/AppDialogs.cpp
+msgid ""
+"Free software under the GNU General Public License, version 3 or later."
+msgstr ""
+"Freie Software unter der GNU General Public License, Version 3 oder neuer."
+
 #: src/ui/screens/SettingsScreen.cpp
 msgid "Game analyses"
 msgstr "Partieanalysen"
@@ -537,6 +556,10 @@ msgstr "Partieanalyse"
 #: src/ui/GameDetails.cpp
 msgid "Game details"
 msgstr "Partiedetails"
+
+#: src/ui/App.cpp
+msgid "Games are being downloaded. The download will be stopped."
+msgstr "Partien werden geladen. Der Download wird abgebrochen."
 
 #: src/ui/screens/SettingsScreen.cpp
 msgid "General"
@@ -741,6 +764,10 @@ msgstr "Monat {} von {} ({})"
 msgid "Moves"
 msgstr "Züge"
 
+#: src/ui/screens/AnalysisScreen.cpp
+msgid "Moves or comments on the analysis board"
+msgstr "Züge oder Kommentare auf dem Analysebrett"
+
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "My Games"
 msgstr "Meine Partien"
@@ -824,7 +851,7 @@ msgstr "Heute gibt es nichts zu üben."
 msgid "Nothing was imported, so no repertoire was made."
 msgstr "Es wurde nichts importiert, daher wurde kein Repertoire angelegt."
 
-#: src/ui/PgnMenu.cpp
+#: src/ui/AppDialogs.cpp src/ui/PgnMenu.cpp
 msgid "OK"
 msgstr "OK"
 
@@ -840,6 +867,10 @@ msgstr "PGN-Datei öffnen"
 msgid "Open a PGN file:"
 msgstr "Eine PGN-Datei öffnen:"
 
+#: src/ui/NavigationBar.cpp
+msgid "Open data folder"
+msgstr "Datenordner öffnen"
+
 #: src/ui/PgnMenu.cpp
 msgid "Open file..."
 msgstr "Datei öffnen..."
@@ -851,6 +882,10 @@ msgstr "Eröffnung"
 #: src/ui/screens/SettingsScreen.cpp
 msgid "Opening repertoires"
 msgstr "Eröffnungsrepertoires"
+
+#: src/ui/AppDialogs.cpp
+msgid "Opening training and analysis of chess games."
+msgstr "Eröffnungstraining und Analyse von Schachpartien."
 
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Opponent"
@@ -908,9 +943,17 @@ msgstr "Vorlagen"
 msgid "Purple"
 msgstr "Violett"
 
-#: src/ui/EngineSetup.cpp
+#: src/ui/AppDialogs.cpp src/ui/EngineSetup.cpp src/ui/NavigationBar.cpp
 msgid "Quit"
 msgstr "Beenden"
+
+#: src/ui/AppDialogs.cpp
+msgid "Quit SharpBlunder?"
+msgstr "SharpBlunder beenden?"
+
+#: src/ui/AppDialogs.cpp
+msgid "Quit without saving"
+msgstr "Ohne Speichern beenden"
 
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Rapid"
@@ -988,6 +1031,10 @@ msgstr "Speichern"
 #: src/ui/PgnMenu.cpp
 msgid "Save PGN file"
 msgstr "PGN-Datei speichern"
+
+#: src/ui/AppDialogs.cpp
+msgid "Save and quit"
+msgstr "Speichern und beenden"
 
 #: src/ui/PgnMenu.cpp
 msgid "Save the game, with its variations and comments, as a PGN file:"
@@ -1114,6 +1161,10 @@ msgstr "Die Analyse konnte nicht gespeichert werden: {}"
 msgid "The analysis engine is not available."
 msgstr "Die Analyse-Engine ist nicht verfügbar."
 
+#: src/ui/App.cpp
+msgid "The analysis of a game is running and will be stopped."
+msgstr "Eine Partieanalyse läuft und wird abgebrochen."
+
 #: src/ui/screens/GameAnalysisScreen.cpp
 msgid "The analysis was stopped."
 msgstr "Die Analyse wurde angehalten."
@@ -1141,6 +1192,10 @@ msgstr "Die Datei konnte nicht vollständig geschrieben werden: {}"
 #: src/ui/FileDialog.cpp
 msgid "The folder cannot be read."
 msgstr "Der Ordner kann nicht gelesen werden."
+
+#: src/ui/App.cpp
+msgid "The folder could not be opened: {}"
+msgstr "Der Ordner konnte nicht geöffnet werden: {}"
 
 #: src/ui/screens/SettingsScreen.cpp
 msgid ""
@@ -1213,8 +1268,16 @@ msgstr ""
 "eine Partie daraus zu beginnen:"
 
 #: src/ui/screens/TrainingScreen.cpp
+msgid "The repertoire \"{}\" could not be saved."
+msgstr "Das Repertoire „{}“ konnte nicht gespeichert werden."
+
+#: src/ui/screens/TrainingScreen.cpp
 msgid "The repertoire \"{}\" has changes that are not saved."
 msgstr "Das Repertoire „{}“ hat Änderungen, die nicht gespeichert sind."
+
+#: src/ui/screens/TrainingScreen.cpp
+msgid "The repertoire \"{}\" in the editor"
+msgstr "Das Repertoire „{}“ im Editor"
 
 #: src/ui/screens/TrainingScreen.cpp
 msgid "The repertoire could not be deleted: {}"
@@ -1280,6 +1343,10 @@ msgstr "In diesem Ordner gibt es nichts anzuzeigen."
 msgid "Thinking..."
 msgstr "Denkt nach..."
 
+#: src/ui/AppDialogs.cpp
+msgid "Third-party works"
+msgstr "Verwendete Werke"
+
 #: src/ui/screens/TrainingScreen.cpp
 msgid "This cannot be undone."
 msgstr "Das kann nicht wiederhergestellt werden."
@@ -1312,6 +1379,10 @@ msgstr "Das ist weder ein Ordner noch eine passende Datei."
 #: src/ui/screens/MyGamesScreen.cpp src/ui/screens/SettingsScreen.cpp
 msgid "This is not a possible user name on chess.com."
 msgstr "Das ist kein möglicher Benutzername bei chess.com."
+
+#: src/ui/AppDialogs.cpp
+msgid "This is not saved yet:"
+msgstr "Noch nicht gespeichert:"
 
 #: src/ui/screens/SettingsScreen.cpp
 msgid "This takes effect the next time the program starts."

@@ -68,11 +68,6 @@ namespace sg::chess::ui
          */
         using ApplyFunction = std::function<std::optional<std::string>()>;
 
-        /**
-         * @brief Ends the program.
-         */
-        using QuitFunction = std::function<void()>;
-
         //-------------------------------------------------
         // Ctors. / Dtor.
         //-------------------------------------------------
@@ -86,10 +81,9 @@ namespace sg::chess::ui
          *        file dialog is kept in them. Not owned.
          * @param t_dataDir The data folder of the program. The repertoires are in a folder below it.
          * @param t_apply Applies and saves the settings. It is called when the folder of the file dialog changed.
-         * @param t_quit Ends the program. Used when the user was asked about changes that are not saved.
          */
         TrainingScreen(const PieceSet& t_pieces, core::RulesProvider& t_rules, core::Settings& t_settings,
-                       const std::filesystem::path& t_dataDir, ApplyFunction t_apply, QuitFunction t_quit);
+                       const std::filesystem::path& t_dataDir, ApplyFunction t_apply);
 
         TrainingScreen(const TrainingScreen& t_other) = delete;
         TrainingScreen(TrainingScreen&& t_other) noexcept = delete;
@@ -123,11 +117,18 @@ namespace sg::chess::ui
         void Forget(bool t_repertoires);
 
         /**
-         * @brief Asks the user first if the editor has changes that are not saved.
+         * @brief Names the repertoire in the editor if it has changes that are not saved.
          *
-         * @return True if the program may end at once.
+         * @return The line, or std::nullopt.
          */
-        [[nodiscard]] bool RequestClose() override;
+        [[nodiscard]] std::optional<std::string> UnsavedWork() override;
+
+        /**
+         * @brief Saves the working copy of the editor.
+         *
+         * @return What went wrong, or std::nullopt.
+         */
+        [[nodiscard]] std::optional<std::string> SaveUnsavedWork() override;
 
         /**
          * @brief Handles the mouse on the board and the keys (arrow keys, Home, End, F) of the editor.
@@ -406,7 +407,6 @@ namespace sg::chess::ui
         core::RulesProvider& m_rules; ///< The source of the rules (not owned)
         core::Settings& m_settings; ///< The settings (not owned)
         ApplyFunction m_apply; ///< Applies and saves the settings
-        QuitFunction m_quit; ///< Ends the program
         std::filesystem::path m_folder; ///< The folder of the repertoires and of the learning history
 
         std::vector<core::Repertoire> m_repertoires; ///< All repertoires, White first, then by name
@@ -438,7 +438,6 @@ namespace sg::chess::ui
         bool m_openDeleteRepertoire{ false }; ///< The question for deleting a repertoire is to be opened
         bool m_openDiscard{ false }; ///< The question for discarding the changes is to be opened
         bool m_openLeave{ false }; ///< The question for leaving the editor is to be opened
-        bool m_quitAfterLeave{ false }; ///< The program ends when the editor was left
         bool m_openConflict{ false }; ///< The question for replacing a move is to be opened
         bool m_openError{ false }; ///< The error dialog is to be opened
     };

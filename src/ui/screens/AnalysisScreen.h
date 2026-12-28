@@ -21,6 +21,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include "core/GameBaseline.h"
 #include "core/DrawRules.h"
 #include "core/GameState.h"
 #include "core/OpeningBook.h"
@@ -117,6 +118,20 @@ namespace sg::chess::ui
         [[nodiscard]] std::string_view Title() const noexcept override;
 
         /**
+         * @brief Names the board if it has moves or comments that are not saved.
+         *
+         * @return The line, or std::nullopt.
+         */
+        [[nodiscard]] std::optional<std::string> UnsavedWork() override;
+
+        /**
+         * @brief Writes the game on the board into the games folder.
+         *
+         * @return What went wrong, or std::nullopt.
+         */
+        [[nodiscard]] std::optional<std::string> SaveUnsavedWork() override;
+
+        /**
          * @brief Called when the page is shown: starts the analysis again if it is switched on.
          */
         void OnEnter() override;
@@ -170,6 +185,11 @@ namespace sg::chess::ui
         void UpdateOpeningTags();
 
         /**
+         * @brief Takes the game on the board as saved: it was just saved, opened or taken over.
+         */
+        void MarkSaved();
+
+        /**
          * @brief Throws away the game on the board and starts at the normal start position, with White at the bottom.
          */
         void StartNewGame();
@@ -185,6 +205,7 @@ namespace sg::chess::ui
         //-------------------------------------------------
 
         GameBoard m_board; ///< The board, the engine and the list of moves
+        core::GameBaseline m_baseline; ///< The game as it was saved or taken over
         PgnMenu m_pgnMenu; ///< Copy, paste, save and open a game as PGN
         GameDetails m_details; ///< The window for the details of the game: players, result, event, ...
 

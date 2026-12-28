@@ -81,6 +81,42 @@ void sg::chess::ui::AnalysisScreen::ShowGame(core::GameState&& t_game, core::Pgn
     // What was on the board before is gone: the user asked for this.
     m_board.Replace(std::move(t_game), std::move(t_headers));
     m_board.Board().SetFlipped(t_flipped);
+    MarkSaved();
+}
+
+std::optional<std::string> sg::chess::ui::AnalysisScreen::UnsavedWork()
+{
+    if (!m_baseline.HasUnsavedWork(m_board.Game(), m_board.Headers()))
+    {
+        return std::nullopt;
+    }
+
+    return std::string{ core::tr("Moves or comments on the analysis board") };
+}
+
+std::optional<std::string> sg::chess::ui::AnalysisScreen::SaveUnsavedWork()
+{
+    if (!m_baseline.HasUnsavedWork(m_board.Game(), m_board.Headers()))
+    {
+        return std::nullopt;
+    }
+
+    // The tags are up to date, as when the user saves.
+    UpdateOpeningTags();
+
+    if (const auto problem{ m_pgnMenu.SaveToGames(m_board.Game(), m_board.Headers()) })
+    {
+        return problem;
+    }
+
+    MarkSaved();
+
+    return std::nullopt;
+}
+
+void sg::chess::ui::AnalysisScreen::MarkSaved()
+{
+    m_baseline.Set(m_board.Game(), m_board.Headers());
 }
 
 void sg::chess::ui::AnalysisScreen::StartNewGame()
@@ -90,6 +126,7 @@ void sg::chess::ui::AnalysisScreen::StartNewGame()
     m_board.Replace(core::GameState{ m_board.Rules() },
                     core::PgnHeaders::MakeDefault(core::format_local_time("%Y.%m.%d")));
     m_board.Board().SetFlipped(false);
+    MarkSaved();
 }
 
 //-------------------------------------------------
@@ -167,6 +204,12 @@ void sg::chess::ui::AnalysisScreen::DrawGui()
         {
             // Another game has been opened: everything that belonged to the old one is dropped.
             m_board.Notation().Reset();
+            MarkSaved();
+        }
+
+        if (m_pgnMenu.TakeSaved())
+        {
+            MarkSaved();
         }
 
         changed = m_board.Notation().DrawMoveList(m_board.Game(), m_board.Headers()) || changed;

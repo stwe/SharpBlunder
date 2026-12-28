@@ -69,7 +69,7 @@ Working today:
   repertoire gets its file with the first save. If you play another move of your own in a position, you are asked
   whether the old one is replaced. The list next to the board shows the moves of the repertoire in the position
   (a click plays one, "Delete" removes it with the line that follows). Changes that are not saved stay when you go
-  to another page; going back to the list or closing the window asks what to do with them. They are lost if the
+  to another page; going back to the list or ending the program asks what to do with them. They are lost if the
   program is killed or crashes.
   The overview counts new, due and
   learned cards per repertoire. The files are in `~/SharpBlunder/repertoire/` (`repertoires/<id>.json`, and the
@@ -187,8 +187,17 @@ of that directory in the executable, so run CMake again if you move the source d
 | `Left` / `Right`                     | One move back / forward                        |
 | `Home` / `End`                       | Go to the start / end of the game              |
 | `F`                                  | Flip the board                                 |
-| `Esc`                                | Quit                                           |
+| `Esc`                                | Close a window                                 |
+| `Ctrl` + `Q`                         | Quit, after a question                         |
 | Click on a move in the list          | Jump to that position                          |
+
+### The menu and ending the program
+
+A click on "SharpBlunder" above the pages opens the menu: "About SharpBlunder" (license and third-party works),
+"Open data folder" (with `xdg-open`) and "Quit". Ending the program, also with the close button of the window, always
+asks first. It names what is not saved: a repertoire in the editor, and moves or comments on the analysis board.
+"Save and quit" writes them (the board as a new PGN file in `~/SharpBlunder/games/`); a game that was only opened
+or taken over and not changed does not count.
 
 ## Project layout
 

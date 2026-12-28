@@ -158,11 +158,10 @@ namespace
 
 sg::chess::ui::TrainingScreen::TrainingScreen(const PieceSet& t_pieces, core::RulesProvider& t_rules,
                                               core::Settings& t_settings, const std::filesystem::path& t_dataDir,
-                                              ApplyFunction t_apply, QuitFunction t_quit)
+                                              ApplyFunction t_apply)
     : m_rules(t_rules)
     , m_settings(t_settings)
     , m_apply(std::move(t_apply))
-    , m_quit(std::move(t_quit))
     , m_folder(core::repertoire_folder(t_dataDir))
     , m_view(GameBoard::BOARD_ORIGIN, GameBoard::SQUARE_SIZE, t_pieces)
     , m_input(m_view)
@@ -515,17 +514,24 @@ void sg::chess::ui::TrainingScreen::Discard()
     m_input.Reset();
 }
 
-bool sg::chess::ui::TrainingScreen::RequestClose()
+std::optional<std::string> sg::chess::ui::TrainingScreen::UnsavedWork()
 {
     if (!m_draft || !m_draft->HasChanges())
     {
-        return true;
+        return std::nullopt;
     }
 
-    m_quitAfterLeave = true;
-    m_openLeave = true;
+    return core::tr_format("The repertoire \"{}\" in the editor", m_draft->Get().Name());
+}
 
-    return false;
+std::optional<std::string> sg::chess::ui::TrainingScreen::SaveUnsavedWork()
+{
+    if (m_draft && m_draft->HasChanges() && !SaveDraft())
+    {
+        return core::tr_format("The repertoire \"{}\" could not be saved.", m_draft->Get().Name());
+    }
+
+    return std::nullopt;
 }
 
 void sg::chess::ui::TrainingScreen::OnBoardMove(const core::Move& t_move)
@@ -860,7 +866,6 @@ void sg::chess::ui::TrainingScreen::DrawEditor()
     {
         if (m_draft->HasChanges())
         {
-            m_quitAfterLeave = false;
             m_openLeave = true;
         }
         else
@@ -1176,11 +1181,6 @@ void sg::chess::ui::TrainingScreen::DrawLeavePopup()
     if (leave)
     {
         CloseEditor();
-
-        if (m_quitAfterLeave)
-        {
-            m_quit();
-        }
     }
 }
 

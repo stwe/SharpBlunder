@@ -24,6 +24,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <utility>
+#include "core/Log.h"
 #include "core/FileBrowser.h"
 #include "core/I18n.h"
 #include "core/PositionCheck.h"
@@ -219,6 +220,7 @@ bool sg::chess::ui::PgnMenu::Draw(core::GameState& t_game, core::PgnHeaders& t_h
         {
             if (SaveFile(t_game, t_headers))
             {
+                m_saved = true;
                 m_notice = core::tr("Saved");
                 m_noticeUntil = ImGui::GetTime() + NOTICE_SECONDS;
             }
@@ -500,6 +502,23 @@ bool sg::chess::ui::PgnMenu::SaveFile(const core::GameState& t_game, const core:
     }
 
     return true;
+}
+
+std::optional<std::string> sg::chess::ui::PgnMenu::SaveToGames(const core::GameState& t_game,
+                                                              const core::PgnHeaders& t_headers)
+{
+    SetPath((GamesDirectory() / ("analysis-" + core::format_local_time("%Y%m%d-%H%M%S") + ".pgn")).string());
+
+    if (SaveFile(t_game, t_headers))
+    {
+        return std::nullopt;
+    }
+
+    // The message goes to the caller, not into the window of this menu.
+    m_wantErrorPopup = false;
+    core::Log::Error("PGN: {}", m_error);
+
+    return m_error;
 }
 
 bool sg::chess::ui::PgnMenu::OpenFile(core::GameState& t_game, core::PgnHeaders& t_headers)

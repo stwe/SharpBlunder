@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <string>
 #include <SFML/Graphics/RenderTarget.hpp>
 #include <SFML/System/Time.hpp>
 #include <SFML/Window/Event.hpp>
@@ -97,13 +98,18 @@ namespace sg::chess::ui
         virtual void OnExit() {}
 
         /**
-         * @brief Asks the page whether the program may end.
+         * @brief Says what the page holds that would be lost if the program ended now.
          *
-         * A page with changes that are not saved returns false, asks the user and ends the program itself.
-         *
-         * @return True if nothing is lost.
+         * @return A line for the question before the program ends, or std::nullopt.
          */
-        [[nodiscard]] virtual bool RequestClose() { return true; }
+        [[nodiscard]] virtual std::optional<std::string> UnsavedWork() { return std::nullopt; }
+
+        /**
+         * @brief Saves what UnsavedWork() has named.
+         *
+         * @return What went wrong, or std::nullopt.
+         */
+        [[nodiscard]] virtual std::optional<std::string> SaveUnsavedWork() { return std::nullopt; }
 
         //-------------------------------------------------
         // Frame steps

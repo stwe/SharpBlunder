@@ -30,6 +30,7 @@
 #include "net/ChessComClient.h"
 #include "net/CurlHttpClient.h"
 #include "net/GamesSyncer.h"
+#include "ui/AppDialogs.h"
 #include "ui/GuiLayer.h"
 #include "ui/NavigationBar.h"
 #include "ui/PieceSet.h"
@@ -119,9 +120,23 @@ namespace sg::chess::ui
         void ProcessEvents();
 
         /**
-         * @brief Ends the program, unless a page has changes to ask about first.
+         * @brief Asks the user whether the program may end, and names what would be lost.
+         *
+         * @param t_error Why saving did not work the last time. Empty: no error.
          */
-        void RequestQuit();
+        void RequestQuit(std::string t_error = {});
+
+        /**
+         * @brief Saves what the pages hold and ends the program. If saving fails, the user is asked again.
+         */
+        void SaveAndQuit();
+
+        /**
+         * @brief Does what was chosen in the menu of the program and builds its windows.
+         *
+         * @param t_command The choice.
+         */
+        void HandleDialogs(NavigationBar::Command t_command);
 
         /**
          * @brief Advances the application state by one frame.
@@ -162,7 +177,8 @@ namespace sg::chess::ui
         AnalysisScreen* m_analysisScreen{ nullptr };         ///< The analysis board, owned by m_screens
         GameAnalysisScreen* m_gameAnalysisScreen{ nullptr }; ///< The page of a game, owned by m_screens
         TrainingScreen* m_trainingScreen{ nullptr };         ///< The page of the repertoires, owned by m_screens
-        bool m_quit{ false };            ///< A page has asked to end the program
+        AppDialogs m_dialogs;            ///< The question before the end, "About" and messages
+        bool m_quit{ false };            ///< The user has said that the program may end
         sf::Clock m_clock;               ///< Measures the time of a frame
     };
 }

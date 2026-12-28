@@ -26,7 +26,7 @@ namespace sg::chess::ui
     //-------------------------------------------------
 
     /**
-     * @brief The menu on the left side of the window: one entry per screen.
+     * @brief The menu on the left side of the window: the menu of the program and one entry per screen.
      *
      * The bar has no state of its own. It reads the screens from the ScreenManager
      * and asks it to switch when an entry is clicked.
@@ -34,6 +34,21 @@ namespace sg::chess::ui
     class NavigationBar
     {
     public:
+        //-------------------------------------------------
+        // Types
+        //-------------------------------------------------
+
+        /**
+         * @brief What the user has chosen in the menu of the program.
+         */
+        enum class Command
+        {
+            NONE, ///< Nothing
+            ABOUT, ///< "About SharpBlunder"
+            OPEN_DATA_FOLDER, ///< "Open data folder"
+            QUIT ///< "Quit"
+        };
+
         //-------------------------------------------------
         // Ctors. / Dtor.
         //-------------------------------------------------
@@ -55,7 +70,9 @@ namespace sg::chess::ui
          * @brief Builds the navigation bar with Dear ImGui. Call it between GuiLayer::BeginFrame() and Render().
          *
          * @param t_screens The screens to list. The clicked one becomes the active screen.
+         *
+         * @return What was chosen in the menu of the program, which opens with a click on its name.
          */
-        void DrawGui(ScreenManager& t_screens) const;
+        [[nodiscard]] Command DrawGui(ScreenManager& t_screens) const;
     };
 }

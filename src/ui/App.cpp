@@ -19,6 +19,9 @@
 #include <iostream>
 #include <memory>
 #include <string_view>
+#include <utility>
+#include <vector>
+#include "core/DesktopOpen.h"
 #include "core/I18n.h"
 #include "core/Log.h"
 #include "core/Settings.h"
@@ -146,8 +149,7 @@ sg::chess::ui::App::App(const std::string& t_stockfish)
     MyGamesScreen* myGamesScreen{ myGames.get() };
     m_screens.Add(ScreenId::GAMES, std::move(myGames));
     auto training{ std::make_unique<TrainingScreen>(m_pieces, m_rules, m_settings, core::data_dir(),
-                                                       [this]() { return ApplySettings(); },
-                                                       [this]() { m_quit = true; }) };
+                                                       [this]() { return ApplySettings(); }) };
     m_trainingScreen = training.get();
     m_screens.Add(ScreenId::TRAINING, std::move(training));
     m_screens.Add(ScreenId::SETTINGS, std::make_unique<SettingsScreen>(
@@ -212,7 +214,7 @@ void sg::chess::ui::App::Run()
         Update(dt);
         Render();
 
-        // A page asked to end the program while it was drawn, so the window closes after the frame.
+        // The user has answered while the frame was built, so the window closes after it.
         if (m_quit)
         {
             m_window.Close();
@@ -237,15 +239,17 @@ void sg::chess::ui::App::ProcessEvents()
             continue;
         }
 
-        // A click on a GUI panel or typing into a text field must not reach the board.
-        if (m_gui.WantsEvent(*event))
+        // Ctrl+Q works everywhere, also while a text is typed. Escape only closes windows.
+        if (const auto* key = event->getIf<sf::Event::KeyPressed>();
+            key && key->control && key->code == sf::Keyboard::Key::Q)
         {
+            RequestQuit();
             continue;
         }
 
-        if (const auto* key = event->getIf<sf::Event::KeyPressed>(); key && key->code == sf::Keyboard::Key::Escape)
+        // A click on a GUI panel or typing into a text field must not reach the board.
+        if (m_gui.WantsEvent(*event))
         {
-            RequestQuit();
             continue;
         }
 
@@ -253,20 +257,82 @@ void sg::chess::ui::App::ProcessEvents()
     }
 }
 
-void sg::chess::ui::App::RequestQuit()
+void sg::chess::ui::App::RequestQuit(std::string t_error)
+{
+    std::vector<std::string> unsaved;
+
+    for (const auto& [id, screen] : m_screens.Entries())
+    {
+        if (auto line{ screen->UnsavedWork() })
+        {
+            unsaved.push_back(std::move(*line));
+        }
+    }
+
+    std::vector<std::string> running;
+
+    if (m_analysisWorker.IsRunning())
+    {
+        running.emplace_back(core::tr("The analysis of a game is running and will be stopped."));
+    }
+
+    if (m_syncer.IsRunning())
+    {
+        running.emplace_back(core::tr("Games are being downloaded. The download will be stopped."));
+    }
+
+    m_dialogs.AskQuit(std::move(unsaved), std::move(running), std::move(t_error));
+}
+
+void sg::chess::ui::App::SaveAndQuit()
 {
     for (const auto& [id, screen] : m_screens.Entries())
     {
-        if (!screen->RequestClose())
+        if (const auto problem{ screen->SaveUnsavedWork() })
         {
-            // The page asks the user, so it has to be seen.
-            m_screens.SwitchTo(id);
+            // Nothing is lost: the program stays, and the user is asked again.
+            core::Log::Error("App: not ended, saving failed: {}", *problem);
+            RequestQuit(*problem);
 
             return;
         }
     }
 
-    m_window.Close();
+    m_quit = true;
+}
+
+void sg::chess::ui::App::HandleDialogs(const NavigationBar::Command t_command)
+{
+    switch (t_command)
+    {
+    case NavigationBar::Command::ABOUT:
+        m_dialogs.ShowAbout();
+        break;
+    case NavigationBar::Command::OPEN_DATA_FOLDER:
+        if (const auto problem{ core::open_folder(core::data_dir()) })
+        {
+            core::Log::Warn("App: the data folder was not opened: {}", *problem);
+            m_dialogs.ShowError(core::tr_format("The folder could not be opened: {}", *problem));
+        }
+        break;
+    case NavigationBar::Command::QUIT:
+        RequestQuit();
+        break;
+    case NavigationBar::Command::NONE:
+        break;
+    }
+
+    switch (m_dialogs.Draw(m_engine.Name()))
+    {
+    case AppDialogs::Answer::QUIT:
+        m_quit = true;
+        break;
+    case AppDialogs::Answer::SAVE_AND_QUIT:
+        SaveAndQuit();
+        break;
+    case AppDialogs::Answer::NONE:
+        break;
+    }
 }
 
 void sg::chess::ui::App::Update(const sf::Time t_dt)
@@ -284,8 +350,9 @@ void sg::chess::ui::App::Render()
     // First everything drawn by SFML (board, pieces), then the GUI on top of it.
     m_screens.Draw(m_window.GetRenderTarget());
 
-    m_navigation.DrawGui(m_screens);
+    const NavigationBar::Command command{ m_navigation.DrawGui(m_screens) };
     m_screens.DrawGui();
+    HandleDialogs(command);
     m_gui.Render();
 
     m_window.Display();

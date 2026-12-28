@@ -17,11 +17,14 @@
 
 #include <imgui.h>
 #include <string>
+#include "core/I18n.h"
 #include "ui/Layout.h"
 #include "ui/NavigationBar.h"
 
 namespace
 {
+    constexpr const char* MENU_POPUP{ "###app_menu" };
+
     constexpr float ENTRY_HEIGHT{ 36.0f };
 
     constexpr ImGuiWindowFlags WINDOW_FLAGS{ ImGuiWindowFlags_NoTitleBar |
@@ -35,9 +38,10 @@ namespace
 // Drawing
 //-------------------------------------------------
 
-void sg::chess::ui::NavigationBar::DrawGui(ScreenManager& t_screens) const
+sg::chess::ui::NavigationBar::Command sg::chess::ui::NavigationBar::DrawGui(ScreenManager& t_screens) const
 {
     const ImVec2 displaySize{ ImGui::GetIO().DisplaySize };
+    Command command{ Command::NONE };
 
     // Like the side panel of the analysis page, the bar stands a little off the edges of the window.
     ImGui::SetNextWindowPos({ NAVIGATION_MARGIN_LEFT, PAGE_MARGIN_TOP });
@@ -46,7 +50,44 @@ void sg::chess::ui::NavigationBar::DrawGui(ScreenManager& t_screens) const
 
     if (ImGui::Begin("##navigation", nullptr, WINDOW_FLAGS))
     {
-        ImGui::TextDisabled("SharpBlunder");
+        // The name of the program opens its menu. The font has no sign for that, so the triangle is drawn.
+        if (ImGui::Selectable("SharpBlunder", ImGui::IsPopupOpen(MENU_POPUP)))
+        {
+            ImGui::OpenPopup(MENU_POPUP);
+        }
+
+        const ImVec2 low{ ImGui::GetItemRectMin() };
+        const ImVec2 high{ ImGui::GetItemRectMax() };
+        const float middle{ (low.y + high.y) * 0.5f };
+        ImGui::GetWindowDrawList()->AddTriangleFilled({ high.x - 16.0f, middle - 2.0f },
+                                                      { high.x - 6.0f, middle - 2.0f },
+                                                      { high.x - 11.0f, middle + 4.0f },
+                                                      ImGui::GetColorU32(ImGuiCol_Text));
+
+        ImGui::SetNextWindowPos({ low.x, high.y + 2.0f });
+
+        if (ImGui::BeginPopup(MENU_POPUP))
+        {
+            if (ImGui::MenuItem(core::tr("About SharpBlunder")))
+            {
+                command = Command::ABOUT;
+            }
+
+            if (ImGui::MenuItem(core::tr("Open data folder")))
+            {
+                command = Command::OPEN_DATA_FOLDER;
+            }
+
+            ImGui::Separator();
+
+            if (ImGui::MenuItem(core::tr("Quit"), core::tr("Ctrl+Q")))
+            {
+                command = Command::QUIT;
+            }
+
+            ImGui::EndPopup();
+        }
+
         ImGui::Separator();
 
         // Center the label vertically inside the taller entries.
@@ -73,4 +114,6 @@ void sg::chess::ui::NavigationBar::DrawGui(ScreenManager& t_screens) const
         ImGui::PopStyleVar();
     }
     ImGui::End();
+
+    return command;
 }
