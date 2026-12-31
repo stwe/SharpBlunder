@@ -44,6 +44,7 @@ namespace sg::chess::net
         RATE_LIMITED, ///< chess.com said "too many requests" and still did after waiting
         NETWORK, ///< No answer: no connection, timeout
         SERVER, ///< chess.com answered with an error
+        FORBIDDEN, ///< chess.com does not let the program in (HTTP 403)
         BAD_RESPONSE, ///< The answer is not what was expected
         CANCELLED ///< The user stopped it
     };
@@ -145,12 +146,13 @@ namespace sg::chess::net
          * @param t_cancel If it becomes true, the work stops soon. May be null.
          * @param t_refreshAll True: ask for every month again, also for those that are over. The ETag is still sent,
          *        so what has not changed costs no download.
+         * @param t_cacheOnly True: ask nobody. The games come from the cache and the imports.
          *
          * @return The games, and the error if there was one. This function does not throw.
          */
         [[nodiscard]] FetchResult Fetch(const std::string& t_user, std::int64_t t_since,
                                         const ProgressFunction& t_progress, const std::atomic<bool>* t_cancel,
-                                        bool t_refreshAll = false);
+                                        bool t_refreshAll = false, bool t_cacheOnly = false);
 
     private:
         /**
@@ -166,7 +168,7 @@ namespace sg::chess::net
          */
         [[nodiscard]] FetchResult DoFetch(const std::string& t_user, std::int64_t t_since,
                                           const ProgressFunction& t_progress, const std::atomic<bool>* t_cancel,
-                                          bool t_refreshAll);
+                                          bool t_refreshAll, bool t_cacheOnly);
 
         //-------------------------------------------------
         // Member

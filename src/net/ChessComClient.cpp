@@ -24,10 +24,12 @@
 #include <iterator>
 #include <nlohmann/json.hpp>
 #include <optional>
+#include <set>
 #include <system_error>
 #include <thread>
 #include <utility>
 #include "core/ChessComParser.h"
+#include "core/GameImport.h"
 #include "core/GameList.h"
 #include "core/Log.h"
 #include "net/ChessComClient.h"
@@ -54,6 +56,7 @@ namespace
     constexpr int MONTHS_PER_YEAR{ 12 };
     constexpr int HTTP_OK{ 200 };
     constexpr int HTTP_NOT_MODIFIED{ 304 };
+    constexpr int HTTP_FORBIDDEN{ 403 };
     constexpr int HTTP_NOT_FOUND{ 404 };
     constexpr int HTTP_GONE{ 410 };
     constexpr int HTTP_TOO_MANY_REQUESTS{ 429 };
@@ -289,6 +292,11 @@ namespace
             return sg::chess::net::FetchError::USER_NOT_FOUND;
         }
 
+        if (t_response.status == HTTP_FORBIDDEN)
+        {
+            return sg::chess::net::FetchError::FORBIDDEN;
+        }
+
         return t_response.status == HTTP_TOO_MANY_REQUESTS ? sg::chess::net::FetchError::RATE_LIMITED
             : sg::chess::net::FetchError::SERVER;
     }
@@ -416,7 +424,7 @@ sg::chess::net::ChessComClient::ChessComClient(HttpClient& t_http, std::filesyst
 sg::chess::net::FetchResult sg::chess::net::ChessComClient::Fetch(const std::string& t_user, const std::int64_t t_since,
                                                                   const ProgressFunction& t_progress,
                                                                   const std::atomic<bool>* t_cancel,
-                                                                  const bool t_refreshAll)
+                                                                  const bool t_refreshAll, const bool t_cacheOnly)
 {
     const auto start{ std::chrono::steady_clock::now() };
 
@@ -425,7 +433,24 @@ sg::chess::net::FetchResult sg::chess::net::ChessComClient::Fetch(const std::str
                                            : std::string{ "all months" },
                                t_refreshAll ? ", asking for every month again" : "");
 
-    FetchResult result{ DoFetch(t_user, t_since, t_progress, t_cancel, t_refreshAll) };
+    FetchResult result{ DoFetch(t_user, t_since, t_progress, t_cancel, t_refreshAll, t_cacheOnly) };
+
+    // What the user has brought is there whatever chess.com says. A game that was fetched, too, is taken from there.
+    if (sg::chess::core::is_valid_chesscom_username(t_user))
+    {
+        std::vector<sg::chess::core::GameSummary> imported{ sg::chess::core::load_imports(m_cacheRoot / Lower(t_user),
+                                                                                         Lower(t_user)) };
+        std::set<std::string> known;
+
+        for (const sg::chess::core::GameSummary& game : result.games)
+        {
+            known.insert(game.url);
+        }
+
+        std::erase_if(imported, [&](const sg::chess::core::GameSummary& t_game)
+                      { return !t_game.url.empty() && known.contains(t_game.url); });
+        sg::chess::core::add_games(result.games, std::move(imported));
+    }
 
     const auto milliseconds{ std::chrono::duration_cast<std::chrono::milliseconds>(
                                  std::chrono::steady_clock::now() - start)
@@ -462,7 +487,7 @@ sg::chess::net::FetchResult sg::chess::net::ChessComClient::DoFetch(const std::s
                                                                     const std::int64_t t_since,
                                                                     const ProgressFunction& t_progress,
                                                                     const std::atomic<bool>* t_cancel,
-                                                                    const bool t_refreshAll)
+                                                                    const bool t_refreshAll, const bool t_cacheOnly)
 {
     FetchResult result;
 
@@ -493,7 +518,7 @@ sg::chess::net::FetchResult sg::chess::net::ChessComClient::DoFetch(const std::s
  // The list of months
     //-------------------------------------------------
 
-    bool offline{ false }; // After a failure, the rest comes from the cache without asking again
+    bool offline{ t_cacheOnly }; // After a failure, the rest comes from the cache without asking again
     std::vector<std::string> archives;
 
     {
@@ -512,10 +537,30 @@ sg::chess::net::FetchResult sg::chess::net::ChessComClient::DoFetch(const std::s
             cached.reset();
         }
 
-        const HttpResponse response{ session.Ask(url, cached ? &cached->meta : nullptr) };
+        const HttpResponse response{ t_cacheOnly ? HttpResponse{}
+                                                 : session.Ask(url, cached ? &cached->meta : nullptr) };
         std::optional<std::vector<std::string>> list;
 
-        if (response.status == HTTP_OK)
+        if (t_cacheOnly)
+        {
+            list = cachedList ? cachedList : std::vector<std::string>{};
+
+            // Months that were put into the folder by hand count, too.
+            std::error_code ec;
+
+            for (std::filesystem::directory_iterator it{ directory, ec };
+                 !ec && it != std::filesystem::directory_iterator{}; it.increment(ec))
+            {
+                std::string month{ it->path().stem().string() };
+
+                if (it->path().extension() == ".json" && month.size() == 7 && month[4] == '-')
+                {
+                    month[4] = '/';
+                    list->push_back(prefix + month);
+                }
+            }
+        }
+        else if (response.status == HTTP_OK)
         {
             list = sg::chess::core::parse_chesscom_archives(response.body);
 
@@ -554,7 +599,7 @@ sg::chess::net::FetchResult sg::chess::net::ChessComClient::DoFetch(const std::s
             return result;
         }
 
-        offline = result.error != FetchError::NONE;
+        offline = t_cacheOnly || result.error != FetchError::NONE;
         archives = std::move(*list);
     }
 

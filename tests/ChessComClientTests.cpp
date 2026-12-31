@@ -26,6 +26,7 @@
 #include <vector>
 #include "Check.h"
 #include "FakeHttpClient.h"
+#include "core/GameImport.h"
 #include "core/Log.h"
 #include "net/ChessComClient.h"
 
@@ -688,10 +689,58 @@ namespace
         CHECK(steps[1].done == 1 && steps[1].month == "2026-10");
         CHECK(steps[2].done == 2);
     }
+
+    void TestCacheOnlyAsksNobody()
+    {
+        Setup setup{ "cacheonly" };
+        sg::chess::net::ChessComClient client{ setup.http, setup.folder, setup.options };
+
+        // A month that was put into the folder by hand, without a list of archives.
+        std::filesystem::create_directories(setup.folder / "steffengo");
+        std::ofstream{ setup.folder / "steffengo" / "2026-11.json" } << November();
+
+        // No answer is prepared: a request would give an error.
+        const auto result{ client.Fetch("SteffenGo", 0, {}, nullptr, false, true) };
+
+        CHECK(result.error == sg::chess::net::FetchError::NONE);
+        CHECK(result.games.size() == 8);
+    }
+
+    void TestImportAndForbidden()
+    {
+        Setup setup{ "import" };
+        const std::string pgn{ "[Event \"Live Chess\"]\n[White \"SteffenGo\"]\n[Black \"other\"]\n[Result \"1-0\"]\n"
+                               "[UTCDate \"2026.12.30\"]\n[UTCTime \"10:00:00\"]\n[TimeControl \"180+2\"]\n"
+                               "[Termination \"SteffenGo won by resignation\"]\n"
+                               "[Link \"https://www.chess.com/game/live/1\"]\n\n1. e4 e5 1-0\n" };
+        const std::string two{ pgn + "\n[Event \"x\"]\n[White \"a\"]\n[Black \"b\"]\n[Variant \"Chess960\"]\n\n1. e4 1-0\n" };
+
+        const auto parsed{ sg::chess::core::parse_import(two, "steffengo") };
+        CHECK(parsed.games.size() == 1);
+        CHECK(parsed.skipped == 1);
+        CHECK(parsed.games[0].timeClass == "blitz");
+        CHECK(parsed.games[0].endReason == "resigned");
+        CHECK(parsed.games[0].outcome == sg::chess::core::Outcome::WIN);
+        CHECK(parsed.games[0].endTime == 1798624800);
+        CHECK(sg::chess::core::parse_import(November(), "steffengo").games.size() == 8);
+        CHECK(sg::chess::core::parse_import("hello", "steffengo").games.empty());
+
+        CHECK(sg::chess::core::store_import(setup.folder / "steffengo", pgn));
+        CHECK(sg::chess::core::store_import(setup.folder / "steffengo", pgn));
+
+        // chess.com says 403: the import is shown all the same.
+        setup.http.AddStatus(ARCHIVES_URL, 403);
+        const auto result{ setup.Fetch() };
+
+        CHECK(result.error == sg::chess::net::FetchError::FORBIDDEN);
+        CHECK(result.games.size() == 1);
+    }
 } // namespace
 
 int main()
 {
+    TestCacheOnlyAsksNobody();
+    TestImportAndForbidden();
     TestNormal();
     TestCacheAndEtag();
     TestChangedMonth();

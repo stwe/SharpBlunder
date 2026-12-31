@@ -18,13 +18,17 @@
 #include <imgui.h>
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cstring>
 #include <ctime>
 #include <format>
 #include <string_view>
 #include <utility>
 #include "core/ChessComParser.h"
+#include "core/FileBrowser.h"
+#include "core/GameImport.h"
 #include "core/I18n.h"
+#include "core/Util.h"
 #include "ui/Layout.h"
 #include "ui/screens/MyGamesScreen.h"
 
@@ -135,6 +139,9 @@ namespace
             return t_hasGames ? sg::chess::core::tr("There is no connection to chess.com. Games that were saved are "
                                                     "shown.")
                               : sg::chess::core::tr("There is no connection to chess.com.");
+        case sg::chess::net::FetchError::FORBIDDEN:
+            return sg::chess::core::tr("chess.com blocks the request of this program. Download your games in the "
+                                       "browser and use \"Import file\" or \"Paste\".");
         case sg::chess::net::FetchError::SERVER:
             return sg::chess::core::tr("chess.com has answered with an error.");
         case sg::chess::net::FetchError::BAD_RESPONSE:
@@ -193,7 +200,7 @@ void sg::chess::ui::MyGamesScreen::OnEnter()
 
         if (sg::chess::core::is_valid_chesscom_username(m_username.data()))
         {
-            StartSync(false);
+            StartSync(true);
         }
     }
 }
@@ -277,7 +284,7 @@ void sg::chess::ui::MyGamesScreen::Forget()
     std::ranges::fill(m_search, '\0');
 }
 
-void sg::chess::ui::MyGamesScreen::StartSync(const bool t_refreshAll)
+void sg::chess::ui::MyGamesScreen::StartSync(const bool t_cacheOnly)
 {
     const std::string name{ m_username.data() };
 
@@ -292,7 +299,7 @@ void sg::chess::ui::MyGamesScreen::StartSync(const bool t_refreshAll)
     // The start is the one of today, so a page that stays open for days does not drift.
     const std::int64_t since{ sg::chess::core::period_start(m_settings.accounts.chesscom.period, std::time(nullptr)) };
 
-    if (m_syncer.Start(name, since, t_refreshAll))
+    if (m_syncer.Start(name, since, false, t_cacheOnly))
     {
         // The games of another user are not the ones that were fetched before.
         if (name != m_loadedUser)
@@ -301,6 +308,7 @@ void sg::chess::ui::MyGamesScreen::StartSync(const bool t_refreshAll)
         }
 
         m_loadedUser = name;
+        m_readingSaved = t_cacheOnly;
         m_pendingSince = since;
         m_since = since;
         m_filter.since = since;
@@ -321,15 +329,52 @@ void sg::chess::ui::MyGamesScreen::ChoosePeriod(const sg::chess::core::Period t_
         m_messageIsError = true;
     }
 
-    // Nothing was fetched for this user yet, or the games do not reach back far enough: ask chess.com. A shorter
-    // period is served from the games that are there.
+    // Nothing was read for this user yet, or the games do not reach back far enough: read more of the saved ones.
+    // chess.com is only asked by the button.
     const bool reaches{ m_hasCover && m_loadedUser == std::string{ m_username.data() }
                         && (m_coveredSince == 0 || (m_since != 0 && m_since >= m_coveredSince)) };
 
     if (!reaches && sg::chess::core::is_valid_chesscom_username(m_username.data()))
     {
-        StartSync(false);
+        StartSync(true);
     }
+}
+
+void sg::chess::ui::MyGamesScreen::Import(const std::string& t_text)
+{
+    const std::string name{ m_username.data() };
+    m_messageIsError = true;
+
+    if (!sg::chess::core::is_valid_chesscom_username(name))
+    {
+        m_message = ErrorText(sg::chess::net::FetchError::INVALID_USERNAME, false);
+
+        return;
+    }
+
+    const sg::chess::core::ImportedGames imported{ sg::chess::core::parse_import(t_text, name) };
+
+    if (imported.games.empty())
+    {
+        m_message = sg::chess::core::tr("No games were found. PGN and the JSON of a month of chess.com can be read.");
+
+        return;
+    }
+
+    std::string user{ name };
+    std::ranges::transform(user, user.begin(),
+                           [](const unsigned char t_c) { return static_cast<char>(std::tolower(t_c)); });
+
+    if (!sg::chess::core::store_import(sg::chess::core::data_dir() / "chesscom" / user, t_text))
+    {
+        m_message = sg::chess::core::tr("The games could not be saved.");
+
+        return;
+    }
+
+    m_importNote = sg::chess::core::tr_format("{} games imported. Games before the chosen period are not shown.",
+                                              imported.games.size());
+    StartSync(true);
 }
 
 void sg::chess::ui::MyGamesScreen::OnResult(sg::chess::net::FetchResult t_result)
@@ -375,9 +420,9 @@ void sg::chess::ui::MyGamesScreen::OnResult(sg::chess::net::FetchResult t_result
     }
 
     // The number of games is next to the search field. Here is only what is missing from the list.
-    m_message.clear();
+    m_message = std::exchange(m_importNote, {});
 
-    if (t_result.skippedVariants > 0)
+    if (m_message.empty() && t_result.skippedVariants > 0)
     {
         m_message = sg::chess::core::tr_format("{} games of other variants, e.g. Chess960, are not shown.",
                                                t_result.skippedVariants);
@@ -401,9 +446,9 @@ void sg::chess::ui::MyGamesScreen::DrawTop()
 
     ImGui::BeginDisabled(running);
 
-    // Enter in the field is the same as the button.
     entered = ImGui::InputText("##username", m_username.data(), m_username.size(),
                                ImGuiInputTextFlags_AutoSelectAll | ImGuiInputTextFlags_EnterReturnsTrue);
+    // Enter shows the saved games of the name. chess.com is only asked by the button.
 
     // How far back the list reaches. The games of the period are fetched, a shorter one is only shown.
     ImGui::SameLine();
@@ -431,7 +476,7 @@ void sg::chess::ui::MyGamesScreen::DrawTop()
 
     ImGui::EndDisabled();
 
-    // One button: "Reload" asks chess.com again for every month of the period, and while that runs it is "Cancel".
+    // "Load" asks chess.com. While that runs it is "Cancel".
     ImGui::SameLine();
 
     if (running)
@@ -443,12 +488,50 @@ void sg::chess::ui::MyGamesScreen::DrawTop()
     }
     else
     {
-        if (ImGui::Button(sg::chess::core::tr("Reload"), ImVec2(BUTTON_WIDTH, 0.0f)) || entered)
+        if (ImGui::Button(sg::chess::core::tr("Load"), ImVec2(BUTTON_WIDTH, 0.0f)))
+        {
+            StartSync(false);
+        }
+
+        ImGui::SetItemTooltip("%s", sg::chess::core::tr("Asks chess.com for the games of the chosen period."));
+
+        ImGui::SameLine();
+
+        if (ImGui::Button(sg::chess::core::tr("Import file")))
+        {
+            const std::filesystem::path home{ sg::chess::core::home_folder() };
+            m_fileDialog.Open(sg::chess::core::home_subfolder(home, "Downloads").value_or(home), { ".pgn", ".json" });
+        }
+
+        ImGui::SetItemTooltip("%s", sg::chess::core::tr("Reads a PGN file or the saved JSON of a month."));
+
+        ImGui::SameLine();
+
+        if (ImGui::Button(sg::chess::core::tr("Paste")))
+        {
+            const char* text{ ImGui::GetClipboardText() };
+            Import(text != nullptr ? text : "");
+        }
+
+        ImGui::SetItemTooltip("%s", sg::chess::core::tr("Takes PGN or the JSON of a month from the clipboard."));
+
+        if (entered)
         {
             StartSync(true);
         }
+    }
 
-        ImGui::SetItemTooltip("%s", sg::chess::core::tr("Asks chess.com again for new games in the chosen period."));
+    if (const auto file{ m_fileDialog.Draw() })
+    {
+        if (const auto text{ sg::chess::core::read_import_file(*file) })
+        {
+            Import(*text);
+        }
+        else
+        {
+            m_message = sg::chess::core::tr("The file could not be read.");
+            m_messageIsError = true;
+        }
     }
 
     if (chosen && *chosen != current)
@@ -492,7 +575,8 @@ void sg::chess::ui::MyGamesScreen::DrawTop()
         }
         else
         {
-            ImGui::TextDisabled("%s", sg::chess::core::tr("Asking chess.com ..."));
+            ImGui::TextDisabled("%s", m_readingSaved ? sg::chess::core::tr("Reading saved games ...")
+                                                             : sg::chess::core::tr("Asking chess.com ..."));
         }
     }
     else if (!m_message.empty())
@@ -584,7 +668,7 @@ void sg::chess::ui::MyGamesScreen::DrawTable()
         // Nothing fetched yet, or fetched but nothing inside the period or the filter.
         if (m_games.empty() && !m_hasCover)
         {
-            ImGui::TextDisabled("%s", sg::chess::core::tr("No games yet. Type your name and press \"Reload\"."));
+            ImGui::TextDisabled("%s", sg::chess::core::tr("No saved games. Type your name and press \"Load\", or import games."));
         }
         else
         {

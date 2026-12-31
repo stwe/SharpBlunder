@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-28 06:32+0000\n"
+"POT-Creation-Date: 2026-12-31 12:24+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -199,7 +199,7 @@ msgid "Asking chess.com ..."
 msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp
-msgid "Asks chess.com again for new games in the chosen period."
+msgid "Asks chess.com for the games of the chosen period."
 msgstr ""
 
 #: src/ui/screens/SettingsScreen.cpp
@@ -609,6 +609,10 @@ msgstr ""
 msgid "Import"
 msgstr ""
 
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "Import file"
+msgstr ""
+
 #: src/ui/screens/TrainingScreen.cpp
 msgid "Import from PGN"
 msgstr ""
@@ -699,6 +703,10 @@ msgstr ""
 msgid "Live analysis"
 msgstr ""
 
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "Load"
+msgstr ""
+
 #: src/core/GameSummary.cpp src/ui/screens/MyGamesScreen.cpp
 msgid "Loss"
 msgstr ""
@@ -786,7 +794,8 @@ msgid "No games for this period and filter. Try a longer period."
 msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp
-msgid "No games yet. Type your name and press \"Reload\"."
+msgid ""
+"No games were found. PGN and the JSON of a month of chess.com can be read."
 msgstr ""
 
 #: src/ui/screens/TrainingScreen.cpp
@@ -795,6 +804,10 @@ msgstr ""
 
 #: src/ui/NotationPanel.cpp
 msgid "No moves yet. Move a piece on the board."
+msgstr ""
+
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "No saved games. Type your name and press \"Load\", or import games."
 msgstr ""
 
 #: src/ui/GameDetails.cpp
@@ -871,7 +884,7 @@ msgid ""
 "restored."
 msgstr ""
 
-#: src/ui/PgnMenu.cpp
+#: src/ui/PgnMenu.cpp src/ui/screens/MyGamesScreen.cpp
 msgid "Paste"
 msgstr ""
 
@@ -936,7 +949,11 @@ msgid "Rating"
 msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp
-msgid "Reload"
+msgid "Reading saved games ..."
+msgstr ""
+
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "Reads a PGN file or the saved JSON of a month."
 msgstr ""
 
 #: src/core/GameSummary.cpp
@@ -1112,6 +1129,10 @@ msgstr ""
 msgid "Switch the engine on when the program starts"
 msgstr ""
 
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "Takes PGN or the JSON of a month from the clipboard."
+msgstr ""
+
 #: src/ui/GameDetails.cpp
 msgid "Termination"
 msgstr ""
@@ -1156,6 +1177,10 @@ msgstr ""
 msgid "The file cannot be written: {}"
 msgstr ""
 
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "The file could not be read."
+msgstr ""
+
 #: src/ui/PgnMenu.cpp
 msgid "The file could not be written completely: {}"
 msgstr ""
@@ -1180,6 +1205,10 @@ msgstr ""
 
 #: src/ui/PgnMenu.cpp
 msgid "The game on the board has moves. Replace it with the opened game?"
+msgstr ""
+
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "The games could not be saved."
 msgstr ""
 
 #: src/ui/screens/SettingsScreen.cpp
@@ -1450,6 +1479,12 @@ msgid "cannot be read: {}"
 msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp
+msgid ""
+"chess.com blocks the request of this program. Download your games in the "
+"browser and use \"Import file\" or \"Paste\"."
+msgstr ""
+
+#: src/ui/screens/MyGamesScreen.cpp
 msgid "chess.com does not know a user with this name."
 msgstr ""
 
@@ -1537,6 +1572,10 @@ msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "{} games"
+msgstr ""
+
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "{} games imported. Games before the chosen period are not shown."
 msgstr ""
 
 #: src/ui/screens/MyGamesScreen.cpp

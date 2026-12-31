@@ -172,6 +172,12 @@ std::vector<std::filesystem::path> sg::chess::core::data_files(const std::filesy
         for (const std::filesystem::path& user : SubFolders(t_dataDir / CHESSCOM_DIR))
         {
             AddFiles(user, IsChessComCacheName, files);
+
+            // Imported games: chesscom/<user>/imported/<number>.txt
+            if (IsFolder(std::filesystem::directory_entry{ user / "imported" }))
+            {
+                AddFiles(user / "imported", [](const std::string& t_name) { return EndsWith(t_name, ".txt"); }, files);
+            }
         }
 
         break;
@@ -245,6 +251,7 @@ sg::chess::core::ClearResult sg::chess::core::clear_data(const std::filesystem::
         for (const std::filesystem::path& folder : SubFolders(t_dataDir / top))
         {
             std::error_code ec;
+            std::filesystem::remove(folder / "imported", ec);
             std::filesystem::remove(folder, ec); // fails for a folder that is not empty, which is what is wanted
         }
     }

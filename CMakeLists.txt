@@ -82,6 +82,7 @@ add_executable(SharpBlunder
         src/core/Assessment.cpp
         src/core/BoardTheme.cpp
         src/core/ChessComParser.cpp
+        src/core/GameImport.cpp
         src/core/DataFiles.cpp
         src/core/DesktopOpen.cpp
         src/core/DrawRules.cpp
@@ -674,6 +675,7 @@ add_executable(ChessComParserTests
         tests/ChessComParserTests.cpp
 
         src/core/ChessComParser.cpp
+        src/core/GameImport.cpp
         src/core/GameSummary.cpp
         src/core/I18n.cpp
         src/core/TimeControl.cpp
@@ -706,6 +708,7 @@ add_executable(ChessComClientTests
         tests/ChessComClientTests.cpp
 
         src/core/ChessComParser.cpp
+        src/core/GameImport.cpp
         src/core/GameList.cpp
         src/core/GameSummary.cpp
         src/core/I18n.cpp
@@ -739,6 +742,7 @@ add_executable(GamesSyncerTests
         tests/GamesSyncerTests.cpp
 
         src/core/ChessComParser.cpp
+        src/core/GameImport.cpp
         src/core/GameList.cpp
         src/core/GameSummary.cpp
         src/core/I18n.cpp

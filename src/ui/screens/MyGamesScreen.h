@@ -30,6 +30,7 @@
 #include "core/Period.h"
 #include "core/Settings.h"
 #include "net/GamesSyncer.h"
+#include "ui/FileDialog.h"
 #include "ui/Screen.h"
 
 namespace sg::chess::ui
@@ -43,7 +44,8 @@ namespace sg::chess::ui
      *
      * The user name comes from the settings and can be changed on the page for the session. A choice list sets how far
      * back the list reaches (the last 7 days ... all games). The games of that period are fetched in the background
-     * (GamesSyncer), and a shorter period needs no new request. One button asks chess.com again for the whole period.
+     * (GamesSyncer). chess.com is asked only by the button "Load". Without it the saved games are shown. Games can also
+     * be imported from a file or the clipboard.
      * A button on each row hands the game to the analysis page.
      */
     class MyGamesScreen final : public Screen
@@ -97,14 +99,14 @@ namespace sg::chess::ui
         [[nodiscard]] std::string_view Title() const noexcept override;
 
         /**
-         * @brief Starts the first fetch of the session if a user name is set.
+         * @brief Reads the saved games once per session if a user name is set. chess.com is not asked.
          */
         void OnEnter() override;
 
         /**
          * @brief Lets go of what the page knows: the games, the state of the fetch, the name and the period from
          *        the settings (as they are now). It is for the case that the stored games or the settings were
-         *        deleted. A fetch that is running is stopped. The next visit of the page fetches again.
+         *        deleted. A fetch that is running is stopped. The next visit of the page reads again.
          */
         void Forget();
 
@@ -126,14 +128,21 @@ namespace sg::chess::ui
         //-------------------------------------------------
 
         /**
-         * @brief Starts a fetch for the name in the text field and the period that is chosen.
+         * @brief Starts to get the games of the name in the text field and the period that is chosen.
          *
-         * @param t_refreshAll True: ask for months that are over, too.
+         * @param t_cacheOnly True: only the saved games. False: ask chess.com.
          */
-        void StartSync(bool t_refreshAll);
+        void StartSync(bool t_cacheOnly);
 
         /**
-         * @brief Takes a period that the user has chosen: saves it, and fetches if the games so far do not reach far
+         * @brief Keeps the games of a text for the name in the text field, and shows them.
+         *
+         * @param t_text PGN or the JSON of a month.
+         */
+        void Import(const std::string& t_text);
+
+        /**
+         * @brief Takes a period that the user has chosen: saves it, and reads the saved games if those shown do not reach far
          *        enough back. A shorter period only changes what is shown.
          *
          * @param t_period The new period.
@@ -168,6 +177,9 @@ namespace sg::chess::ui
         // Member
         //-------------------------------------------------
 
+        FileDialog m_fileDialog; ///< Chooses a file to import
+        bool m_readingSaved{ false }; ///< The running work does not ask chess.com
+        std::string m_importNote; ///< What an import has done, shown after the games were read again
         core::Settings& m_settings; ///< The default name is in here (not owned)
         net::GamesSyncer& m_syncer; ///< Fetches in the background (not owned)
         OpenFunction m_open; ///< Shows a game on the analysis page
