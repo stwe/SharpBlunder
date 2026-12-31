@@ -340,7 +340,7 @@ void sg::chess::ui::MyGamesScreen::ChoosePeriod(const sg::chess::core::Period t_
     }
 }
 
-void sg::chess::ui::MyGamesScreen::Import(const std::string& t_text)
+void sg::chess::ui::MyGamesScreen::Import(const std::vector<std::string>& t_texts)
 {
     const std::string name{ m_username.data() };
     m_messageIsError = true;
@@ -352,28 +352,41 @@ void sg::chess::ui::MyGamesScreen::Import(const std::string& t_text)
         return;
     }
 
-    const sg::chess::core::ImportedGames imported{ sg::chess::core::parse_import(t_text, name) };
+    std::string user{ name };
+    std::ranges::transform(user, user.begin(),
+                           [](const unsigned char t_c) { return static_cast<char>(std::tolower(t_c)); });
 
-    if (imported.games.empty())
+    std::size_t count{ 0 };
+
+    // A text without games is left out, the others are imported all the same.
+    for (const std::string& text : t_texts)
+    {
+        const std::size_t games{ sg::chess::core::parse_import(text, name).games.size() };
+
+        if (games == 0)
+        {
+            continue;
+        }
+
+        if (!sg::chess::core::store_import(sg::chess::core::data_dir() / "chesscom" / user, text))
+        {
+            m_message = sg::chess::core::tr("The games could not be saved.");
+
+            return;
+        }
+
+        count += games;
+    }
+
+    if (count == 0)
     {
         m_message = sg::chess::core::tr("No games were found. PGN and the JSON of a month of chess.com can be read.");
 
         return;
     }
 
-    std::string user{ name };
-    std::ranges::transform(user, user.begin(),
-                           [](const unsigned char t_c) { return static_cast<char>(std::tolower(t_c)); });
-
-    if (!sg::chess::core::store_import(sg::chess::core::data_dir() / "chesscom" / user, t_text))
-    {
-        m_message = sg::chess::core::tr("The games could not be saved.");
-
-        return;
-    }
-
     m_importNote = sg::chess::core::tr_format("{} games imported. Games before the chosen period are not shown.",
-                                              imported.games.size());
+                                              count);
     StartSync(true);
 }
 
@@ -500,7 +513,7 @@ void sg::chess::ui::MyGamesScreen::DrawTop()
         if (ImGui::Button(sg::chess::core::tr("Import file")))
         {
             const std::filesystem::path home{ sg::chess::core::home_folder() };
-            m_fileDialog.Open(sg::chess::core::home_subfolder(home, "Downloads").value_or(home), { ".pgn", ".json" });
+            m_fileDialog.Open(sg::chess::core::home_subfolder(home, "Downloads").value_or(home), { ".pgn", ".json" }, true);
         }
 
         ImGui::SetItemTooltip("%s", sg::chess::core::tr("Reads a PGN file or the saved JSON of a month."));
@@ -510,7 +523,7 @@ void sg::chess::ui::MyGamesScreen::DrawTop()
         if (ImGui::Button(sg::chess::core::tr("Paste")))
         {
             const char* text{ ImGui::GetClipboardText() };
-            Import(text != nullptr ? text : "");
+            Import({ text != nullptr ? text : "" });
         }
 
         ImGui::SetItemTooltip("%s", sg::chess::core::tr("Takes PGN or the JSON of a month from the clipboard."));
@@ -521,14 +534,31 @@ void sg::chess::ui::MyGamesScreen::DrawTop()
         }
     }
 
-    if (const auto file{ m_fileDialog.Draw() })
+    if (m_fileDialog.Draw())
     {
-        if (const auto text{ sg::chess::core::read_import_file(*file) })
+        std::vector<std::string> texts;
+        bool failed{ false };
+
+        for (const std::filesystem::path& file : m_fileDialog.Files())
         {
-            Import(*text);
+            if (auto text{ sg::chess::core::read_import_file(file) })
+            {
+                texts.push_back(std::move(*text));
+            }
+            else
+            {
+                failed = true;
+            }
         }
-        else
+
+        if (!texts.empty())
         {
+            Import(texts);
+        }
+
+        if (failed)
+        {
+            m_importNote.clear();
             m_message = sg::chess::core::tr("The file could not be read.");
             m_messageIsError = true;
         }

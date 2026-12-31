@@ -62,9 +62,11 @@ namespace
 // Using
 //-------------------------------------------------
 
-void sg::chess::ui::FileDialog::Open(const std::filesystem::path& t_startFolder, std::vector<std::string> t_endings)
+void sg::chess::ui::FileDialog::Open(const std::filesystem::path& t_startFolder, std::vector<std::string> t_endings,
+                                   const bool t_multiple)
 {
     m_endings = std::move(t_endings);
+    m_multiple = t_multiple;
     m_message.clear();
     Navigate(t_startFolder);
     m_openRequested = true;
@@ -99,6 +101,24 @@ std::optional<std::filesystem::path> sg::chess::ui::FileDialog::Draw()
 
     DrawShortcuts(goTo);
 
+    if (m_multiple)
+    {
+        ImGui::SameLine();
+
+        if (ImGui::Button(core::tr("Mark all")))
+        {
+            for (const core::FolderEntry& entry : m_listing.entries)
+            {
+                if (!entry.isFolder)
+                {
+                    m_marked.insert(entry.name);
+                }
+            }
+        }
+
+        ImGui::SetItemTooltip("%s", core::tr("Ctrl+click marks single files."));
+    }
+
     ImGui::SetNextItemWidth(-1.0f);
 
     if (ImGui::InputText("##path", m_pathText.data(), m_pathText.size(), ImGuiInputTextFlags_EnterReturnsTrue))
@@ -124,11 +144,11 @@ std::optional<std::filesystem::path> sg::chess::ui::FileDialog::Draw()
                               + 4.0f * ImGui::GetStyle().FramePadding.x + ImGui::GetStyle().ItemSpacing.x };
     ImGui::SetCursorPosX(ImGui::GetWindowWidth() - buttonsWidth - ImGui::GetStyle().WindowPadding.x);
 
-    ImGui::BeginDisabled(m_selected.empty());
+    ImGui::BeginDisabled(m_multiple ? m_marked.empty() : m_selected.empty());
 
     if (ImGui::Button(core::tr("Open")))
     {
-        chosen = m_folder / m_selected;
+        chosen = m_folder / (m_multiple ? *m_marked.begin() : m_selected);
     }
 
     ImGui::EndDisabled();
@@ -147,6 +167,23 @@ std::optional<std::filesystem::path> sg::chess::ui::FileDialog::Draw()
 
     if (chosen)
     {
+        m_files.clear();
+
+        // A marked file was opened: all marked files are meant. Otherwise only the one.
+        if (m_multiple && chosen->parent_path() == m_folder && m_marked.contains(chosen->filename().string()))
+        {
+            for (const std::string& name : m_marked)
+            {
+                m_files.push_back(m_folder / name);
+            }
+
+            chosen = m_files.front();
+        }
+        else
+        {
+            m_files.push_back(*chosen);
+        }
+
         ImGui::CloseCurrentPopup();
     }
 
@@ -168,6 +205,7 @@ void sg::chess::ui::FileDialog::Navigate(const std::filesystem::path& t_folder)
     m_folder = error ? t_folder.lexically_normal() : plain;
     m_listing = core::list_folder(m_folder, m_endings);
     m_selected.clear();
+    m_marked.clear();
     SetPathText(m_pathText, m_folder.string());
 }
 
@@ -260,7 +298,8 @@ void sg::chess::ui::FileDialog::DrawList(std::optional<std::filesystem::path>& t
                 ImGui::TableNextColumn();
                 ImGui::PushID(entry.name.c_str());
 
-                const bool selected{ !entry.isFolder && entry.name == m_selected };
+                const bool selected{ !entry.isFolder
+                                     && (m_multiple ? m_marked.contains(entry.name) : entry.name == m_selected) };
                 const std::string label{ entry.isFolder ? entry.name + "/" : entry.name };
 
                 if (entry.isFolder)
@@ -280,6 +319,19 @@ void sg::chess::ui::FileDialog::DrawList(std::optional<std::filesystem::path>& t
                 if (clicked && !entry.isFolder)
                 {
                     m_selected = entry.name;
+
+                    if (m_multiple)
+                    {
+                        // The second click of a double click leaves the marks as they are.
+                        if (!ImGui::GetIO().KeyCtrl && !ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+                        {
+                            m_marked = { entry.name };
+                        }
+                        else if (!m_marked.erase(entry.name))
+                        {
+                            m_marked.insert(entry.name);
+                        }
+                    }
                 }
 
                 if (clicked && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))

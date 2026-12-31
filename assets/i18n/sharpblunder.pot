@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-31 12:24+0000\n"
+"POT-Creation-Date: 2026-12-31 17:49+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -392,6 +392,10 @@ msgstr ""
 msgid "Ctrl+Q"
 msgstr ""
 
+#: src/ui/FileDialog.cpp
+msgid "Ctrl+click marks single files."
+msgstr ""
+
 #: src/ui/screens/MyGamesScreen.cpp
 msgid "Daily"
 msgstr ""
@@ -717,6 +721,10 @@ msgstr ""
 
 #: src/ui/NotationPanel.cpp
 msgid "Make main line"
+msgstr ""
+
+#: src/ui/FileDialog.cpp
+msgid "Mark all"
 msgstr ""
 
 #: src/core/Assessment.cpp

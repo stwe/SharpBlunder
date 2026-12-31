@@ -20,6 +20,7 @@
 #include <array>
 #include <filesystem>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 #include "core/FileBrowser.h"
@@ -55,8 +56,17 @@ namespace sg::chess::ui
          * @param t_startFolder The folder to start in. A folder that cannot be read is shown with a message.
          * @param t_endings The endings of the files that are shown, in lower case with the dot, e.g. ".pgn". Empty:
          *        all files.
+         * @param t_multiple True: Ctrl+click marks several files, and a button marks all. See Files().
          */
-        void Open(const std::filesystem::path& t_startFolder, std::vector<std::string> t_endings);
+        void Open(const std::filesystem::path& t_startFolder, std::vector<std::string> t_endings,
+                  bool t_multiple = false);
+
+        /**
+         * @brief Gives all files that were chosen. Valid after Draw() has returned a file.
+         *
+         * @return The files, ordered by name. At least the one that Draw() returned.
+         */
+        [[nodiscard]] const std::vector<std::filesystem::path>& Files() const noexcept { return m_files; }
 
         /**
          * @brief Builds the dialog if it is open.
@@ -132,6 +142,9 @@ namespace sg::chess::ui
         std::vector<std::string> m_endings; ///< The endings of the files that are shown
         std::string m_selected; ///< The name of the file that is marked. Empty: none
         std::string m_message; ///< What went wrong with the path field (English). Empty: nothing
+        bool m_multiple{ false }; ///< Several files can be chosen
+        std::set<std::string> m_marked; ///< The names that are marked in that case
+        std::vector<std::filesystem::path> m_files; ///< What was chosen
         std::array<char, 1024> m_pathText{}; ///< The path field
     };
 }

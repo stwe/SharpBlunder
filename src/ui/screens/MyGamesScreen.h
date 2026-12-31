@@ -135,11 +135,11 @@ namespace sg::chess::ui
         void StartSync(bool t_cacheOnly);
 
         /**
-         * @brief Keeps the games of a text for the name in the text field, and shows them.
+         * @brief Keeps the games of texts for the name in the text field, and shows them.
          *
-         * @param t_text PGN or the JSON of a month.
+         * @param t_texts Each one PGN or the JSON of a month.
          */
-        void Import(const std::string& t_text);
+        void Import(const std::vector<std::string>& t_texts);
 
         /**
          * @brief Takes a period that the user has chosen: saves it, and reads the saved games if those shown do not reach far
