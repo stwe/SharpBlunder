@@ -345,6 +345,14 @@ void sg::chess::ui::MyGamesScreen::Import(const std::vector<std::string>& t_text
     const std::string name{ m_username.data() };
     m_messageIsError = true;
 
+    // The name tells which side the user played.
+    if (name.empty())
+    {
+        m_message = sg::chess::core::tr("Type your name at chess.com first, then import again.");
+
+        return;
+    }
+
     if (!sg::chess::core::is_valid_chesscom_username(name))
     {
         m_message = ErrorText(sg::chess::net::FetchError::INVALID_USERNAME, false);
@@ -462,6 +470,10 @@ void sg::chess::ui::MyGamesScreen::DrawTop()
     entered = ImGui::InputText("##username", m_username.data(), m_username.size(),
                                ImGuiInputTextFlags_AutoSelectAll | ImGuiInputTextFlags_EnterReturnsTrue);
     // Enter shows the saved games of the name. chess.com is only asked by the button.
+    if (ImGui::IsItemEdited())
+    {
+        m_message.clear();
+    }
 
     // How far back the list reaches. The games of the period are fetched, a shorter one is only shown.
     ImGui::SameLine();
@@ -576,7 +588,15 @@ void sg::chess::ui::MyGamesScreen::DrawTop()
 
         if (name != m_settings.accounts.chesscom.username && sg::chess::core::is_valid_chesscom_username(name))
         {
-            ImGui::SameLine();
+            // In a narrow window the button goes to the next line instead of being cut off.
+            const float width{ ImGui::CalcTextSize(sg::chess::core::tr("Use as default")).x
+                               + 2.0f * ImGui::GetStyle().FramePadding.x };
+            const float right{ ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x };
+
+            if (ImGui::GetItemRectMax().x + ImGui::GetStyle().ItemSpacing.x + width <= right)
+            {
+                ImGui::SameLine();
+            }
 
             if (ImGui::Button(sg::chess::core::tr("Use as default")))
             {

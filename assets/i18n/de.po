@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-31 17:49+0000\n"
+"POT-Creation-Date: 2026-12-31 18:11+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1464,6 +1464,11 @@ msgstr "Wird versucht ..."
 #: src/ui/TutorPanel.cpp
 msgid "Tutor"
 msgstr "Tutor"
+
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "Type your name at chess.com first, then import again."
+msgstr ""
+"Gib zuerst deinen Namen bei chess.com ein und importiere dann noch einmal."
 
 #: src/ui/screens/TrainingScreen.cpp
 msgid "Undo"

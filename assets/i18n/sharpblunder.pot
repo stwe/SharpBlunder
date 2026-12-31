@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-31 17:49+0000\n"
+"POT-Creation-Date: 2026-12-31 18:11+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1413,6 +1413,10 @@ msgstr ""
 
 #: src/ui/TutorPanel.cpp
 msgid "Tutor"
+msgstr ""
+
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "Type your name at chess.com first, then import again."
 msgstr ""
 
 #: src/ui/screens/TrainingScreen.cpp
