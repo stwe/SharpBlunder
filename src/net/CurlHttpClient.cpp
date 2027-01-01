@@ -187,6 +187,8 @@ sg::chess::net::HttpResponse sg::chess::net::CurlHttpClient::Get(const std::stri
     transfer.cancel = t_cancel;
 
     curl_easy_setopt(curl, CURLOPT_URL, t_url.c_str());
+    // Not HTTP/2, which curl would take on its own: the protection in front of chess.com answers that with 403.
+    curl_easy_setopt(curl, CURLOPT_HTTP_VERSION, static_cast<long>(CURL_HTTP_VERSION_1_1));
     curl_easy_setopt(curl, CURLOPT_HTTPHEADER, list);
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, OnBody);
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, &transfer);
