@@ -24,11 +24,14 @@
 #include <format>
 #include <string_view>
 #include <utility>
+#include "core/Assessment.h"
 #include "core/ChessComParser.h"
+#include "core/GameAnalysis.h"
 #include "core/FileBrowser.h"
 #include "core/GameImport.h"
 #include "core/I18n.h"
 #include "core/Util.h"
+#include "ui/Icons.h"
 #include "ui/Layout.h"
 #include "ui/screens/MyGamesScreen.h"
 
@@ -54,14 +57,15 @@ namespace
     constexpr float TINT_ALPHA{ 0.16f };
 
     // The columns of the table.
-    constexpr int COLUMN_COUNT{ 9 };
+    constexpr int COLUMN_COUNT{ 10 };
     constexpr float RESULT_WIDTH{ 96.0f };
     constexpr float COLOR_WIDTH{ 66.0f };
     constexpr float TIME_WIDTH{ 64.0f };
     constexpr float ACCURACY_WIDTH{ 100.0f };
+    constexpr float OWN_ACCURACY_WIDTH{ 130.0f };
     constexpr float MOVES_WIDTH{ 66.0f };
     constexpr float DATE_WIDTH{ 92.0f };
-    constexpr float ACTION_WIDTH{ 118.0f };
+    constexpr float ACTION_WIDTH{ 36.0f };
 
     // The texts of the tabs. They are marked here and translated when they are drawn.
     struct TabText
@@ -171,8 +175,9 @@ namespace
 
 sg::chess::ui::MyGamesScreen::MyGamesScreen(sg::chess::core::Settings& t_settings,
                                             sg::chess::net::GamesSyncer& t_syncer,
-                                            OpenFunction t_open, ApplyFunction t_apply)
-    : m_settings(t_settings)
+                                            OpenFunction t_open, ApplyFunction t_apply, std::filesystem::path t_analysisDir)
+    : m_analysisDir(std::move(t_analysisDir))
+    , m_settings(t_settings)
     , m_syncer(t_syncer)
     , m_open(std::move(t_open))
     , m_apply(std::move(t_apply))
@@ -203,6 +208,45 @@ void sg::chess::ui::MyGamesScreen::OnEnter()
             StartSync(true);
         }
     }
+
+    // A game may have been analyzed since the page was left.
+    ReadAnalyses();
+}
+
+void sg::chess::ui::MyGamesScreen::ReadAnalyses()
+{
+    for (sg::chess::core::GameSummary& game : m_games)
+    {
+        const std::filesystem::path path{ sg::chess::core::analysis_path(m_analysisDir, game.source, game.id) };
+        std::error_code ec;
+
+        if (path.empty() || !std::filesystem::exists(path, ec))
+        {
+            game.analyzed = false;
+            game.ownWhiteAccuracy.reset();
+            game.ownBlackAccuracy.reset();
+
+            continue;
+        }
+
+        // A file is read once: the list can be long.
+        if (game.analyzed)
+        {
+            continue;
+        }
+
+        if (const auto analysis{ sg::chess::core::load_analysis(path) })
+        {
+            const bool blackStarts{ analysis->startFen.find(" b ") != std::string::npos };
+            const auto assessment{ sg::chess::core::assess_game(
+                analysis->Scores(), blackStarts ? sg::chess::core::Color::BLACK : sg::chess::core::Color::WHITE) };
+            game.analyzed = true;
+            game.ownWhiteAccuracy = assessment.white.accuracy;
+            game.ownBlackAccuracy = assessment.black.accuracy;
+        }
+    }
+
+    m_visibleOutdated = true;
 }
 
 void sg::chess::ui::MyGamesScreen::Update(const sf::Time)
@@ -220,6 +264,8 @@ void sg::chess::ui::MyGamesScreen::Update(const sf::Time)
 
         if (index < m_games.size() && m_open)
         {
+            // The analysis may be made or made again now: its file is read again on the way back.
+            m_games[index].analyzed = false;
             m_open(m_games[index]);
         }
     }
@@ -429,6 +475,7 @@ void sg::chess::ui::MyGamesScreen::OnResult(sg::chess::net::FetchResult t_result
         m_coveredSince = m_pendingSince;
     }
 
+    ReadAnalyses();
     m_visibleOutdated = true;
     m_analyze.reset();
 
@@ -744,8 +791,10 @@ void sg::chess::ui::MyGamesScreen::DrawTable()
     ImGui::TableSetupColumn(sg::chess::core::tr("Opponent"), stretch, 1.0f,
                             column(sg::chess::core::SortColumn::OPPONENT));
     ImGui::TableSetupColumn(sg::chess::core::tr("Time"), fixed, TIME_WIDTH, column(sg::chess::core::SortColumn::TIME));
-    ImGui::TableSetupColumn(sg::chess::core::tr("Accuracy"), fixed, ACCURACY_WIDTH,
-                            column(sg::chess::core::SortColumn::ACCURACY));
+    // Both columns are the accuracy, by chess.com and by SharpBlunder. The names are not translated.
+    ImGui::TableSetupColumn("chess.com", fixed, ACCURACY_WIDTH, column(sg::chess::core::SortColumn::ACCURACY));
+    ImGui::TableSetupColumn("SharpBlunder", fixed, OWN_ACCURACY_WIDTH,
+                            column(sg::chess::core::SortColumn::OWN_ACCURACY));
     ImGui::TableSetupColumn(sg::chess::core::tr("Moves"), fixed, MOVES_WIDTH,
                             column(sg::chess::core::SortColumn::MOVES));
 
@@ -847,12 +896,18 @@ void sg::chess::ui::MyGamesScreen::DrawTable()
             ImGui::TableNextColumn();
             ImGui::TextUnformatted(sg::chess::core::short_time_control(game.timeControl).c_str());
 
-            // The accuracy of the user first, then the one of the opponent. Only chess.com has them.
+            // The accuracy of the user first, then the one of the opponent.
             ImGui::TableNextColumn();
             const bool userBlack{ game.userColor == sg::chess::core::Color::BLACK };
             ImGui::TextUnformatted(
                 (AccuracyText(userBlack ? game.blackAccuracy : game.whiteAccuracy) + " / "
                  + AccuracyText(userBlack ? game.whiteAccuracy : game.blackAccuracy))
+                    .c_str());
+
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted(
+                (AccuracyText(userBlack ? game.ownBlackAccuracy : game.ownWhiteAccuracy) + " / "
+                 + AccuracyText(userBlack ? game.ownWhiteAccuracy : game.ownBlackAccuracy))
                     .c_str());
 
             ImGui::TableNextColumn();
@@ -873,7 +928,10 @@ void sg::chess::ui::MyGamesScreen::DrawTable()
 
             ImGui::TableNextColumn();
 
-            if (ImGui::Button(sg::chess::core::tr("Analyze"), ImVec2(ACTION_WIDTH - 12.0f, 0.0f)))
+            // A magnifying glass, in the accent color if there is an analysis already.
+            if (magnifier_button(game.analyzed, ImGui::GetFrameHeight(),
+                                 game.analyzed ? sg::chess::core::tr("Show analysis")
+                                               : sg::chess::core::tr("Analyze")))
             {
                 m_analyze = index;
             }

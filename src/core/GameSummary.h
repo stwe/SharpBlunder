@@ -66,6 +66,9 @@ namespace sg::chess::core
         std::int64_t endTime{ 0 }; ///< When the game ended, in seconds since 1970 (UTC)
         std::optional<double> whiteAccuracy; ///< Accuracy of White in percent, if the source has it
         std::optional<double> blackAccuracy; ///< Accuracy of Black in percent, if the source has it
+        bool analyzed{ false }; ///< SharpBlunder has a saved analysis of the game
+        std::optional<double> ownWhiteAccuracy; ///< Accuracy of White by that analysis
+        std::optional<double> ownBlackAccuracy; ///< Accuracy of Black by that analysis
         std::string eco; ///< The ECO code, e.g. "B90", or empty
         std::string opening; ///< The name of the opening as the source calls it, or empty
         int moves{ 0 }; ///< The number of moves (a move is a move of White and one of Black)

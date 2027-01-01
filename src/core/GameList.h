@@ -60,6 +60,7 @@ namespace sg::chess::core
         OPPONENT, ///< The name of the opponent, upper and lower case do not matter
         TIME, ///< The time control, from short to long. A game with an increment counts as longer
         ACCURACY, ///< The accuracy of the user. Games without it are always last
+        OWN_ACCURACY, ///< The accuracy of the user by SharpBlunder. Games without it are always last
         MOVES, ///< The number of moves
         DATE, ///< When the game ended
         OPENING ///< The name of the opening. Games without one are always last

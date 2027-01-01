@@ -638,6 +638,24 @@ void sg::chess::ui::GameAnalysisScreen::DrawSummary()
         row(sg::chess::core::tr("Average loss (cp)"), static_cast<int>(white.averageCentipawnLoss + 0.5),
             static_cast<int>(black.averageCentipawnLoss + 0.5), nullptr);
 
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        ImGui::TextUnformatted(sg::chess::core::tr("Accuracy"));
+
+        for (const auto& value : { white.accuracy, black.accuracy })
+        {
+            ImGui::TableNextColumn();
+
+            if (value)
+            {
+                ImGui::Text("%.1f", *value);
+            }
+            else
+            {
+                ImGui::TextUnformatted("-");
+            }
+        }
+
         ImGui::EndTable();
     }
 

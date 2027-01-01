@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-31 18:11+0000\n"
+"POT-Creation-Date: 2027-01-01 18:03+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -109,7 +109,7 @@ msgstr ""
 msgid "Accounts"
 msgstr ""
 
-#: src/ui/screens/MyGamesScreen.cpp
+#: src/ui/screens/GameAnalysisScreen.cpp
 msgid "Accuracy"
 msgstr ""
 
@@ -1095,6 +1095,10 @@ msgstr ""
 
 #: src/ui/NotationPanel.cpp
 msgid "Show all comments"
+msgstr ""
+
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "Show analysis"
 msgstr ""
 
 #: src/ui/EnginePanel.cpp

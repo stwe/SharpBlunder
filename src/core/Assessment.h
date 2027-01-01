@@ -125,6 +125,15 @@ namespace sg::chess::core
         int mistakes{ 0 }; ///< ... mistakes
         int blunders{ 0 }; ///< ... blunders
         double averageCentipawnLoss{ 0.0 }; ///< The mean loss per move in centipawns. 0 if there are no moves
+
+        /**
+         * @brief How close the side played to the engine, from 0 to 100. Empty if there are no moves.
+         *
+         * Each move gets a value from the winning chances that it lost, with the formula that lichess.org publishes.
+         * The value of the game is the mean of the arithmetic and the harmonic mean of the moves, so that a few bad
+         * moves count. That is simpler than what lichess.org and chess.com do: their numbers differ.
+         */
+        std::optional<double> accuracy;
     };
 
     /**

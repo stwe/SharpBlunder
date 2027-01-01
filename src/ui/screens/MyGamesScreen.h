@@ -78,9 +78,10 @@ namespace sg::chess::ui
          * @param t_syncer Fetches the games in the background. Not owned.
          * @param t_open Called when the user wants to analyze a game.
          * @param t_apply Called after the user has chosen a new default name.
+         * @param t_analysisDir The folder of the saved analyses.
          */
         MyGamesScreen(core::Settings& t_settings, net::GamesSyncer& t_syncer, OpenFunction t_open,
-                      ApplyFunction t_apply);
+                      ApplyFunction t_apply, std::filesystem::path t_analysisDir);
         MyGamesScreen(const MyGamesScreen& t_other) = delete;
         MyGamesScreen(MyGamesScreen&& t_other) noexcept = delete;
         MyGamesScreen& operator=(const MyGamesScreen& t_other) = delete;
@@ -177,6 +178,12 @@ namespace sg::chess::ui
         // Member
         //-------------------------------------------------
 
+        /**
+         * @brief Takes the accuracy of SharpBlunder from the saved analyses into the games.
+         */
+        void ReadAnalyses();
+
+        std::filesystem::path m_analysisDir; ///< Where the analyses are saved
         FileDialog m_fileDialog; ///< Chooses a file to import
         bool m_readingSaved{ false }; ///< The running work does not ask chess.com
         std::string m_importNote; ///< What an import has done, shown after the games were read again

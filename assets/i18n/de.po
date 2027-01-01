@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SharpBlunder\n"
 "Report-Msgid-Bugs-To: https://github.com/stwe/SharpBlunder/issues\n"
-"POT-Creation-Date: 2026-12-31 18:11+0000\n"
+"POT-Creation-Date: 2027-01-01 18:03+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -103,7 +103,7 @@ msgstr "Über SharpBlunder"
 msgid "Accounts"
 msgstr "Konten"
 
-#: src/ui/screens/MyGamesScreen.cpp
+#: src/ui/screens/GameAnalysisScreen.cpp
 msgid "Accuracy"
 msgstr "Genauigkeit"
 
@@ -1123,6 +1123,10 @@ msgstr "SharpBlunder braucht die Schach-Engine Stockfish."
 #: src/ui/NotationPanel.cpp
 msgid "Show all comments"
 msgstr "Alle Kommentare anzeigen"
+
+#: src/ui/screens/MyGamesScreen.cpp
+msgid "Show analysis"
+msgstr "Analyse ansehen"
 
 #: src/ui/EnginePanel.cpp
 msgid "Show the whole line"

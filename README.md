@@ -255,8 +255,9 @@ the games of a month.
 - Games of variants (for example Chess960) cannot be shown and are skipped. The page says how many.
 - The user name is set on the settings page. It is only the default of the text field on My Games: another
   name can be typed there for one session.
-- The accuracy numbers are the ones that chess.com has calculated, and they are shown as such. They exist only for
-  games that were analyzed on chess.com.
+- The list has two columns of accuracy: "chess.com" shows what chess.com has calculated (only for games that were
+  analyzed there), "SharpBlunder" shows the numbers of the program's own analysis of the game. A magnifying glass at
+  the end of a row opens that analysis; it is blue if the game has been analyzed.
 
 ### If "Load" is refused: download the games with a script
 
@@ -334,6 +335,9 @@ How the moves of a game are judged:
 - The average loss in centipawns uses scores and losses that are cut at 1000, so that one move into a mate does not
   spoil the number. The numbers will not be the same as on other sites: the engine, its version and the depth are
   different.
+- The accuracy of a side is worked out from the winning chances that its moves lost: each move with the formula of
+  lichess.org, and the game as the mean of the arithmetic and the harmonic mean of the moves. It is simpler than what
+  other sites do, and the numbers differ from theirs.
 - An analysis is kept in `~/SharpBlunder/analysis/<source>/<id>.json` with the engine, the depth, the moves and the
   evaluations. It is checked when it is read, and it is used again only if it is for the same game and at least as
   deep as the setting. You can delete the folder at any time.

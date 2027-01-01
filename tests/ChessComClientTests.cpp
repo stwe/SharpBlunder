@@ -720,6 +720,7 @@ namespace
         CHECK(parsed.skipped == 1);
         CHECK(parsed.games[0].timeClass == "blitz");
         CHECK(parsed.games[0].endReason == "resigned");
+        CHECK(parsed.games[0].id == "live-1");
         CHECK(parsed.games[0].outcome == sg::chess::core::Outcome::WIN);
         CHECK(parsed.games[0].endTime == 1798624800);
         CHECK(sg::chess::core::parse_import(November(), "steffengo").games.size() == 8);

@@ -16,6 +16,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #include <algorithm>
+#include <cmath>
 #include "core/Assessment.h"
 #include "core/I18n.h"
 
@@ -166,6 +167,8 @@ sg::chess::core::GameAssessment sg::chess::core::assess_game(const std::vector<S
     GameAssessment game;
     long whiteSum{ 0 };
     long blackSum{ 0 };
+    double sum[2]{};     // The accuracies of the moves of White and Black
+    double inverse[2]{}; // ... and their reciprocals, for the harmonic mean
 
     for (std::size_t i{ 1 }; i < t_scores.size(); ++i)
     {
@@ -188,7 +191,23 @@ sg::chess::core::GameAssessment sg::chess::core::assess_game(const std::vector<S
             Count(game.black, move, blackSum);
         }
 
+        // The formula wants the loss in percentage points. At least 1, as the reciprocal of 0 does not exist.
+        const double accuracy{ std::clamp(103.1668 * std::exp(-0.04354 * move.loss * 100.0) - 3.1669, 0.0, 100.0) };
+        const std::size_t side{ move.mover == Color::WHITE ? 0u : 1u };
+        sum[side] += accuracy;
+        inverse[side] += 1.0 / std::max(accuracy, 1.0);
+
         game.moves.push_back(move);
+    }
+
+    for (const std::size_t side : { 0u, 1u })
+    {
+        SideAssessment& numbers{ side == 0 ? game.white : game.black };
+
+        if (numbers.moves > 0)
+        {
+            numbers.accuracy = (sum[side] / numbers.moves + numbers.moves / inverse[side]) / 2.0;
+        }
     }
 
     game.white.averageCentipawnLoss = game.white.moves > 0 ? static_cast<double>(whiteSum) / game.white.moves : 0.0;

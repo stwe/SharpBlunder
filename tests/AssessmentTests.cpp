@@ -251,10 +251,26 @@ namespace
         CHECK(!sg::chess::core::find_error(sg::chess::core::GameAssessment{}, 0, true,
                                            sg::chess::core::Judgement::INACCURACY).has_value());
     }
+
+    void TestAccuracy()
+    {
+        using sg::chess::core::Score;
+        const Score equal{ Score::Kind::CENTIPAWNS, 0 };
+        const Score lost{ Score::Kind::CENTIPAWNS, -800 };
+
+        // One move without a loss: 100. Black has not moved.
+        const auto good{ sg::chess::core::assess_game({ equal, equal }, sg::chess::core::Color::WHITE) };
+        CHECK(good.white.accuracy && *good.white.accuracy > 99.9);
+        CHECK(!good.black.accuracy);
+
+        const auto bad{ sg::chess::core::assess_game({ equal, lost }, sg::chess::core::Color::WHITE) };
+        CHECK(bad.white.accuracy && *bad.white.accuracy < 20.0);
+    }
 } // namespace
 
 int main()
 {
+    TestAccuracy();
     TestJudgeLoss();
     TestSymbols();
     TestLossOfOneMove();

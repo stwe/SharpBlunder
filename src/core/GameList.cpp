@@ -116,6 +116,15 @@ namespace
             order = Order(sg::chess::core::estimated_duration(t_a.timeControl),
                           sg::chess::core::estimated_duration(t_b.timeControl));
             break;
+        case sg::chess::core::SortColumn::OWN_ACCURACY:
+        {
+            const bool black{ t_a.userColor == sg::chess::core::Color::BLACK };
+            const auto& first{ black ? t_a.ownBlackAccuracy : t_a.ownWhiteAccuracy };
+            const auto& second{ t_b.userColor == sg::chess::core::Color::BLACK ? t_b.ownBlackAccuracy
+                                                                              : t_b.ownWhiteAccuracy };
+
+            return withMissing(!first, !second, Order(first.value_or(0.0), second.value_or(0.0)));
+        }
         case sg::chess::core::SortColumn::ACCURACY:
             return withMissing(!UserAccuracy(t_a), !UserAccuracy(t_b),
                                Order(UserAccuracy(t_a).value_or(0.0), UserAccuracy(t_b).value_or(0.0)));

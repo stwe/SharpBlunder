@@ -145,7 +145,7 @@ sg::chess::ui::App::App(const std::string& t_stockfish)
             gameAnalysisScreen->Open(t_game);
             m_screens.SwitchTo(ScreenId::GAME_ANALYSIS);
         },
-        [this]() { return ApplySettings(); }) };
+        [this]() { return ApplySettings(); }, core::data_dir() / ANALYSIS_DIR) };
     MyGamesScreen* myGamesScreen{ myGames.get() };
     m_screens.Add(ScreenId::GAMES, std::move(myGames));
     auto training{ std::make_unique<TrainingScreen>(m_pieces, m_rules, m_settings, core::data_dir(),

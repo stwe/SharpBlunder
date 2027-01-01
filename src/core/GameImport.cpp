@@ -185,6 +185,24 @@ namespace
         return {};
     }
 
+    // The id is used as a file name (see analysis_path()): "https://www.chess.com/game/live/123" gives "live-123".
+    std::string IdFor(const std::string& t_url, const std::string& t_pgn)
+    {
+        const std::size_t last{ t_url.rfind('/') };
+
+        if (last == std::string::npos || last == 0 || last + 1 == t_url.size())
+        {
+            return "pgn-" + std::to_string(std::hash<std::string>{}(t_pgn));
+        }
+
+        const std::size_t before{ t_url.rfind('/', last - 1) };
+        std::string id{ t_url.substr(before == std::string::npos ? 0 : before + 1) };
+        std::ranges::replace_if(
+            id, [](const unsigned char t_c) { return t_c >= 128 || std::isalnum(t_c) == 0; }, '-');
+
+        return id.size() <= 60 ? id : "pgn-" + std::to_string(std::hash<std::string>{}(t_pgn));
+    }
+
     std::optional<sg::chess::core::GameSummary> FromPgn(const std::string& t_pgn, const std::string& t_user)
     {
         sg::chess::core::GameSummary game;
@@ -226,7 +244,7 @@ namespace
         }
 
         game.source = "chess.com";
-        game.id = game.url.empty() ? std::to_string(std::hash<std::string>{}(t_pgn)) : game.url;
+        game.id = IdFor(game.url, t_pgn);
 
         if (Lower(game.white) == Lower(t_user))
         {
