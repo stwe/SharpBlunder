@@ -82,7 +82,8 @@ Working today:
   answer without help goes into the learning history. A click on the board skips the moves that the program plays
 - English and German. The language is chosen on the settings page (`auto` follows the system). The chess notation is not translated: moves stay `Nc6` and PGN files always use English tags and values,
   so they work everywhere. Terms such as Remis, Matt and Patt are used in German
-- The page My Games (Meine Partien) fetches your games from chess.com with its public API and lists them: result,
+- The page My Games (Meine Partien) loads your games from chess.com with its public API, or imports them from PGN or
+  JSON, and lists them: result,
   the color you played, opponent, time control, accuracy (as reported by chess.com, if the game was analyzed there),
   number of moves, date and opening. Tabs filter by Bullet, Blitz, Rapid and Daily, a search field looks for opponent
   or opening. The button Analyze opens the game on the analysis page, with your side at the bottom, and a button
@@ -239,19 +240,79 @@ the games of a month.
 - The requests are made one after the other, never in parallel, and every request has a User-Agent that names the
   program and this repository. When chess.com says that there are too many requests, the program waits and tries
   again a few times.
-- The answers are kept in `~/SharpBlunder/chesscom/<user>/`. A month that is over is fetched only once. The
-  latest months are asked for again with the `ETag` of the last answer, so nothing is downloaded when nothing has
-  changed. Without a network the saved games are shown. You can delete the folder at any time.
+- chess.com is asked only when you press "Load". Opening the page, Enter in the name field and another period show
+  the games that are saved. While it loads, the button is "Cancel".
+- The answers are kept in `~/SharpBlunder/chesscom/<user>/`. A month that is over is fetched only once. The latest
+  months are asked for again with the `ETag` of the last answer, so nothing is downloaded when nothing has changed.
+- The requests use HTTP/1.1. The protection in front of chess.com answered HTTP/2 requests of the program with 403.
+  Its rules can change at any time.
 - A choice list sets how far back the list reaches: the last 7, 30 or 90 days (the default), the last year, or all
-  games. Only the months of that period are fetched. A shorter period just shows fewer of the games that are
-  there, and a longer one fetches the missing months. The choice is saved in `settings.json`.
-- The button "Reload" asks chess.com again for every month of the period (with the `ETag`, so only what has changed
-  is downloaded). While it works, the button is "Cancel". With "All games" this can be many requests.
+  games. The API delivers whole months, so only the months of that period are fetched. The choice is saved in
+  `settings.json`.
+- "Import file" reads PGN files or the JSON of a month (Ctrl+click or "Mark all" for several files), "Paste" takes
+  the same from the clipboard. Type your user name first: it tells which side you played. The period applies to
+  imported games, too.
 - Games of variants (for example Chess960) cannot be shown and are skipped. The page says how many.
 - The user name is set on the settings page. It is only the default of the text field on My Games: another
   name can be typed there for one session.
 - The accuracy numbers are the ones that chess.com has calculated, and they are shown as such. They exist only for
   games that were analyzed on chess.com.
+
+### If "Load" is refused: download the games with a script
+
+This Python script saves one JSON file per month in the folder `chess_archives`. Set your user name and your contact
+address, install `requests`, run it, and read the files with "Import file". A second run fetches only the months that
+are missing, and the latest one.
+
+```python
+import json
+import os
+import time
+import requests
+
+USERNAME = "your-name"  # your user name at chess.com, in lower case
+OUTPUT_DIR = "chess_archives"
+HEADERS = {
+    "User-Agent": "chess-tutor/1.0 (username: your-name; contact: you@example.com)",
+    "Accept": "application/json",
+}
+
+os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+session = requests.Session()
+session.headers.update(HEADERS)
+
+archives_resp = session.get(
+    f"https://api.chess.com/pub/player/{USERNAME}/games/archives",
+    timeout=20,
+)
+archives_resp.raise_for_status()
+archives = archives_resp.json().get("archives", [])
+
+for i, archive_url in enumerate(archives):
+    # Jahr und Monat aus der URL extrahieren (z. B. .../games/2026/12)
+    parts = archive_url.rstrip("/").split("/")
+    year, month = parts[-2], parts[-1]
+    filepath = os.path.join(OUTPUT_DIR, f"{year}-{month}.json")
+
+    is_latest = i == len(archives) - 1
+    if os.path.exists(filepath) and not is_latest:
+        print(f"Übersprungen (bereits vorhanden): {filepath}")
+        continue
+
+    resp = session.get(archive_url, timeout=20)
+    if resp.status_code == 403:
+        raise RuntimeError(f"403 bei {archive_url} – User-Agent, Header oder IP/VPN prüfen.")
+    resp.raise_for_status()
+
+    data = resp.json()
+    with open(filepath, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+
+    games_count = len(data.get("games", []))
+    print(f"Gespeichert: {filepath} ({games_count} Partien)")
+    time.sleep(0.5)
+```
 
 SharpBlunder is not affiliated with or endorsed by chess.com. It uses neither its name as a feature name nor its
 logos, pieces, avatars or other design.
